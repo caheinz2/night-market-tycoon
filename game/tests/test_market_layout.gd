@@ -56,6 +56,8 @@ func test_bench_has_a_front_and_lanterns_and_paths_do_not() -> String:
 	var bench := layout.place(&"bench", Vector2i(4, 4), Facing.UP_LEFT)
 	var lantern := layout.place(&"lantern", Vector2i(6, 6), Facing.UP_LEFT)
 	var path := layout.place(&"path", Vector2i(8, 8), Facing.UP_LEFT)
+	if layout.find(lantern).facing != 0 or layout.find(path).facing != 0:
+		return "a facing was kept for something without a front"
 	return _same(
 		[layout.front_cells(bench), layout.front_cells(lantern), layout.front_cells(path), layout.front_cells(99)],
 		[[Vector2i(3, 4)], [], [], []])
@@ -231,6 +233,12 @@ func test_dictionary_round_trip_through_json() -> String:
 	if copy.size != layout.size or _picture(copy) != _picture(layout):
 		return "came back different: %s" % copy.to_dict()
 	return _same(copy.place(&"bench", Vector2i(2, 8)), last + 1)
+
+
+func test_a_next_id_that_is_too_low_is_put_right() -> String:
+	var lantern := {"id": 4, "type": "lantern", "cell": [3, 3], "facing": 0}
+	var layout := MarketLayout.from_dict({"size": [12, 12], "next_id": 1, "items": [lantern]})
+	return _same(layout.place(&"lantern", Vector2i(5, 5)), 5)
 
 
 func test_dictionaries_that_break_the_rules_are_refused() -> String:

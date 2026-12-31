@@ -143,6 +143,7 @@ func to_dict() -> Dictionary:
 
 
 ## The layout described by to_dict(), or null if it breaks the rules.
+## Every key that to_dict() writes must be there.
 static func from_dict(data: Dictionary) -> MarketLayout:
 	var layout := MarketLayout.new(Vector2i(int(data.size[0]), int(data.size[1])))
 	for saved: Dictionary in data.items:
