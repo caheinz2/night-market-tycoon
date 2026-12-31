@@ -5,8 +5,7 @@ owner has played the build.
 
 ## Milestone 1: a small market worth a few evenings
 
-The owner is travelling for a couple of days from 2026-12-31 and asked for a
-bigger first milestone, so it has three stages. Finish and check each stage
+The owner asked for a big first milestone, so it has three stages. Finish and check each stage
 before starting the next. At the end of A and B, publish a **pre-release** build
 and carry on without waiting; only the end of C is the playtest. If a later
 stage isn't working out, cut from it rather than weakening an earlier one.
