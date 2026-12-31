@@ -2,6 +2,8 @@
 
 Newest first. Each entry: date, what was decided, why, who decided, and how hard it is to undo.
 
+- **2026-12-31 · The crowd can grow to about twice the usual** (PM guess). It builds up over several happy evenings and stops when the market can't keep that many people happy. #19 measures whether the lot can hold them. Easy to change.
+- **2026-12-31 · The next stalls are taiyaki, a shooting gallery, and toys and masks** (PM guess). Each asks something else of the layout: no benches needed, noticed from far off, or bought on the way out. Easy to change.
 - **2026-12-31 · The summary covers the lot until you go on** (Claude). It says what the night was like, so it shouldn't be missed or go stale while you build. Rearranging goes on in the next evening. Easy to change.
 - **2026-12-31 · One remark a night, about what matters most** (Claude). In this order: nothing to buy, a stall nobody can reach, seats when three in ten people found none, a stall fewer than four in ten noticed, giving up in a queue, and otherwise which stalls were noticed most and least. A stall that was moved or placed during the night isn't judged, and a cause is only named if nothing changed all night. Easy to change: it is all in `NightSummary`.
 - **2026-12-31 · People leave happy, content or disappointed** (Claude). Happy is the mood that shows a heart, disappointed is worse than when they came. Benches earn nothing, so this is where they show. Easy to change.

@@ -19,23 +19,14 @@ Everything else rests on this, so it gets the most care.
 - **Where things stand matters:** moving a lantern or a stall visibly changes what the crowd does. Prove it with measurements from replayed nights, not only by eye.
 - A night lasts a few minutes, then a short summary and money for the next one.
 
-Status (2026-12-31): #2 to #6 and #8 are built, checked and good: laying out the
-lot, the crowd, the night on screen, and `tools/replay-nights.sh`, which measures
-that position matters.
+Status (2026-12-31): done, and published as pre-release 0.1.0. #2 to #8 and #13
+are built and checked. An evening can be arranged, watched, summed up and
+followed by the next.
 
-- Being built: #7 money and summary, and #13 benches that are ignored completely.
-- Ready: #16 quicker checks. It doesn't hold up the pre-release.
-
-Checking #8: all five effects are real, at 2 to 7 times the spread between nights.
-A lantern moved beside a dark goldfish stall doubles its customers (15 to 30), and a
-far dark corner costs it two thirds. Facing is the weakest (19%).
-
-Checking #6: a night looks lively and is easy to read. Most benches stood empty in
-the pictures, which #13 should help with.
-
-For the project manager: when #7 and #13 are closed, replay nights and look at a
-whole one, then publish the stage A pre-release. Its notes should ask whether it
-runs smoothly on a normal computer, because that couldn't be measured here.
+- Moving a lantern beside a dark goldfish stall doubles its customers (15 to 30), and a far dark corner costs it 71%. Facing is the weakest effect (19%).
+- Benches near the food get 38 seats used a night against 7 far away, and lift mood by 12%.
+- A sensible first market for ¥3,000 earns about ¥975 a night. After that there is little worth buying, which stage B starts with.
+- Not known: whether it runs smoothly on a normal computer, and whether the Windows program starts, because neither can be tried on the build machine. The release notes ask about the first and say the program hasn't been run.
 
 ### B. More to design with
 - More stalls (about eight in all, food, games and goods) and more decorations, each with a reason to pick it over another.
@@ -44,6 +35,15 @@ runs smoothly on a normal computer, because that couldn't be measured here.
 - People leave little by little at closing, instead of all turning at the same instant.
 - Neighbours help or compete. Narrow lanes feel lively, then jam.
 - The player can see why a spot does well or badly, without walls of text.
+
+Status (2026-12-31): just started.
+
+- Ready: #19 mood brings people, #20 closing time, #21 room in the toolbar. Also #16 quicker checks, which belongs to no stage.
+- Blocked: #22 queues and lanes (on #19), #23 three more stalls (on #19 and #21).
+- Still to write: about two more stalls, decorations, neighbours that help or compete, and showing why a spot does well or badly. On good nights the summary's remark says little ("Nearly everyone noticed your stalls"), so that belongs with the last one.
+
+For the project manager: when #19 closes, replay five evenings and check that the
+growing crowd settles, that more building pays off, and that a full lot is still readable.
 
 ### C. A reason to come back tomorrow
 - The player is the organiser: vendors rent pitches and run their own stalls. Keep this side light.
