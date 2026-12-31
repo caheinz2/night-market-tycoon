@@ -318,6 +318,58 @@ func test_finding_no_seat_lowers_the_mood() -> String:
 	return "" if visitor.mood < before else "didn't mind"
 
 
+func test_fewer_people_use_a_bench_the_farther_it_is() -> String:
+	var first := 0.0
+	var last := INF
+	for x in range(5, 11):
+		var seats := _seats_used(Vector2i(x, 5), Facing.UP_LEFT)
+		# A little slack for luck, but never a sudden drop.
+		if seats > last + 1.0 or (last != INF and seats < last - first * 0.4):
+			return "at x %d %.1f sat down, one cell nearer %.1f" % [x, seats, last]
+		if x == 5:
+			first = seats
+		last = seats
+	return "" if last < first * 0.5 else "far away %.1f sat down, near %.1f" % [last, first]
+
+
+func test_a_bench_near_food_is_used_whichever_way_it_faces() -> String:
+	var used: Array[float] = []
+	for facing in 4:
+		used.append(_seats_used(Vector2i(6, 5), facing))
+	return "" if used.min() > used.max() * 0.4 else "by facing: %s" % [used]
+
+
+func test_a_bench_right_across_the_lot_is_hardly_used() -> String:
+	var near := _seats_used(Vector2i(5, 5), Facing.UP_LEFT)
+	var far := _seats_used(Vector2i(11, 11), Facing.UP_LEFT)
+	return "" if far < near * 0.2 else "near %.1f sat down, far %.1f" % [near, far]
+
+
+func test_not_fancying_the_walk_counts_once_as_no_seat() -> String:
+	var layout := _one_stall(&"yakitori")
+	# Several, as nobody should turn down one after another.
+	for x in [9, 10, 11]:
+		layout.place(&"bench", Vector2i(x, 10), Facing.UP_RIGHT)
+	var night := _night(layout)
+	var went := 0
+	for i in 200:
+		var visitor := Visitor.new(i + 1, i, 0.0)
+		visitor.pos = Vector2(4, 5)
+		var before := visitor.mood
+		night._look_for_seat(visitor)
+		var events := night.take_events()
+		if visitor.doing == Doing.GOING_TO_SEAT:
+			went += 1
+			if not events.is_empty() or visitor.mood != before:
+				return "minded although they found a seat"
+			night._let_go(visitor)
+		elif events.size() != 1 or events[0].kind != Kind.NO_SEAT:
+			return "%d events for one person" % events.size()
+		elif not is_equal_approx(visitor.mood, before + CrowdTuning.MOOD_NO_SEAT):
+			return "mood went from %f to %f" % [before, visitor.mood]
+	return "" if went > 0 and went < 100 else "%d of 200 went" % went
+
+
 func test_noticing_something_never_makes_people_bored_sooner() -> String:
 	var visitor := Visitor.new(1, 1, 0.0)
 	visitor.bored_at += CrowdTuning.EAT_FOR
@@ -548,6 +600,20 @@ func _one_stall(type_id: StringName, lit := false) -> MarketLayout:
 	if lit:
 		layout.place(&"lantern", Vector2i(3, 4))
 	return layout
+
+
+## How many sit down in an average night, with one bench and one stall whose
+## customers stand at (3, 4).
+func _seats_used(bench: Vector2i, facing: int) -> float:
+	var layout := MarketLayout.new()
+	layout.place(&"yakitori", Vector2i(3, 3), Facing.DOWN_LEFT)
+	layout.place(&"bench", bench, facing)
+	var total := 0
+	for random_seed in 10:
+		var night := _night(layout, random_seed)
+		night.play_out()
+		total += night.seats_used
+	return total / 10.0
 
 
 func _market() -> MarketLayout:
