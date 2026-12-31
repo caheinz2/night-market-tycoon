@@ -8,6 +8,8 @@ extends RefCounted
 const GATE: Array[Vector2i] = [Vector2i(0, 5), Vector2i(0, 6)]
 
 var size: Vector2i
+## Goes up with every change, so others can tell that they must look again.
+var version := 0
 
 var _items: Dictionary[int, PlacedItem] = {}
 var _standing: Dictionary[Vector2i, PlacedItem] = {}
@@ -167,6 +169,7 @@ func _layer(type: ItemType) -> Dictionary[Vector2i, PlacedItem]:
 
 
 func _put(item: PlacedItem, cell: Vector2i, facing: int) -> void:
+	version += 1
 	item.cell = cell
 	# Things without a front look the same from every side, so keep one facing.
 	item.facing = Facing.normalized(facing) if item.type.has_front() else 0
@@ -175,5 +178,6 @@ func _put(item: PlacedItem, cell: Vector2i, facing: int) -> void:
 
 
 func _lift(item: PlacedItem) -> void:
+	version += 1
 	for covered in item.cells():
 		_layer(item.type).erase(covered)

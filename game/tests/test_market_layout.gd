@@ -270,3 +270,21 @@ func _picture(layout: MarketLayout) -> Dictionary:
 
 func _same(got: Variant, expected: Variant) -> String:
 	return "" if got == expected else "got %s, not %s" % [got, expected]
+
+
+func test_version_goes_up_only_when_something_changes() -> String:
+	var layout := MarketLayout.new()
+	var seen := [layout.version]
+	var id := layout.place(&"bench", Vector2i(4, 4))
+	seen.append(layout.version)
+	layout.turn(id)
+	seen.append(layout.version)
+	layout.remove(id)
+	seen.append(layout.version)
+	for i in 3:
+		if seen[i + 1] <= seen[i]:
+			return "versions: %s" % [seen]
+	layout.place(&"bench", Vector2i(0, 5))
+	layout.move(id, Vector2i(3, 3), 0)
+	layout.remove(id)
+	return _same(layout.version, seen[-1])
