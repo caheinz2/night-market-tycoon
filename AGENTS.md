@@ -9,4 +9,6 @@
 - Comments explain why, not what.
 - Art and sound must be made for this project or have a licence that allows
   commercial use. List anything from outside in `docs/CREDITS.md` with its source and licence.
+- After changing how the crowd behaves or what things cost, run `tools/replay-nights.sh`
+  and compare its table with the one from main: where things stand must keep mattering.
 - Before merging: `tools/check.sh`, and look at a screenshot when anything visible changed.
