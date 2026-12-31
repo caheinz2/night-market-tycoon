@@ -9,18 +9,23 @@ const PANEL := Color("17142b")
 const RAISED := Color("2c2850")
 const TEXT := ItemArt.CREAM
 const ACCENT := ItemView.SELECTED_COLOR
+const TOO_MUCH := Color("ff7a6a")
 const TOOL_SIZE := Vector2(92, 62)
 const ACTION_SIZE := Vector2(72, 20)
 
 var builder: Builder
 var input: BuildInput
+var evenings: Evenings
 
 var toolbar := PanelContainer.new()
 var panel := PanelContainer.new()
 var note := PanelContainer.new()
+## What to do first. Lets the mouse through, as it only tells.
+var advice := PanelContainer.new()
 ## Another panel, at the top of the window, that the note must not end up under.
 var top_panel: Control
 var tools: Dictionary[StringName, Button] = {}
+var costs: Dictionary[StringName, Label] = {}
 var move_button := action_button("Move (M)")
 var turn_button := action_button("Turn (R)")
 var remove_button := action_button("Remove (Del)")
@@ -30,11 +35,13 @@ var _title := Label.new()
 var _hint := Label.new()
 var _actions := HBoxContainer.new()
 var _note_text := Label.new()
+var _advice_text := Label.new()
 
 
-func _init(p_builder: Builder, p_input: BuildInput) -> void:
+func _init(p_builder: Builder, p_input: BuildInput, p_evenings: Evenings) -> void:
 	builder = p_builder
 	input = p_input
+	evenings = p_evenings
 	_screen.theme = make_theme()
 	_screen.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -49,6 +56,10 @@ func _init(p_builder: Builder, p_input: BuildInput) -> void:
 	_screen.add_child(stack)
 	_fill_panel()
 	stack.add_child(panel)
+	advice.add_child(_advice_text)
+	advice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	advice.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	stack.add_child(advice)
 	_fill_toolbar()
 	stack.add_child(toolbar)
 
@@ -64,34 +75,50 @@ func _init(p_builder: Builder, p_input: BuildInput) -> void:
 
 
 func _process(_delta: float) -> void:
+	_show_advice()
 	_place_note()
 
 
 func refresh() -> void:
 	for id in tools:
 		tools[id].set_pressed_no_signal(builder.tool != null and builder.tool.id == id)
+		var affordable := builder.purse.can_afford(Catalogue.find(id).cost)
+		costs[id].add_theme_color_override("font_color", ACCENT if affordable else TOO_MUCH)
+		tools[id].get_child(0).modulate = Color.WHITE if affordable else Color(1, 1, 1, 0.35)
 	var item := builder.layout.find(builder.selected)
 	panel.visible = builder.tool != null or item != null
 	_actions.visible = item != null and not builder.moving
 	_hint.visible = not _actions.visible
 	turn_button.disabled = not builder.can_turn()
 	if builder.tool != null:
-		_title.text = "Placing: %s" % builder.tool.name
+		_title.text = "Placing: %s  ·  %s" % [builder.tool.name, Purse.yen(builder.tool.cost)]
 		_hint.text = "Hold and drag to paint" if builder.tool.is_ground() else "Click to place"
 		if builder.tool.has_front():
 			_hint.text += "  ·  R turns it"
+		if not builder.purse.can_afford(builder.tool.cost):
+			_hint.text = "You can't afford it now. Removing something gives all its money back"
 		_hint.text += "\nRight click or Esc to stop"
 	elif builder.moving:
 		_title.text = "Moving: %s" % item.type.name
 		_hint.text = "Click to put it down" + ("  ·  R turns it" if builder.can_turn() else "")
 		_hint.text += "\nRight click or Esc to leave it where it was"
 	elif item != null:
-		_title.text = item.type.name
+		_title.text = "%s  ·  removing it gives %s back" % [item.type.name, Purse.yen(item.type.cost)]
 		if builder.behind():
 			_title.text += "  ·  click again for: %s" % builder.layout.find(builder.behind()).type.name
 	_note_text.text = builder.reason()
 	note.visible = _note_text.text != ""
 	_place_note()
+
+
+## On the first evening, and whenever nothing on the lot could earn a thing.
+func _show_advice() -> void:
+	var has_stall := builder.layout.items().any(func(item: PlacedItem) -> bool: return item.type.is_stall())
+	advice.visible = not panel.visible and evenings.is_arranging() and (evenings.number == 1 or not has_stall)
+	if not has_stall:
+		_advice_text.text = "Pick a stall below and place it near the gate, where people come in.\nThe market gets %d%% of what it sells." % Purse.SHARE_PERCENT
+	else:
+		_advice_text.text = "Lanterns help people notice a stall, and benches let them sit down to eat.\nReady? Open the market, at the top right."
 
 
 ## Beside the mouse, but always in the window and clear of the panels.
@@ -151,7 +178,8 @@ func _tool_button(type: ItemType, number: int) -> Button:
 
 	button.add_child(_line(str(number), Rect2(5, 1, 20, 13), HORIZONTAL_ALIGNMENT_LEFT, ACCENT))
 	button.add_child(_line(type.name, Rect2(0, 35, TOOL_SIZE.x, 13), HORIZONTAL_ALIGNMENT_CENTER, TEXT))
-	button.add_child(_line("¥%d" % type.cost, Rect2(0, 47, TOOL_SIZE.x, 13), HORIZONTAL_ALIGNMENT_CENTER, ACCENT))
+	costs[type.id] = _line(Purse.yen(type.cost), Rect2(0, 47, TOOL_SIZE.x, 13), HORIZONTAL_ALIGNMENT_CENTER, ACCENT)
+	button.add_child(costs[type.id])
 	for child: Control in button.get_children():
 		child.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return button

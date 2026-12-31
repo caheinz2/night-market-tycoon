@@ -1,6 +1,7 @@
 extends SceneTree
 ## Saves a picture of the main scene. Use tools/screenshot.sh.
 
+const SampleNights := preload("res://tests/sample_nights.gd")
 const SampleMarket := preload("res://tests/sample_market.gd")
 
 
@@ -16,6 +17,15 @@ func _init() -> void:
 			SampleMarket.fill(main.layout, main.lot)
 		elif arg == "market":
 			SampleMarket.fill_market(main.layout, main.lot)
+		elif arg == "first":
+			_buy(main, SampleNights.first_market())
+		elif arg == "dark":
+			_buy(main, SampleNights.dark_corner())
+		elif arg.begins_with("evenings="):
+			for i in int(arg.trim_prefix("evenings=")):
+				if i > 0:
+					main.evenings.go_on()
+				_run_night(main, random_seed + i, 300.0)
 		elif arg.begins_with("seed="):
 			random_seed = int(arg.trim_prefix("seed="))
 		elif arg.begins_with("night="):
@@ -50,6 +60,14 @@ func _init() -> void:
 	quit(root.get_texture().get_image().save_png(args[0]))
 
 
+## Builds a sample the way a player would, for money.
+func _buy(main: Node, sample: SampleNights.Sample) -> void:
+	for item in sample.layout.items():
+		if main.purse.pay(item.type.cost):
+			main.layout.place(item.type.id, item.cell, item.facing)
+	main.lot.show_layout(main.layout)
+
+
 ## Opens the market and stops it that many seconds in. Goes through every
 ## moment on the way, as people carry things and symbols from before.
 func _run_night(main: Node, random_seed: int, seconds: float) -> void:
@@ -58,7 +76,8 @@ func _run_night(main: Node, random_seed: int, seconds: float) -> void:
 	rng.seed = random_seed
 	main.night_run.open(rng)
 	for i in roundi(seconds / FRAME):
-		main._process(FRAME)
+		if main.evenings.summary == null:
+			main._process(FRAME)
 	main.night_run.toggle_pause()
 
 
