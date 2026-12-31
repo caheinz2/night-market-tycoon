@@ -71,7 +71,9 @@ const SERVE_GAME := 4.0
 const NEED_MET := 0.55
 const EAT_FOR := 12.0
 const WANTS_SEAT := 0.75
-const SEAT_REACH := 5.0
+## Half of those who want a seat find a walk this long worth it. It falls off
+## slowly at first, and never quite to nothing.
+const SEAT_HALF_WALK := 6.0
 const SEATS_PER_BENCH := 2
 const STAY_LONGER := 10.0
 

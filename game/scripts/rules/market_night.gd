@@ -311,15 +311,19 @@ func _sell(visitor: Visitor) -> void:
 
 func _look_for_seat(visitor: Visitor) -> void:
 	var best: AttendedItem = null
-	var best_distance := CrowdTuning.SEAT_REACH
+	var best_distance := INF
 	for bench: AttendedItem in _benches.values():
 		if bench.line.is_empty() or bench.people.size() >= CrowdTuning.SEATS_PER_BENCH:
+			continue
+		if not _map.can_walk(visitor.cell(), bench.line[0]):
 			continue
 		var distance := _map.distance(visitor.cell(), bench.line[0])
 		if distance <= best_distance:
 			best = bench
 			best_distance = distance
-	if best == null:
+	# They only weigh up the nearest one. With a chance for each, a pile of
+	# benches far away would be as good as one nearby.
+	if visitor.rng.randf() >= _chance_to_walk_to_seat(best_distance):
 		_change_mood(visitor, CrowdTuning.MOOD_NO_SEAT)
 		_report(CrowdEvent.Kind.NO_SEAT, visitor)
 		visitor.missed_seat = true
@@ -327,6 +331,10 @@ func _look_for_seat(visitor: Visitor) -> void:
 	best.people.append(visitor)
 	visitor.doing = Doing.GOING_TO_SEAT
 	visitor.item_id = best.id
+
+
+func _chance_to_walk_to_seat(distance: float) -> float:
+	return pow(0.5, (distance / CrowdTuning.SEAT_HALF_WALK) ** 2)
 
 
 func _approach_seat(visitor: Visitor) -> void:
