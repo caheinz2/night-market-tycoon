@@ -1,0 +1,12 @@
+# Working on the code
+
+- Godot 4.8, GDScript with static types, Compatibility renderer. The project is in `game/`.
+- **Rules apart from pictures.** Crowd, money and placement logic goes in plain
+  classes with no nodes, so tests can run it without a screen. Nodes draw it and take input.
+- Randomness comes from a seeded `RandomNumberGenerator` passed in, so a night can be replayed.
+- Tests are `test_*` methods in `game/tests/test_*.gd`. They return `""` to pass or a message to fail.
+- Commit the `.uid` files Godot creates beside scripts. Never commit `.godot/` or `build/`.
+- Comments explain why, not what.
+- Art and sound must be made for this project or have a licence that allows
+  commercial use. List anything from outside in `docs/CREDITS.md` with its source and licence.
+- Before merging: `tools/check.sh`, and look at a screenshot when anything visible changed.

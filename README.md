@@ -1,0 +1,22 @@
+# Night Market Tycoon
+
+*(working title)* A cosy tycoon game about laying out a night market in a 1960s
+Tokyo suburb. Made with Godot 4.8 and GDScript.
+
+**To play:** download the zip from the latest release, unzip it and run
+`NightMarketTycoon.exe`. Windows may warn that the app is unsigned: choose
+*More info*, then *Run anyway*.
+
+This is also an experiment: an AI project manager plans the work, AI builders do
+it one issue at a time, and the owner plays each milestone and reacts.
+
+| | |
+|---|---|
+| `docs/VISION.md` | What the game is. Only the owner changes it |
+| `docs/ROADMAP.md` | Milestones, kept by the project manager |
+| `docs/DECISIONS.md` | Decisions made along the way, and why |
+| `docs/EXPERIMENT.md` | How the AI-run project is going |
+| `AGENTS.md` | How to work on the code |
+
+`tools/check.sh` runs the checks, `tools/build-windows.sh` makes the Windows
+build, and `tools/screenshot.sh <file.png>` takes a picture of the game.
