@@ -1,0 +1,245 @@
+class_name SolidModel
+extends RefCounted
+## A small model made of simple solids, painted into a pixel image.
+##
+## Painting models rather than drawing each picture by hand keeps the four
+## facings of an item consistent, and puts light and dusk in one place.
+##
+## Units are pixels: a cell is 16×16, z is up. Models are written with their
+## front at the +y side (Facing.DOWN_LEFT) and turned from there.
+
+const CELL := 16.0
+const OUTLINE := Color("120f22")
+## What dusk does to daylight colours. Glowing parts ignore it.
+const DUSK := Color(0.74, 0.70, 0.92)
+
+## Width (x) and depth (y) of the ground the model stands on.
+var size: Vector2
+var _solids: Array[Solid] = []
+
+
+class Solid:
+	var low: Vector3
+	var high: Vector3
+	var color: Color
+	var glows := false
+	## Extra planes that cut the box: inside is where normal · p <= d.
+	var cuts: Array[Plane] = []
+	## Rounded solids fill their box as an ellipsoid.
+	var rounded := false
+	var stripe: Color
+	var stripe_axis := 0
+	var stripe_width := 0.0
+
+	func glow() -> Solid:
+		glows = true
+		return self
+
+	func cut(normal: Vector3, d: float) -> Solid:
+		cuts.append(Plane(normal, d))
+		return self
+
+	func striped(with: Color, axis: int, width: float) -> Solid:
+		stripe = with
+		stripe_axis = axis
+		stripe_width = width
+		return self
+
+
+## A finished picture. `offset` is where its top-left pixel goes, relative to
+## the centre of the model's first cell.
+class Picture:
+	var image: Image
+	var texture: Texture2D
+	var offset: Vector2
+
+	func _init(p_image: Image, p_offset: Vector2) -> void:
+		image = p_image
+		texture = ImageTexture.create_from_image(image)
+		offset = p_offset
+
+
+func _init(ground: Vector2) -> void:
+	size = ground
+
+
+func box(at: Vector3, extent: Vector3, color: Color) -> Solid:
+	var solid := Solid.new()
+	solid.low = at
+	solid.high = at + extent
+	solid.color = color
+	_solids.append(solid)
+	return solid
+
+
+func ball(center: Vector3, radius: Vector3, color: Color) -> Solid:
+	var solid := box(center - radius, radius * 2.0, color)
+	solid.rounded = true
+	return solid
+
+
+## A pitched roof with its ridge along x.
+func gable(at: Vector3, extent: Vector3, color: Color) -> Solid:
+	var slope := extent.z / (extent.y / 2.0)
+	var solid := box(at, extent, color)
+	solid.cut(Vector3(0, slope, 1), at.z + slope * (at.y + extent.y))
+	return solid.cut(Vector3(0, -slope, 1), at.z - slope * at.y)
+
+
+## A sheet sloping down toward the front, from `back_z` to `front_z`.
+func awning(at: Vector2, extent: Vector2, back_z: float, front_z: float, color: Color) -> Solid:
+	const THICKNESS := 2.0
+	var slope := (back_z - front_z) / extent.y
+	var solid := box(Vector3(at.x, at.y, front_z - THICKNESS),
+			Vector3(extent.x, extent.y, back_z - front_z + THICKNESS), color)
+	var top := back_z + slope * at.y
+	solid.cut(Vector3(0, slope, 1), top)
+	return solid.cut(Vector3(0, -slope, -1), THICKNESS - top)
+
+
+## Turns the front, which starts at the +y side, to a Facing.
+func face(facing: int) -> SolidModel:
+	for i in Facing.normalized(facing - Facing.DOWN_LEFT):
+		_turn_clockwise()
+	return self
+
+
+func _turn_clockwise() -> void:
+	for solid in _solids:
+		var low := solid.low
+		var high := solid.high
+		solid.low = Vector3(size.y - high.y, low.x, low.z)
+		solid.high = Vector3(size.y - low.y, high.x, high.z)
+		for c in solid.cuts.size():
+			var normal := solid.cuts[c].normal
+			solid.cuts[c] = Plane(Vector3(-normal.y, normal.x, normal.z),
+					solid.cuts[c].d - normal.y * size.y)
+		if solid.stripe_axis < 2:
+			solid.stripe_axis = 1 - solid.stripe_axis
+	size = Vector2(size.y, size.x)
+
+
+## Paints the model. `halo` is how far glowing parts light the air around them.
+func paint(halo := 0.0) -> Picture:
+	var bounds := _bounds(halo)
+	var width := bounds.size.x
+	var colors := PackedColorArray()
+	colors.resize(width * bounds.size.y)
+	colors.fill(Color.TRANSPARENT)
+	var depths := PackedFloat32Array()
+	depths.resize(colors.size())
+	depths.fill(-INF)
+	for solid in _solids:
+		_paint_solid(solid, bounds, colors, depths)
+	var image := Image.create_empty(width, bounds.size.y, false, Image.FORMAT_RGBA8)
+	for y in bounds.size.y:
+		for x in width:
+			var i := y * width + x
+			if colors[i].a > 0.0:
+				image.set_pixel(x, y, colors[i])
+			elif _touches_solid(i, width, colors):
+				image.set_pixel(x, y, OUTLINE)
+			elif halo > 0.0:
+				var pixel := Vector2(bounds.position + Vector2i(x, y)) + Vector2(0.5, 0.5)
+				image.set_pixel(x, y, _halo_at(pixel, halo))
+	return Picture.new(image, Vector2(bounds.position) - Vector2(0, CELL / 2.0))
+
+
+func _bounds(halo: float) -> Rect2i:
+	var bounds := _solid_rect(_solids[0])
+	for solid in _solids:
+		var reach := ceili(halo) if solid.glows else 0
+		bounds = bounds.merge(_solid_rect(solid).grow(reach))
+	return bounds.grow(1)
+
+
+func _solid_rect(solid: Solid) -> Rect2i:
+	var a := solid.low
+	var b := solid.high
+	var top_left := Vector2i(Vector2(a.x - b.y, (a.x + a.y) / 2.0 - b.z).floor())
+	var bottom_right := Vector2i(Vector2(b.x - a.y, (b.x + b.y) / 2.0 - a.z).ceil())
+	return Rect2i(top_left, bottom_right - top_left)
+
+
+## Everything on the line (x0 + t, y0 + t, t) lands on the same pixel, and a
+## larger t is nearer the viewer. So each solid shows where the line leaves it.
+func _paint_solid(solid: Solid, bounds: Rect2i, colors: PackedColorArray, depths: PackedFloat32Array) -> void:
+	var rect := _solid_rect(solid)
+	var low := solid.low
+	var high := solid.high
+	for py in range(rect.position.y, rect.end.y):
+		for px in range(rect.position.x, rect.end.x):
+			var x0 := py + 0.5 + (px + 0.5) / 2.0
+			var y0 := py + 0.5 - (px + 0.5) / 2.0
+			var enter := maxf(maxf(low.x - x0, low.y - y0), low.z)
+			var leave := high.z
+			var normal := Vector3(0, 0, 1)
+			if high.x - x0 < leave:
+				leave = high.x - x0
+				normal = Vector3(1, 0, 0)
+			if high.y - y0 < leave:
+				leave = high.y - y0
+				normal = Vector3(0, 1, 0)
+			for plane in solid.cuts:
+				var along := plane.normal.x + plane.normal.y + plane.normal.z
+				var room := plane.d - plane.normal.x * x0 - plane.normal.y * y0
+				if along > 0.0:
+					if room / along < leave:
+						leave = room / along
+						normal = plane.normal
+				elif along < 0.0:
+					enter = maxf(enter, room / along)
+				elif room < 0.0:
+					leave = -INF
+			if solid.rounded:
+				var radius := (high - low) / 2.0
+				var from := (Vector3(x0, y0, 0) - (low + high) / 2.0) / radius
+				var step := Vector3.ONE / radius
+				var a := step.dot(step)
+				var b := from.dot(step)
+				var inside := b * b - a * (from.dot(from) - 1.0)
+				if inside < 0.0:
+					continue
+				leave = (sqrt(inside) - b) / a
+				enter = -INF
+				normal = (from + step * leave) / radius
+			var i := (py - bounds.position.y) * bounds.size.x + px - bounds.position.x
+			if leave <= enter or leave <= depths[i]:
+				continue
+			depths[i] = leave
+			colors[i] = _shade(solid, normal, Vector3(x0 + leave, y0 + leave, leave))
+
+
+func _shade(solid: Solid, normal: Vector3, point: Vector3) -> Color:
+	var color := solid.color
+	if solid.stripe_width > 0.0:
+		var along := point[solid.stripe_axis] - solid.low[solid.stripe_axis]
+		if floori(along / solid.stripe_width) % 2 == 1:
+			color = solid.stripe
+	var n := normal.normalized()
+	# The last light comes from above and the left.
+	var light := 0.70 + 0.30 * n.z + 0.10 * n.y - 0.12 * n.x
+	if solid.glows:
+		return color.darkened(clampf((1.0 - light) * 0.4, 0.0, 1.0))
+	var lit := (color * light * DUSK).clamp()
+	lit.a = 1.0
+	return lit
+
+
+func _touches_solid(i: int, width: int, colors: PackedColorArray) -> bool:
+	var column := i % width
+	return (column > 0 and colors[i - 1].a > 0.0) \
+			or (column < width - 1 and colors[i + 1].a > 0.0) \
+			or (i >= width and colors[i - width].a > 0.0) \
+			or (i + width < colors.size() and colors[i + width].a > 0.0)
+
+
+## Light in the air around glowing parts, in flat bands to suit the pixel art.
+func _halo_at(pixel: Vector2, reach: float) -> Color:
+	var strength := 0.0
+	for solid in _solids:
+		if solid.glows:
+			var middle := (solid.low + solid.high) / 2.0
+			var on_screen := Vector2(middle.x - middle.y, (middle.x + middle.y) / 2.0 - middle.z)
+			strength = maxf(strength, 1.0 - pixel.distance_to(on_screen) / reach)
+	return Color(1.0, 0.78, 0.42, ceilf(strength * 4.0) / 4.0 * 0.28)

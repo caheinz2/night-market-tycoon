@@ -4,6 +4,8 @@ extends SceneTree
 
 
 func _init() -> void:
+	# From the first frame on, tests can add nodes to the tree.
+	await process_frame
 	var run := 0
 	var failures := 0
 	for file in DirAccess.get_files_at("res://tests"):
