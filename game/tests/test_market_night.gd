@@ -213,21 +213,38 @@ func test_first_in_the_queue_is_served_first_at_the_front() -> String:
 
 
 func test_impatient_people_give_up_and_mind() -> String:
-	var gave_up := 0
-	for random_seed in 5:
-		var night := _night(_one_stall(&"goldfish", true), random_seed)
-		var moods: Dictionary[int, float] = {}
-		while not night.is_over():
-			for visitor in night.visitors:
-				moods[visitor.id] = visitor.mood
-			night.step()
-			for event in night.take_events():
-				if event.kind == Kind.GAVE_UP:
-					gave_up += 1
-					for visitor in night.visitors:
-						if visitor.id == event.visitor_id and visitor.mood >= moods[visitor.id]:
-							return "giving up didn't lower their mood"
-	return "" if gave_up > 0 else "nobody ever gave up"
+	var night := _night(_one_stall(&"goldfish"))
+	var stall := night._stalls[1]
+	stall.people.append(Visitor.new(1, 1, 0.0))
+	var visitor := Visitor.new(2, 2, 0.0)
+	visitor.pos = stall.spot(1)
+	visitor.doing = Doing.QUEUEING
+	visitor.item_id = 1
+	stall.people.append(visitor)
+	visitor.waited = CrowdTuning.QUEUE_PATIENCE * visitor.patience - CrowdTuning.STEP * 1.5
+	night._queue(visitor)
+	if visitor.doing != Doing.QUEUEING:
+		return "gave up too soon"
+	var before := visitor.mood
+	night._queue(visitor)
+	if visitor.doing != Doing.STROLLING or visitor in stall.people or night.tallies[1].gave_up != 1:
+		return "didn't give up"
+	var events := night.take_events()
+	if events.size() != 1 or events[0].kind != Kind.GAVE_UP:
+		return "nobody was told"
+	return "" if visitor.mood <= before + CrowdTuning.MOOD_GAVE_UP else "mood only went from %f to %f" % [before, visitor.mood]
+
+
+func test_a_stall_shows_from_the_front_only() -> String:
+	var layout := MarketLayout.new()
+	layout.place(&"goldfish", Vector2i(5, 5), Facing.DOWN_LEFT)
+	var senses := MarketSenses.new(layout)
+	var chances := []
+	for from: Vector2 in [Vector2(5.5, 7), Vector2(7.5, 5), Vector2(5.5, 3)]:
+		chances.append(senses.chance_to_notice(senses.stalls[0], from))
+	if is_equal_approx(chances[1], chances[2]) and chances[1] > 0.0 and chances[1] < chances[0] * 0.3:
+		return ""
+	return "in front, beside, behind: %s" % [chances]
 
 
 func test_waiting_long_in_a_queue_lowers_the_mood() -> String:

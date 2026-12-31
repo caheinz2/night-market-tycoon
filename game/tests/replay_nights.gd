@@ -8,6 +8,11 @@ const STALLS: Array[StringName] = [&"yakitori", &"ramen", &"goldfish"]
 
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
+	for arg in args:
+		if not arg.is_valid_int():
+			printerr("not a whole number: %s" % arg)
+			quit(1)
+			return
 	var seeds := int(args[0]) if args.size() > 0 else 30
 	var first_seed := int(args[1]) if args.size() > 1 else 1
 	if seeds < 2:

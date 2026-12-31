@@ -15,6 +15,7 @@ func _init(layout: MarketLayout, seeds: int, first_seed := 1) -> void:
 		_add(&"mood", night.average_mood())
 		_add(&"seats", night.seats_used)
 		_add(&"visitors", night.arrived)
+		assert(_one_of_each(night), "stalls are told apart by type, so a layout can't have two of one")
 		for tally: StallTally in night.tallies.values():
 			_add(tally.type.id + &" noticed", tally.noticed)
 			_add(tally.type.id + &" queued", tally.queued)
@@ -43,6 +44,15 @@ func beats(other: RefCounted, measure: StringName) -> float:
 	for i in values[measure].size():
 		better += int(values[measure][i] > other.values[measure][i])
 	return float(better) / values[measure].size()
+
+
+func _one_of_each(night: MarketNight) -> bool:
+	var types: Array[StringName] = []
+	for tally: StallTally in night.tallies.values():
+		if tally.type.id in types:
+			return false
+		types.append(tally.type.id)
+	return true
 
 
 func _add(measure: StringName, value: float) -> void:

@@ -3,7 +3,7 @@
 Newest first. Each entry: date, what was decided, why, who decided, and how hard it is to undo.
 
 - **2026-12-31 · You have to be in front of a stall to see what it sells** (Claude). From beside or behind it hardly shows; food can still be smelled. Replayed nights showed that which way a stall faced made almost no difference before. Easy to change.
-- **2026-12-31 · People notice less at a glance, and stalls serve faster** (Claude). Nearly everyone used to find every lit stall and then wait in line, so queues hid what the layout did. Stalls without a lantern show a little better than before, so light helps without being everything. Easy to change: all of it is in `CrowdTuning`.
+- **2026-12-31 · People notice less at a glance, and stalls serve faster** (Claude). Nearly everyone used to find every lit stall and then wait in line, so queues hid what the layout did. Stalls without a lantern show clearly better than before, so light helps without being everything. The price is that people now rarely give up in a queue, so queues cost little. Easy to change: all of it is in `CrowdTuning`.
 - **2026-12-31 · The same seed brings the same people** (Claude). Each visitor has their own random numbers, so two layouts can be compared without luck getting in between. Easy to change, but replayed nights would become noisier.
 - **2026-12-31 · A moved stall has to be noticed again** (Claude). Its queue breaks up and people forget it, because they only know what they can notice. Easy to change.
 - **2026-12-31 · Someone walled in squeezes out between things** (Claude). Building a wall is allowed, but nobody may be trapped. It is the only time a visitor can be where something stands. Easy to change.

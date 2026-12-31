@@ -5,7 +5,7 @@ extends RefCounted
 
 class Sample:
 	var name: String
-	## What to compare: a stall's customers by type id, or &"mood" or &"seats".
+	## What to compare: a stall's customers by type id, or &"takings", &"mood" or &"seats".
 	var watch: StringName
 	## Which sample of its group to compare it with.
 	var against := 0
