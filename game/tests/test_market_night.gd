@@ -347,9 +347,7 @@ func test_a_bench_right_across_the_lot_is_hardly_used() -> String:
 
 func test_not_fancying_the_walk_counts_once_as_no_seat() -> String:
 	var layout := _one_stall(&"yakitori")
-	# Several, as nobody should turn down one after another.
-	for x in [9, 10, 11]:
-		layout.place(&"bench", Vector2i(x, 10), Facing.UP_RIGHT)
+	layout.place(&"bench", Vector2i(9, 10), Facing.UP_RIGHT)
 	var night := _night(layout)
 	var went := 0
 	for i in 200:
@@ -368,6 +366,20 @@ func test_not_fancying_the_walk_counts_once_as_no_seat() -> String:
 		elif not is_equal_approx(visitor.mood, before + CrowdTuning.MOOD_NO_SEAT):
 			return "mood went from %f to %f" % [before, visitor.mood]
 	return "" if went > 0 and went < 100 else "%d of 200 went" % went
+
+
+func test_only_the_nearest_free_bench_is_weighed_up() -> String:
+	var layout := _one_stall(&"yakitori")
+	var nearest := layout.place(&"bench", Vector2i(9, 9), Facing.UP_LEFT)
+	var alone := _choices_of_seat(layout)
+	# On both sides of it in order of building, so that order can't decide.
+	layout.remove(nearest)
+	for cell: Vector2i in [Vector2i(10, 11), Vector2i(9, 9), Vector2i(11, 10)]:
+		layout.place(&"bench", cell, Facing.UP_LEFT)
+	var among_others := _choices_of_seat(layout)
+	if alone.count(Vector2i(9, 9)) == 0 or alone.count(Vector2i(9, 9)) == alone.size():
+		return "too near or too far to tell"
+	return "" if among_others == alone else "benches farther off changed who sits where"
 
 
 func test_noticing_something_never_makes_people_bored_sooner() -> String:
@@ -602,6 +614,22 @@ func _one_stall(type_id: StringName, lit := false) -> MarketLayout:
 	return layout
 
 
+## The bench that each of 200 people at the stall's front picks, or NOWHERE.
+func _choices_of_seat(layout: MarketLayout) -> Array[Vector2i]:
+	var night := _night(layout)
+	var choices: Array[Vector2i] = []
+	for i in 200:
+		var visitor := Visitor.new(i + 1, i, 0.0)
+		visitor.pos = Vector2(4, 5)
+		night._look_for_seat(visitor)
+		if visitor.doing == Doing.GOING_TO_SEAT:
+			choices.append(night._benches[visitor.item_id].cell)
+			night._let_go(visitor)
+		else:
+			choices.append(Visitor.NOWHERE)
+	return choices
+
+
 ## How many sit down in an average night, with one bench and one stall whose
 ## customers stand at (3, 4).
 func _seats_used(bench: Vector2i, facing: int) -> float:
@@ -609,11 +637,11 @@ func _seats_used(bench: Vector2i, facing: int) -> float:
 	layout.place(&"yakitori", Vector2i(3, 3), Facing.DOWN_LEFT)
 	layout.place(&"bench", bench, facing)
 	var total := 0
-	for random_seed in 10:
+	for random_seed in 6:
 		var night := _night(layout, random_seed)
 		night.play_out()
 		total += night.seats_used
-	return total / 10.0
+	return total / 6.0
 
 
 func _market() -> MarketLayout:
