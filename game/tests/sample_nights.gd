@@ -118,6 +118,17 @@ static func whole_markets() -> Array[Sample]:
 	]
 
 
+## What someone might build first with 3000, and a poor first try.
+static func first_market() -> Sample:
+	return whole_markets()[0]
+
+
+static func dark_corner() -> Sample:
+	return Sample.new("one dark corner", &"takings", [
+		[&"goldfish", 9, 10, UP], [&"yakitori", 9, 1, UP],
+	])
+
+
 ## The street above, then the same stalls with all the other money on one idea.
 static func single_tricks() -> Array[Sample]:
 	var stalls := [[&"yakitori", 2, 4, DOWN], [&"ramen", 5, 4, DOWN], [&"goldfish", 5, 8, UP]]
