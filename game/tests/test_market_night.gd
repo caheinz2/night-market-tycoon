@@ -333,7 +333,6 @@ func test_nobody_looks_for_a_seat_after_closing() -> String:
 	return ""
 
 
-
 func test_people_eat_on_benches_and_never_more_than_two() -> String:
 	var layout := _one_stall(&"yakitori", true)
 	var bench := layout.place(&"bench", Vector2i(7, 6), Facing.UP_LEFT)
