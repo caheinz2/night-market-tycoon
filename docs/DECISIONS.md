@@ -2,6 +2,10 @@
 
 Newest first. Each entry: date, what was decided, why, who decided, and how hard it is to undo.
 
+- **2026-12-31 · People behind a stall show through it** (Claude). Only the hidden part of a person is drawn, faintly and with a light outline. The view can't be rotated, so the queue at a stall facing away could not be seen otherwise. Easy to change.
+- **2026-12-31 · At most six reactions show at once** (Claude). Bad news goes before good, and "noticed" gives way first. They last the same real time at every speed, so at 4× more of them are left out. Easy to change.
+- **2026-12-31 · The evening runs from 18:00 to 21:00** (Claude), one minute a second at normal speed. Only the clock says so. Easy to change.
+- **2026-12-31 · Z, X and C set the speed, Space pauses, O opens** (Claude). The number keys already pick things to place. Easy to change.
 - **2026-12-31 · The same seed brings the same people** (Claude). Each visitor has their own random numbers, so two layouts can be compared without luck getting in between. Easy to change, but replayed nights would become noisier.
 - **2026-12-31 · A moved stall has to be noticed again** (Claude). Its queue breaks up and people forget it, because they only know what they can notice. Easy to change.
 - **2026-12-31 · Someone walled in squeezes out between things** (Claude). Building a wall is allowed, but nobody may be trapped. It is the only time a visitor can be where something stands. Easy to change.
