@@ -40,6 +40,8 @@ var highlight := Highlight.NONE:
 		if value != highlight:
 			highlight = value
 			_apply_highlight()
+## Shows who is behind a placed stall. Null for anything else.
+var hidden_people: HiddenPeople
 
 static var _shader: Shader
 static var _outline: ShaderMaterial
@@ -69,10 +71,20 @@ func show_item(id: StringName, at: Vector2i, new_facing := 0, new_preview := Pre
 	var art := ItemArt.picture(id, facing)
 	_picture.texture = art.texture
 	_picture.position = IsoGrid.cell_to_screen(cell) - position + art.offset
+	if type.is_stall() and preview == Preview.NONE:
+		if hidden_people == null:
+			hidden_people = HiddenPeople.new()
+			_picture.add_sibling(hidden_people)
+		hidden_people.set_cover(art.texture, _picture.position)
 	_apply_highlight()
 	# What's in the way would otherwise hide the preview just when it matters.
 	z_index = 1 if preview != Preview.NONE else 0
 	queue_redraw()
+
+
+## Where the picture is, in the parent's coordinates.
+func picture_rect() -> Rect2:
+	return Rect2(position + _picture.position, _picture.texture.get_size())
 
 
 ## Whether a point, in the parent's coordinates, is on a solid part of the
