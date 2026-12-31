@@ -12,12 +12,16 @@ const Doing := Visitor.Doing
 
 ## Everyone on the lot now, in order of arrival.
 var visitors: Array[Visitor] = []
+## Everyone who has left, as they were then.
+var gone: Array[Visitor] = []
 ## How many have come so far.
 var arrived := 0
 ## How many times someone sat down.
 var seats_used := 0
 ## How each stall did, by item id, including stalls that have been removed.
 var tallies: Dictionary[int, StallTally] = {}
+## Whether anything on the lot changed after opening.
+var rearranged := false
 
 var _layout: MarketLayout
 var _seen_version := -1
@@ -103,6 +107,14 @@ func takings() -> int:
 	var total := 0
 	for tally: StallTally in tallies.values():
 		total += tally.takings
+	return total
+
+
+## What the market gets of the takings.
+func market_share() -> int:
+	var total := 0
+	for tally: StallTally in tallies.values():
+		total += tally.share
 	return total
 
 
@@ -278,9 +290,7 @@ func _queue(visitor: Visitor) -> void:
 
 func _sell(visitor: Visitor) -> void:
 	var stall := _stalls[visitor.item_id]
-	var tally := tallies[stall.id]
-	tally.bought += 1
-	tally.takings += stall.type.sells_at
+	tallies[stall.id].add_sale()
 	visitor.has_bought = true
 	visitor.stay_interested(time())
 	visitor.leave_at += CrowdTuning.STAY_LONGER
@@ -316,6 +326,7 @@ func _look_for_seat(visitor: Visitor) -> void:
 	if visitor.rng.randf() >= _chance_to_walk_to_seat(best_distance):
 		_change_mood(visitor, CrowdTuning.MOOD_NO_SEAT)
 		_report(CrowdEvent.Kind.NO_SEAT, visitor)
+		visitor.missed_seat = true
 		return
 	best.people.append(visitor)
 	visitor.doing = Doing.GOING_TO_SEAT
@@ -334,6 +345,7 @@ func _approach_seat(visitor: Visitor) -> void:
 		visitor.leave_at += CrowdTuning.EAT_FOR
 		visitor.bored_at += CrowdTuning.EAT_FOR
 		seats_used += 1
+		visitor.has_sat = true
 
 
 # --- Leaving ---
@@ -356,6 +368,7 @@ func _walk_out(visitor: Visitor) -> bool:
 	if not visitor.cell() in MarketLayout.GATE:
 		return false
 	_moods_of_gone += visitor.mood
+	gone.append(visitor)
 	_report(CrowdEvent.Kind.LEFT, visitor)
 	return true
 
@@ -402,6 +415,7 @@ func _follow(visitor: Visitor, route: WalkMap.Route, to: Vector2) -> bool:
 
 func _take_in_changes() -> void:
 	_seen_version = _layout.version
+	rearranged = _steps > 0
 	_map = WalkMap.new(_layout)
 	_senses = MarketSenses.new(_layout)
 	for visitor in visitors:
@@ -418,6 +432,7 @@ func _take_in_changes() -> void:
 			_stalls[item.id].lay_line(_layout, _map)
 			if not tallies.has(item.id):
 				tallies[item.id] = StallTally.new(item.type)
+				tallies[item.id].stood_all_night = not rearranged
 		elif item.type.kind == ItemType.Kind.SEAT and not _benches.has(item.id):
 			_benches[item.id] = AttendedItem.new(item)
 			_benches[item.id].lay_line(_layout, _map)
@@ -427,14 +442,16 @@ func _take_in_changes() -> void:
 func _update_attended(attended: Dictionary[int, AttendedItem]) -> void:
 	for id: int in attended.keys():
 		var item := attended[id]
-		var gone := not item.is_where(_layout.find(id))
+		var displaced := not item.is_where(_layout.find(id))
 		var front_before := Visitor.NOWHERE if item.line.is_empty() else item.line[0]
-		if gone:
+		if displaced:
 			item.line.clear()
+			if tallies.has(id):
+				tallies[id].stood_all_night = false
 		else:
 			item.lay_line(_layout, _map)
 		for visitor in visitors:
-			if gone:
+			if displaced:
 				# They only know what they notice, so a moved stall is news again.
 				visitor.known.erase(id)
 				visitor.put_off.erase(id)
@@ -445,7 +462,7 @@ func _update_attended(attended: Dictionary[int, AttendedItem]) -> void:
 			elif item.line[0] != front_before and visitor.doing == Doing.BUYING:
 				# The front is somewhere else now, so walk there first.
 				visitor.doing = Doing.QUEUEING
-		if gone:
+		if displaced:
 			attended.erase(id)
 
 

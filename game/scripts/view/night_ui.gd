@@ -1,6 +1,7 @@
 class_name NightUi
 extends CanvasLayer
-## Opens the market, shows how much of the evening is left, and sets the speed.
+## Shows the evening and the money, opens the market, shows how much of the
+## evening is left, and sets the speed.
 
 # By place on the keyboard, like the keys that move the view: by letter, some
 # keyboards would have the two share a key.
@@ -8,12 +9,15 @@ const OPEN_KEY := KEY_O
 const SPEED_KEYS: Array[Key] = [KEY_Z, KEY_X, KEY_C]
 const SPEED_SIZE := Vector2(68, 20)
 
+var evenings: Evenings
 var night_run: NightRun
 var panel := PanelContainer.new()
-var open_button := BuildUi.action_button("Open the market (%s)" % _label(OPEN_KEY))
+var open_button := BuildUi.action_button("Open the market (%s)" % label_of(OPEN_KEY))
 var pause_button := BuildUi.action_button("Pause (Space)")
 var speed_buttons: Dictionary[int, Button] = {}
 
+var _evening := Label.new()
+var _money := Label.new()
 var _during := HBoxContainer.new()
 var _dial := Dial.new()
 var _time := Label.new()
@@ -44,8 +48,9 @@ class Dial extends Control:
 		draw_colored_polygon(wedge, ItemArt.PAPER if left > 0.15 else SymbolArt.COLORS["R"])
 
 
-func _init(p_night_run: NightRun) -> void:
-	night_run = p_night_run
+func _init(p_evenings: Evenings) -> void:
+	evenings = p_evenings
+	night_run = evenings.night_run
 	var screen := Control.new()
 	screen.theme = BuildUi.make_theme()
 	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -57,6 +62,13 @@ func _init(p_night_run: NightRun) -> void:
 
 	var row := HBoxContainer.new()
 	panel.add_child(row)
+	row.add_theme_constant_override("separation", 8)
+	for label: Label in [_evening, _money]:
+		label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(label)
+	_money.add_theme_color_override("font_color", BuildUi.ACCENT)
+	_money.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_money.custom_minimum_size.x = 38
 	open_button.custom_minimum_size.x = 120
 	open_button.pressed.connect(open)
 	row.add_child(open_button)
@@ -70,7 +82,7 @@ func _init(p_night_run: NightRun) -> void:
 	_add_choice(pause_button)
 	for i in NightRun.SPEEDS.size():
 		var times := NightRun.SPEEDS[i]
-		var button := BuildUi.action_button("%d× (%s)" % [times, _label(SPEED_KEYS[i])])
+		var button := BuildUi.action_button("%d× (%s)" % [times, label_of(SPEED_KEYS[i])])
 		button.pressed.connect(night_run.set_speed.bind(times))
 		speed_buttons[times] = button
 		_add_choice(button)
@@ -84,11 +96,10 @@ func _add_choice(button: Button) -> void:
 
 
 func open() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
-	# So that an odd night can be looked at again.
-	print("Night with seed %d" % rng.seed)
-	night_run.open(rng)
+	if evenings.is_arranging():
+		# So that an odd night can be looked at again.
+		print("Evening %d with seed %d" % [evenings.number, evenings.seed_tonight()])
+		evenings.open()
 
 
 func _process(_delta: float) -> void:
@@ -96,6 +107,8 @@ func _process(_delta: float) -> void:
 
 
 func _refresh() -> void:
+	_evening.text = "Evening %d" % evenings.number
+	_money.text = Purse.yen(evenings.purse.money)
 	open_button.visible = not night_run.is_running()
 	_during.visible = night_run.is_running()
 	_dial.left = night_run.left()
@@ -118,7 +131,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 ## What is printed on a key on the player's own keyboard.
-static func _label(physical: Key) -> String:
+static func label_of(physical: Key) -> String:
 	var printed := KEY_NONE
 	if DisplayServer.get_name() != "headless":
 		printed = DisplayServer.keyboard_get_label_from_physical(physical)

@@ -5,6 +5,8 @@ extends RefCounted
 
 ## After every step of the night, including the last.
 signal stepped(night: MarketNight)
+## Once the last visitor has left, when there is no night any more.
+signal ended(night: MarketNight)
 
 const SPEEDS: Array[int] = [1, 2, 4]
 ## After a hitch the night falls behind rather than rushing to catch up.
@@ -63,9 +65,11 @@ func advance(delta: float) -> float:
 		night.step()
 		stepped.emit(night)
 		if night.is_over():
+			var over := night
 			night = null
 			speed = 1
 			_owed = 0.0
+			ended.emit(over)
 	return passed
 
 

@@ -14,6 +14,10 @@ var gave_up := 0
 ## The market closed, or the stall was moved or cut off, while they queued.
 var turned_away := 0
 var takings := 0
+## The market's part of the takings.
+var share := 0
+## False if it was placed, moved or removed after opening.
+var stood_all_night := true
 
 var _noticed_by: Dictionary[int, bool] = {}
 
@@ -22,7 +26,21 @@ func _init(p_type: ItemType) -> void:
 	type = p_type
 
 
+func add_sale() -> void:
+	bought += 1
+	takings += type.sells_at
+	share += Purse.share_of(type.sells_at)
+
+
 func add_noticed(visitor_id: int) -> void:
 	if not _noticed_by.has(visitor_id):
 		_noticed_by[visitor_id] = true
 		noticed += 1
+
+
+## How many different people noticed at least one of these stalls.
+static func noticed_any(tallies: Array[StallTally]) -> int:
+	var people: Dictionary[int, bool] = {}
+	for tally in tallies:
+		people.merge(tally._noticed_by)
+	return people.size()

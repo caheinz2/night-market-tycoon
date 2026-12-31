@@ -4,6 +4,8 @@ extends Node2D
 ## everything that stands there. Belongs in a LotView.
 
 const RISES := 3.0
+const SIGN_SIZE := 8
+const SIGN_COLOR := Color("ffe070")
 
 var board := SymbolBoard.new()
 
@@ -12,6 +14,13 @@ var _layout: MarketLayout
 var _people: Dictionary[int, PersonView] = {}
 var _leaving: Array[PersonView] = []
 var _had_symbols := false
+# By stall: what its last sale brought the market, and for how long it shows.
+var _sales: Dictionary[int, Sale] = {}
+
+
+class Sale:
+	var share: int
+	var age := 0.0
 
 
 func _init(lot: LotView, layout: MarketLayout) -> void:
@@ -34,6 +43,9 @@ func take_step(night: MarketNight) -> void:
 		_give_seat(person, visitor)
 		person.take_step(visitor, _layout)
 	for event in night.take_events():
+		if event.kind == CrowdEvent.Kind.BOUGHT:
+			_sales[event.item_id] = Sale.new()
+			_sales[event.item_id].share = Purse.share_of(night.tallies[event.item_id].type.sells_at)
 		var person: PersonView = _people.get(event.visitor_id)
 		if person == null:
 			continue
@@ -63,9 +75,15 @@ func show_frame(between: float, night_seconds: float, real_seconds: float) -> vo
 	for symbol in board.shown:
 		if _people.has(symbol.visitor_id):
 			symbol.at = _people[symbol.visitor_id].above_head()
-	if _had_symbols or not board.shown.is_empty():
+	for id: int in _sales.keys():
+		_sales[id].age += real_seconds
+		# The stall can be removed right after a sale.
+		if _sales[id].age >= SymbolBoard.SHOWN_FOR or _lot.view_of(id) == null:
+			_sales.erase(id)
+	var has_symbols := not board.shown.is_empty() or not _sales.is_empty()
+	if _had_symbols or has_symbols:
 		queue_redraw()
-	_had_symbols = not board.shown.is_empty()
+	_had_symbols = has_symbols
 
 
 func person(visitor_id: int) -> PersonView:
@@ -116,3 +134,20 @@ func _draw() -> void:
 		var fade := clampf((SymbolBoard.SHOWN_FOR - symbol.age) / 0.25, 0.0, 1.0)
 		var at := symbol.at - Vector2(floorf(size.x / 2.0), size.y + rise - 2.0)
 		draw_texture(texture, at, Color(1, 1, 1, fade))
+	for id in _sales:
+		_draw_sale(_sales[id], _lot.view_of(id))
+
+
+## What the market gets, rising from the roof of the stall.
+func _draw_sale(sale: Sale, stall: ItemView) -> void:
+	if stall == null:
+		return
+	var font := ThemeDB.fallback_font
+	var text := "+" + Purse.yen(sale.share)
+	var roof := stall.picture_rect()
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, SIGN_SIZE).x
+	var progress := sale.age / SymbolBoard.SHOWN_FOR
+	var at := Vector2(roof.get_center().x - width / 2.0, roof.position.y + 4.0 - progress * 8.0).round()
+	var fade := clampf((1.0 - progress) * 4.0, 0.0, 1.0)
+	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, SIGN_SIZE, 4, Color(BuildUi.PANEL, fade))
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, SIGN_SIZE, Color(SIGN_COLOR, fade))
