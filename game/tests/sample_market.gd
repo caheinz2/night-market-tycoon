@@ -36,3 +36,6 @@ static func fill(lot: LotView) -> void:
 	lot.add_item(&"lantern", Vector2i(7, 10), 0, PREVIEW.FITS)
 	lot.add_item(&"bench", Vector2i(10, 11), Facing.UP_LEFT, PREVIEW.BLOCKED)
 	lot.add_item(&"goldfish", Vector2i(11, 8), Facing.UP_LEFT, PREVIEW.FITS)
+	# On top of something: a farther cell, which sorts behind what's there.
+	lot.add_item(&"bench", Vector2i(11, 3), Facing.UP_LEFT, PREVIEW.BLOCKED)
+	lot.add_item(&"path", Vector2i(8, 2), 0, PREVIEW.FITS)

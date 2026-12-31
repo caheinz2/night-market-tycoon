@@ -43,6 +43,33 @@ func test_nearer_things_cover_farther_ones() -> String:
 	return ""
 
 
+func test_the_lot_uses_that_order() -> String:
+	var lot := LotView.new()
+	var problem := "" if lot.things.y_sort_enabled else "the lot doesn't sort what stands on it"
+	for facing in 4:
+		var view := lot.add_item(&"ramen", Vector2i(5, 7), facing)
+		if not is_equal_approx(view.position.y, ItemView.sort_y(view.type.cells(view.cell, facing))):
+			problem = "a stall facing %d ignores sort_y" % facing
+	lot.free()
+	return problem
+
+
+func test_a_preview_lies_over_what_is_in_the_way() -> String:
+	var lot := LotView.new()
+	var stall := lot.add_item(&"ramen", Vector2i(9, 1), Facing.DOWN_LEFT)
+	var problem := ""
+	for id: StringName in [&"bench", &"path"]:
+		for preview: ItemView.Preview in [ItemView.Preview.FITS, ItemView.Preview.BLOCKED]:
+			var view := lot.add_item(id, Vector2i(9, 1), 0, preview)
+			if view.z_index <= stall.z_index:
+				problem = "a stall hides the preview of a %s" % id
+			view.show_item(id, Vector2i(9, 1))
+			if view.z_index != stall.z_index:
+				problem = "a %s stays on top once placed" % id
+	lot.free()
+	return problem
+
+
 func test_people_sort_among_stalls() -> String:
 	for facing in 4:
 		var stall := Catalogue.find(&"ramen").cells(Vector2i(5, 5), facing)
@@ -88,6 +115,49 @@ func test_the_view_stays_on_the_lot() -> String:
 		if not Rect2i(Vector2i.ZERO, LOT).has_point(cell):
 			return "%s ended up over cell %s" % [far, cell]
 	return ""
+
+
+func test_the_camera_obeys_input_and_its_limits() -> String:
+	var camera := ViewCamera.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(camera)
+	var problem := _drive(camera)
+	camera.free()
+	return problem
+
+
+func _drive(camera: ViewCamera) -> String:
+	for level: int in [2, 3, 4, 4]:
+		_turn_wheel(camera, MOUSE_BUTTON_WHEEL_UP)
+		if camera.zoom != Vector2(level, level):
+			return "zooming in gave %s, not %d" % [camera.zoom, level]
+	var before := camera.position
+	_drag(camera, Vector2(40, 0))
+	if not is_equal_approx(camera.position.x, before.x - 10.0):
+		return "dragging right by 40 at zoom 4 moved the view from %s to %s" % [before, camera.position]
+	for level: int in [3, 2, 1, 1]:
+		_turn_wheel(camera, MOUSE_BUTTON_WHEEL_DOWN)
+		if camera.zoom != Vector2(level, level):
+			return "zooming out gave %s, not %d" % [camera.zoom, level]
+	for far: Vector2 in [Vector2(9999, 0), Vector2(-9999, 0), Vector2(0, 9999), Vector2(0, -9999)]:
+		_drag(camera, far)
+		if not Rect2i(Vector2i.ZERO, LOT).has_point(IsoGrid.screen_to_cell(camera.position)):
+			return "dragging by %s lost the lot" % far
+	return ""
+
+
+func _turn_wheel(camera: ViewCamera, button: MouseButton) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = button
+	event.pressed = true
+	event.position = camera.get_viewport_rect().size / 2.0
+	camera._unhandled_input(event)
+
+
+func _drag(camera: ViewCamera, by: Vector2) -> void:
+	var event := InputEventMouseMotion.new()
+	event.button_mask = MOUSE_BUTTON_MASK_MIDDLE
+	event.relative = by
+	camera._unhandled_input(event)
 
 
 func test_art_starts_on_whole_window_pixels() -> String:

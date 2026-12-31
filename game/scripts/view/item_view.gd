@@ -33,7 +33,8 @@ func _init() -> void:
 
 
 ## Shows an item from the Catalogue. `at` is the smallest x and y it covers,
-## as in MarketLayout. Call again to move, turn or re-tint it.
+## as in MarketLayout. Call again to move, turn or re-tint it, but add a new
+## view to swap a path for something that stands: they live in different layers.
 func show_item(id: StringName, at: Vector2i, new_facing := 0, new_preview := Preview.NONE) -> void:
 	type = Catalogue.find(id)
 	cell = at
@@ -47,6 +48,8 @@ func show_item(id: StringName, at: Vector2i, new_facing := 0, new_preview := Pre
 	_picture.texture = art.texture
 	_picture.position = IsoGrid.cell_to_screen(cell) - position + art.offset
 	_picture.material = _preview_material() if preview != Preview.NONE else null
+	# What's in the way would otherwise hide the preview just when it matters.
+	z_index = 1 if preview != Preview.NONE else 0
 	queue_redraw()
 	_marks.queue_redraw()
 
