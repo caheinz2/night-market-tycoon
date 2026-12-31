@@ -12,7 +12,20 @@ func _init() -> void:
 	var frames := 30
 	for arg in args.slice(1):
 		if arg == "sample":
-			SampleMarket.fill(main.lot)
+			SampleMarket.fill(main.layout, main.lot)
+		elif arg == "previews":
+			SampleMarket.add_previews(main.lot)
+		elif arg.begins_with("key="):
+			var key := InputEventKey.new()
+			key.keycode = OS.find_keycode_from_string(arg.trim_prefix("key="))
+			key.physical_keycode = key.keycode
+			key.pressed = true
+			root.push_input(key)
+		elif arg.begins_with("point=") or arg.begins_with("click="):
+			await process_frame  # Lets the camera and the interface settle.
+			var spot := arg.get_slice("=", 1).split_floats(",")
+			var on_lot := IsoGrid.point_to_screen(Vector2(spot[0], spot[1]))
+			_mouse(main.lot.get_global_transform_with_canvas() * on_lot, arg.begins_with("click="))
 		elif arg.begins_with("zoom="):
 			main.camera.zoom_by(int(arg.trim_prefix("zoom=")) - 1, root.get_visible_rect().size / 2.0)
 		elif arg.begins_with("cell="):
@@ -28,3 +41,15 @@ func _init() -> void:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	quit(root.get_texture().get_image().save_png(args[0]))
+
+
+func _mouse(at: Vector2, click: bool) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = at
+	root.push_input(motion, true)
+	for pressed: bool in ([true, false] if click else []):
+		var button := InputEventMouseButton.new()
+		button.button_index = MOUSE_BUTTON_LEFT
+		button.pressed = pressed
+		button.position = at
+		root.push_input(button, true)

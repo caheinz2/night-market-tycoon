@@ -8,6 +8,8 @@ var ground := Node2D.new()
 ## their y position, which is where they touch the ground.
 var things := Node2D.new()
 
+var _placed: Dictionary[int, ItemView] = {}
+
 
 func _init() -> void:
 	things.y_sort_enabled = true
@@ -21,3 +23,45 @@ func add_item(id: StringName, cell: Vector2i, facing := 0, preview := ItemView.P
 	view.show_item(id, cell, facing, preview)
 	(ground if view.type.is_ground() else things).add_child(view)
 	return view
+
+
+## Makes the pictures match a layout, changing only what differs.
+func show_layout(layout: MarketLayout) -> void:
+	for id: int in _placed.keys():
+		if layout.find(id) == null:
+			_placed[id].free()
+			_placed.erase(id)
+	for item in layout.items():
+		if not _placed.has(item.id):
+			_placed[item.id] = add_item(item.type.id, item.cell, item.facing)
+			continue
+		var view := _placed[item.id]
+		if view.cell != item.cell or view.facing != item.facing:
+			view.show_item(item.type.id, item.cell, item.facing)
+
+
+## The picture of a placed item, or null.
+func view_of(id: int) -> ItemView:
+	return _placed.get(id)
+
+
+## The ids of the placed items drawn at a point of this node, nearest first,
+## followed by what stands on the cell there if the point just misses it.
+func ids_at(point: Vector2, layout: MarketLayout) -> Array[int]:
+	var ids: Array[int] = []
+	for id in _placed:
+		if _placed[id].covers(point):
+			ids.append(id)
+	ids.sort_custom(_is_nearer)
+	var standing := layout.standing_at(IsoGrid.screen_to_cell(point))
+	if standing != null and not standing.id in ids:
+		ids.append(standing.id)
+	return ids
+
+
+func _is_nearer(a: int, b: int) -> bool:
+	var a_stands := not _placed[a].type.is_ground()
+	var b_stands := not _placed[b].type.is_ground()
+	if a_stands != b_stands:
+		return a_stands
+	return _placed[a].position.y > _placed[b].position.y
