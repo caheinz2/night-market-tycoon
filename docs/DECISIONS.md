@@ -2,6 +2,8 @@
 
 Newest first. Each entry: date, what was decided, why, who decided, and how hard it is to undo.
 
+- **2026-12-31 · Placeholder art is small models painted by code** (Claude). All four facings come from one model, and dusk is one setting. Easy to replace: pictures are asked for by item and facing, so final art can come from files instead.
+- **2026-12-31 · The picture only scales by whole numbers** (Claude). Pixels stay even, and a window that isn't a multiple of 640×360 shows more of the neighbourhood instead. Easy to change.
 - **2026-12-31 · You can rearrange while the market is open** (PM guess). Moving a lantern and watching the crowd shift is the heart of the game, so don't make people wait for the next night. Undoing it is easy; adding it later would not be.
 - **2026-12-31 · Visitors only know what they can notice** (PM guess). They head for light they can see and food they can smell, not for the best stall on the lot. That is what makes position matter. Medium to undo: the crowd rules rest on it.
 - **2026-12-31 · Stalls have a front** (PM guess). A stall covers 2×1 cells and faces one of four ways; people queue and buy at the front. Lanterns and benches cover one cell. Paths are ground: people prefer them, and things may stand on them. Medium to undo.
