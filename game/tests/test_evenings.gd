@@ -176,6 +176,35 @@ func test_it_mentions_a_stall_few_people_noticed() -> String:
 	return "" if remark.begins_with("Few people noticed the goldfish") and not "lantern" in remark else "rearranged: '%s'" % remark
 
 
+func test_a_lantern_that_reaches_the_front_counts() -> String:
+	_start()
+	_build([[&"yakitori", 2, 4, DOWN], [&"goldfish", 9, 11, UP], [&"lantern", 9, 7]])
+	for x in range(1, 8):
+		_build([[&"bench", x, 7, UP]])
+	var remark := _play().observation
+	return "" if remark.begins_with("Few people noticed the goldfish") and not "lantern" in remark else "'%s'" % remark
+
+
+func test_no_ranking_when_a_stall_came_late() -> String:
+	_start()
+	_build([[&"yakitori", 2, 4, DOWN], [&"ramen", 5, 4, DOWN], [&"lantern", 4, 4]])
+	for x in range(1, 8):
+		_build([[&"bench", x, 7, UP]])
+	var remark := _play(func() -> void: _build([[&"goldfish", 9, 10, UP]])).observation
+	return "" if remark.ends_with("visitors bought something.") else "'%s'" % remark
+
+
+func test_a_shared_line_tells_what_was_removed() -> String:
+	_start()
+	@warning_ignore("integer_division")
+	for i in 9:
+		_build([[&"goldfish", (i % 4) * 2 + 2, (i / 4) * 2, DOWN]])
+	var summary := _play(func() -> void:
+		_layout.remove(_layout.items()[0].id)
+		_layout.remove(_layout.items()[0].id))
+	return "" if summary.stalls[0].name == "Goldfish scooping ×7 (2 removed)" else summary.stalls[0].name
+
+
 func test_a_stall_that_was_not_there_all_night_is_not_judged() -> String:
 	for how in 2:
 		_start()

@@ -86,7 +86,7 @@ func test_the_summary_fits_the_smallest_window() -> String:
 	for i in NightSummary.MOST_LINES:
 		_main.layout.place(&"goldfish", Vector2i((i % 4) * 3, 1 if i < 4 else 9), Facing.DOWN_LEFT)
 	_play()
-	_main.evenings.summary.observation = "Most people noticed the 1st goldfish stall from the gate (59 of 60), and fewest the 8th goldfish stall from the gate (31)."
+	_main.evenings.summary.observation = "People noticed the 1st goldfish stall from the gate most (59 of 60), and the 8th goldfish stall from the gate least (31)."
 	await _frames()
 	var window := _root.get_visible_rect()
 	var area := _main.summary_ui.panel.get_global_rect()

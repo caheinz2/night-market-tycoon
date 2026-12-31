@@ -8,7 +8,7 @@ const MOST_LINES := 8
 
 # When something is worth mentioning, as parts of all visitors.
 const MANY_WITHOUT_SEAT := 0.3
-const FEW_NOTICED := 0.5
+const FEW_NOTICED := 0.4
 const MANY_GAVE_UP := 0.1
 const NEARLY_ALL := 0.8
 
@@ -79,11 +79,15 @@ func _list_stalls() -> void:
 	else:
 		for type in Catalogue.all():
 			var same: Array[StallTally] = []
-			for tally: StallTally in _night.tallies.values():
-				if tally.type == type:
-					same.append(tally)
+			var standing := 0
+			for id in _night.tallies:
+				if _night.tallies[id].type == type:
+					same.append(_night.tallies[id])
+					standing += int(_layout.find(id) != null)
 			if not same.is_empty():
-				_add_line("%s ×%d" % [type.name, same.size()], same)
+				var removed := same.size() - standing
+				var name := type.name + (" ×%d" % standing if standing > 0 else "")
+				_add_line(name + (" (%d removed)" % removed if removed > 0 else ""), same)
 	stalls.sort_custom(func(a: StallLine, b: StallLine) -> bool: return a.takings > b.takings)
 
 
@@ -215,9 +219,12 @@ func _on_attention(fair: Array[int]) -> String:
 			most = id
 	if most == least:
 		return "%d of %d visitors noticed %s." % [_night.tallies[most].noticed, visitors, _the(most)]
-	if fair.size() == _night.tallies.size() and _night.tallies[least].noticed >= visitors * NEARLY_ALL:
+	# "Fewest" would be wrong if a stall that isn't judged had fewer.
+	if fair.size() != _night.tallies.size():
+		return ""
+	if _night.tallies[least].noticed >= visitors * NEARLY_ALL:
 		return "Nearly everyone noticed your stalls. Fewest noticed %s: %d of %d." % [_the(least), _night.tallies[least].noticed, visitors]
-	return "Most people noticed %s (%d of %d), and fewest %s (%d)." % [
+	return "People noticed %s most (%d of %d), and %s least (%d)." % [
 		_the(most), _night.tallies[most].noticed, visitors, _the(least), _night.tallies[least].noticed]
 
 
@@ -231,6 +238,11 @@ func _least_noticed(ids: Array[int]) -> int:
 
 
 func _has_lantern_near(id: int) -> bool:
-	var stall := _middle(_layout.find(id))
-	return _layout.items().any(func(item: PlacedItem) -> bool:
-		return item.type.kind == ItemType.Kind.LIGHT and _middle(item).distance_to(stall) < CrowdTuning.LANTERN_REACH)
+	# The same cells that make a stall bright in MarketSenses.
+	var cells := _layout.find(id).cells() + _layout.front_cells(id)
+	for item in _layout.items():
+		if item.type.kind == ItemType.Kind.LIGHT:
+			for cell in cells:
+				if _middle(item).distance_to(Vector2(cell)) < CrowdTuning.LANTERN_REACH:
+					return true
+	return false
