@@ -43,6 +43,9 @@ var leave_at: float
 var bored_at: float
 var waited := 0.0
 var has_bought := false
+var has_sat := false
+## Looked for a seat and found none, at least once.
+var missed_seat := false
 
 
 func _init(p_id: int, random_seed: int, now: float) -> void:

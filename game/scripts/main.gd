@@ -7,14 +7,17 @@ const LOT_SIZE := Vector2i(12, 12)
 const BASE_SIZE := Vector2i(640, 360)
 
 var layout := MarketLayout.new(LOT_SIZE)
-var builder := Builder.new(layout)
+var purse := Purse.new()
+var builder := Builder.new(layout, purse)
 var lot := LotView.new()
 var camera := ViewCamera.new()
 var build_input := BuildInput.new(builder, lot)
-var build_ui := BuildUi.new(builder, build_input)
 var night_run := NightRun.new(layout)
+var evenings := Evenings.new(purse, night_run, randi())
+var build_ui := BuildUi.new(builder, build_input, evenings)
 var crowd := CrowdView.new(lot, layout)
-var night_ui := NightUi.new(night_run)
+var night_ui := NightUi.new(evenings)
+var summary_ui := SummaryUi.new(evenings)
 
 
 func _ready() -> void:
@@ -33,8 +36,11 @@ func _ready() -> void:
 	add_child(build_ui)
 	lot.add_child(crowd)
 	add_child(night_ui)
+	add_child(summary_ui)
 	build_ui.top_panel = night_ui.panel
 	night_run.stepped.connect(crowd.take_step)
+	# A path still being painted would go on under the summary.
+	night_run.ended.connect(func(_night: MarketNight) -> void: builder.release())
 
 
 func _process(delta: float) -> void:

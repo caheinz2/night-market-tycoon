@@ -6,6 +6,8 @@ enum Kind { FOOD_STALL, GAME_STALL, LIGHT, SEAT, GROUND }
 
 var id: StringName
 var name: String
+## The name within a sentence, after "the".
+var called: String
 var kind: Kind
 ## Cells along the front. Everything is one cell deep.
 var width: int
@@ -14,13 +16,14 @@ var cost: int
 var sells_at: int
 
 
-func _init(p_id: StringName, p_name: String, p_kind: Kind, p_width: int, p_cost: int, p_sells_at := 0) -> void:
+func _init(p_id: StringName, p_name: String, p_kind: Kind, p_width: int, p_cost: int, p_sells_at := 0, p_called := "") -> void:
 	id = p_id
 	name = p_name
 	kind = p_kind
 	width = p_width
 	cost = p_cost
 	sells_at = p_sells_at
+	called = p_called if p_called != "" else p_name.to_lower()
 
 
 func is_stall() -> bool:

@@ -2,6 +2,10 @@
 
 Newest first. Each entry: date, what was decided, why, who decided, and how hard it is to undo.
 
+- **2026-12-31 · The summary covers the lot until you go on** (Claude). It says what the night was like, so it shouldn't be missed or go stale while you build. Rearranging goes on in the next evening. Easy to change.
+- **2026-12-31 · One remark a night, about what matters most** (Claude). In this order: nothing to buy, a stall nobody can reach, seats when three in ten people found none, a stall fewer than four in ten noticed, giving up in a queue, and otherwise which stalls were noticed most and least. A stall that was moved or placed during the night isn't judged, and a cause is only named if nothing changed all night. Easy to change: it is all in `NightSummary`.
+- **2026-12-31 · People leave happy, content or disappointed** (Claude). Happy is the mood that shows a heart, disappointed is worse than when they came. Benches earn nothing, so this is where they show. Easy to change.
+- **2026-12-31 · Things that are too expensive can still be picked up** (Claude). The cost turns red, and the note at the mouse says what is missing. Easy to change.
 - **2026-12-31 · A happy evening will bring more people the next one** (PM guess). Benches and a pleasant layout then pay off, which they don't yet. A bad evening never brings fewer than the usual crowd, so the game stays cosy. To be built first in stage B. Easy to change.
 - **2026-12-31 · You have to be in front of a stall to see what it sells** (Claude). From beside or behind it hardly shows; food can still be smelled. Replayed nights showed that which way a stall faced made almost no difference before. Easy to change.
 - **2026-12-31 · People notice less at a glance, and stalls serve faster** (Claude). Nearly everyone used to find every lit stall and then wait in line, so queues hid what the layout did. Stalls without a lantern show clearly better than before, so light helps without being everything. The price is that people now rarely give up in a queue, so queues cost little. Easy to change: all of it is in `CrowdTuning`.

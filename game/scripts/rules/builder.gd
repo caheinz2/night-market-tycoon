@@ -3,14 +3,16 @@ extends RefCounted
 ## Turns pointing, clicking and dragging into changes to a MarketLayout.
 ##
 ## It is always in one of three states: placing a new item (`tool` is set),
-## moving a placed one (`moving`), or neither, when a click selects. It knows
-## nothing about the screen: the caller says which cell and which drawn items
-## the pointer is over.
+## moving a placed one (`moving`), or neither, when a click selects. It
+## pays for what it places, and gets the money back for what it removes. It
+## knows nothing about the screen: the caller says which cell and which drawn
+## items the pointer is over.
 
 ## Something the player can see has changed: the layout, the preview or the selection.
 signal changed
 
 var layout: MarketLayout
+var purse: Purse
 ## What is being placed, or null.
 var tool: ItemType
 ## The id of the selected item, or 0. Kept while it is being moved.
@@ -30,8 +32,11 @@ var _painted_to: Vector2i
 var _just_placed := false
 
 
-func _init(p_layout: MarketLayout) -> void:
+func _init(p_layout: MarketLayout, p_purse := Purse.new()) -> void:
 	layout = p_layout
+	purse = p_purse
+	# What fits the purse is part of what the player sees.
+	purse.changed.connect(changed.emit)
 
 
 ## Picks up a new item to place. The one already in hand is put down instead.
@@ -87,9 +92,9 @@ func press() -> void:
 	if not _on_lot:
 		return
 	if tool != null:
-		if layout.place(tool.id, _cell, _tool_facing) != 0:
+		if _buy(_cell, _tool_facing):
 			_just_placed = true
-		if tool.is_ground():
+		if tool.is_ground() and purse.can_afford(tool.cost):
 			_painting = true
 			_painted_to = _cell
 	elif moving:
@@ -136,10 +141,13 @@ func start_move() -> void:
 
 
 func remove_selected() -> void:
-	if layout.remove(selected):
+	var item := layout.find(selected)
+	if item != null:
+		layout.remove(selected)
 		_under.erase(selected)
 		selected = 0
 		moving = false
+		purse.add(item.type.cost)
 		changed.emit()
 
 
@@ -169,6 +177,8 @@ func reason() -> String:
 	var type := preview_type()
 	if type == null:
 		return ""
+	if not moving and not purse.can_afford(type.cost):
+		return "Costs %s, you have %s" % [Purse.yen(type.cost), Purse.yen(purse.money)]
 	return layout.why_not(type.id, _cell, preview_facing(), selected if moving else 0)
 
 
@@ -187,6 +197,12 @@ func behind() -> int:
 	return _next_under()
 
 
+func _buy(cell: Vector2i, facing := 0) -> bool:
+	if not purse.can_afford(tool.cost) or layout.place(tool.id, cell, facing) == 0:
+		return false
+	return purse.pay(tool.cost)
+
+
 func _next_under() -> int:
 	return _under[(_under.find(selected) + 1) % _under.size()] if _under else 0
 
@@ -200,4 +216,4 @@ func _paint_to(goal: Vector2i) -> void:
 			_painted_to.x += signi(left.x)
 		else:
 			_painted_to.y += signi(left.y)
-		layout.place(tool.id, _painted_to)
+		_buy(_painted_to)
