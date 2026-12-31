@@ -1,0 +1,72 @@
+class_name Visitor
+extends RefCounted
+## One person at the market. Only MarketNight may change it.
+
+enum Doing { STROLLING, GOING_TO_STALL, QUEUEING, BUYING, GOING_TO_SEAT, SITTING, LEAVING }
+
+const NOWHERE := Vector2i(-1, -1)
+
+var id: int
+## In cells; whole numbers are cell centres. Someone sitting is just in front
+## of their bench, so draw them on it instead.
+var pos: Vector2
+var doing := Doing.STROLLING
+## The stall or bench they are busy with, or 0.
+var item_id := 0
+## What they are carrying to eat, or "".
+var food: StringName = &""
+var mood := CrowdTuning.MOOD_START
+## True while someone who was walled in slips out between the things around
+## them. Only then can they be where something stands.
+var squeezing := false
+
+# Who they are.
+var rng := RandomNumberGenerator.new()
+var hunger: float
+var fun: float
+var patience: float
+var speed: float
+var taste: Dictionary[StringName, float] = {}
+# Keeps people from all treading the same line; stays well inside the cell.
+var lane: Vector2
+
+# What they know and plan. Times are times of night.
+var known: Dictionary[int, bool] = {}
+var put_off: Dictionary[int, float] = {}
+var been: Array[Vector2i] = []
+var stroll_to := NOWHERE
+var next_cell := NOWHERE
+var goal_cell := NOWHERE
+var busy_until := 0.0
+var food_until := 0.0
+var leave_at: float
+var bored_at: float
+var waited := 0.0
+var has_bought := false
+
+
+func _init(p_id: int, random_seed: int, now: float) -> void:
+	id = p_id
+	rng.seed = random_seed
+	hunger = between(CrowdTuning.HUNGER)
+	fun = between(CrowdTuning.FUN)
+	patience = between(CrowdTuning.PATIENCE)
+	speed = between(CrowdTuning.SPEED)
+	leave_at = now + between(CrowdTuning.STAY)
+	lane = Vector2(rng.randf_range(-0.25, 0.25), rng.randf_range(-0.25, 0.25))
+	for type in Catalogue.all():
+		if type.is_stall():
+			taste[type.id] = between(CrowdTuning.TASTE)
+	stay_interested(now)
+
+
+func cell() -> Vector2i:
+	return Vector2i(pos.round())
+
+
+func between(limits: Array[float]) -> float:
+	return rng.randf_range(limits[0], limits[1])
+
+
+func stay_interested(now: float) -> void:
+	bored_at = now + CrowdTuning.BORED_AFTER * patience

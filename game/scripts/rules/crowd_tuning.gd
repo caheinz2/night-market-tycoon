@@ -1,0 +1,89 @@
+class_name CrowdTuning
+extends RefCounted
+## Every number that shapes how a crowd behaves. Times are in seconds,
+## distances in cells, and light, smell, needs and mood run from 0 to 1.
+
+# The night
+const STEP := 0.2
+const OPEN_FOR := 180.0
+const VISITORS := 60
+const VISITORS_SPREAD := 5
+## Nobody arrives after this: there would be no time to look around.
+const LAST_ARRIVAL := 160.0
+## How many come at any time rather than around the busy middle.
+const ARRIVE_ANY_TIME := 0.2
+
+# Light and smell
+const LANTERN_LIGHT := 0.7
+const LANTERN_REACH := 4.0
+const STALL_LIGHT := 0.3
+const STALL_REACH := 2.0
+const SMELL := 0.3
+const SMELL_REACH := 6.0
+
+# Noticing a stall. The better lit it is, the farther off it can be seen.
+const LOOK_EVERY := 1.0
+## The chance that one look catches a stall right in front, in full light.
+const LOOK_CATCHES := 0.35
+const SIGHT_DARK := 2.0
+const SIGHT_LIT := 8.0
+## How well a stall shows from straight behind, compared with from the front.
+const SIGHT_FROM_BEHIND := 0.4
+
+# Who the visitors are: [least, most]
+const HUNGER: Array[float] = [0.4, 1.0]
+const FUN: Array[float] = [0.3, 1.0]
+const TASTE: Array[float] = [0.6, 1.4]
+const PATIENCE: Array[float] = [0.5, 1.5]
+const SPEED: Array[float] = [1.1, 1.6]
+const STAY: Array[float] = [50.0, 90.0]
+
+# Strolling
+const STROLL_REACH := 4
+const STROLL_CHOICES := 10
+const PULL_LIGHT := 1.0
+const PULL_SMELL := 0.8
+const PULL_PATH := 0.15
+const PULL_CHANCE := 0.5
+## Where someone has just been loses its pull.
+const BEEN_THERE := 0.6
+const BEEN_THERE_REACH := 2.5
+const PLACES_REMEMBERED := 4
+const PAUSE: Array[float] = [0.3, 1.5]
+## Someone of average patience goes home after this long without anything new.
+const BORED_AFTER := 35.0
+## How much farther a cell without a path feels.
+const OFF_PATH := 1.4
+
+# Choosing a stall, and queueing
+const WORTH_IT := 0.3
+const QUEUE_DISLIKE := 0.08
+const WALK_DISLIKE := 0.015
+## How long they ignore a stall that wasn't worth it.
+const PUT_OFF_FOR := 15.0
+const QUEUE_PATIENCE := 22.0
+const QUEUE_SPACING := 0.5
+const QUEUE_CELLS := 6
+const SERVE_FOOD := 4.0
+const SERVE_GAME := 6.0
+
+# After buying
+const NEED_MET := 0.55
+const EAT_FOR := 12.0
+const WANTS_SEAT := 0.75
+const SEAT_REACH := 5.0
+const SEATS_PER_BENCH := 2
+const STAY_LONGER := 10.0
+
+# Mood
+const MOOD_START := 0.6
+const MOOD_BOUGHT := 0.15
+const MOOD_SAT := 0.1
+const MOOD_NO_SEAT := -0.1
+const MOOD_GAVE_UP := -0.15
+const MOOD_TURNED_AWAY := -0.05
+const MOOD_NOTHING_BOUGHT := -0.15
+## Per second in a queue, once it takes longer than WAIT_FREELY.
+const MOOD_WAITING := -0.01
+const WAIT_FREELY := 6.0
+const HAPPY_FROM := 0.8
