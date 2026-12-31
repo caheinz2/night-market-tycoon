@@ -33,6 +33,7 @@ func _ready() -> void:
 	add_child(build_ui)
 	lot.add_child(crowd)
 	add_child(night_ui)
+	build_ui.top_panel = night_ui.panel
 	night_run.stepped.connect(crowd.take_step)
 
 

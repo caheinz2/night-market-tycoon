@@ -2,12 +2,15 @@ class_name NightUi
 extends CanvasLayer
 ## Opens the market, shows how much of the evening is left, and sets the speed.
 
+# By place on the keyboard, like the keys that move the view: by letter, some
+# keyboards would have the two share a key.
+const OPEN_KEY := KEY_O
 const SPEED_KEYS: Array[Key] = [KEY_Z, KEY_X, KEY_C]
 const SPEED_SIZE := Vector2(68, 20)
 
 var night_run: NightRun
 var panel := PanelContainer.new()
-var open_button := BuildUi.action_button("Open the market (O)")
+var open_button := BuildUi.action_button("Open the market (%s)" % _label(OPEN_KEY))
 var pause_button := BuildUi.action_button("Pause (Space)")
 var speed_buttons: Dictionary[int, Button] = {}
 
@@ -67,7 +70,7 @@ func _init(p_night_run: NightRun) -> void:
 	_add_choice(pause_button)
 	for i in NightRun.SPEEDS.size():
 		var times := NightRun.SPEEDS[i]
-		var button := BuildUi.action_button("%d× (%s)" % [times, OS.get_keycode_string(SPEED_KEYS[i])])
+		var button := BuildUi.action_button("%d× (%s)" % [times, _label(SPEED_KEYS[i])])
 		button.pressed.connect(night_run.set_speed.bind(times))
 		speed_buttons[times] = button
 		_add_choice(button)
@@ -83,6 +86,8 @@ func _add_choice(button: Button) -> void:
 func open() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
+	# So that an odd night can be looked at again.
+	print("Night with seed %d" % rng.seed)
 	night_run.open(rng)
 
 
@@ -104,9 +109,17 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if not key.pressed or key.echo or key.is_command_or_control_pressed():
 		return
-	if key.keycode == KEY_O:
+	if key.physical_keycode == OPEN_KEY:
 		open()
 	elif key.keycode == KEY_SPACE:
 		night_run.toggle_pause()
-	elif key.keycode in SPEED_KEYS:
-		night_run.set_speed(NightRun.SPEEDS[SPEED_KEYS.find(key.keycode)])
+	elif key.physical_keycode in SPEED_KEYS:
+		night_run.set_speed(NightRun.SPEEDS[SPEED_KEYS.find(key.physical_keycode)])
+
+
+## What is printed on a key on the player's own keyboard.
+static func _label(physical: Key) -> String:
+	var printed := KEY_NONE
+	if DisplayServer.get_name() != "headless":
+		printed = DisplayServer.keyboard_get_label_from_physical(physical)
+	return OS.get_keycode_string(physical if printed == KEY_NONE else printed)

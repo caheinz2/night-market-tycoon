@@ -1,7 +1,8 @@
 class_name SymbolBoard
 extends RefCounted
 ## Decides which reactions to show, so that a full crowd stays readable: only
-## a few at once, none on top of each other, and what matters most first.
+## a few at once, what matters most first, and none appearing on top of another.
+## They may still cross later, as the people under them walk.
 
 const Kind := CrowdEvent.Kind
 

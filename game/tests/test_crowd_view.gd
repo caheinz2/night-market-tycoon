@@ -215,8 +215,23 @@ func _press_everything() -> String:
 	_click(ui.pause_button.get_global_rect().get_center())
 	if not night_run.paused:
 		return "the pause button didn't pause"
+	# The key in W's place, which French keyboards label Z, moves the view.
+	_key(KEY_Z, KEY_W)
+	if not night_run.paused:
+		return "moving the view on a French keyboard changed the speed"
 	# Building goes on as before.
 	_key(KEY_4)
+	_main.camera.zoom_by(2, Vector2.ZERO)
+	_main.camera.look_at_cell(Vector2.ZERO)
+	await _frames()
+	_move_mouse(ui.panel.get_global_rect().position + Vector2(-20, 5))
+	await _frames()
+	if not _main.build_ui.note.visible:
+		return "the test needs a spot off the lot beside the panel"
+	if _main.build_ui.note.get_global_rect().intersects(ui.panel.get_global_rect()):
+		return "the note is under the panel"
+	_main.camera.look_at_cell(Vector2(5, 5))
+	await _frames()
 	_click(_main.lot.get_global_transform_with_canvas() * IsoGrid.point_to_screen(Vector2(4, 4)))
 	if _main.layout.standing_at(Vector2i(4, 4)) == null:
 		return "nothing could be placed while open"
@@ -231,11 +246,15 @@ func _frames() -> void:
 		await (Engine.get_main_loop() as SceneTree).process_frame
 
 
-func _click(at: Vector2) -> void:
-	var root := (Engine.get_main_loop() as SceneTree).root
+func _move_mouse(at: Vector2) -> void:
 	var motion := InputEventMouseMotion.new()
 	motion.position = at
-	root.push_input(motion, true)
+	(Engine.get_main_loop() as SceneTree).root.push_input(motion, true)
+
+
+func _click(at: Vector2) -> void:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	_move_mouse(at)
 	for pressed: bool in [true, false]:
 		var event := InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_LEFT
@@ -244,9 +263,9 @@ func _click(at: Vector2) -> void:
 		root.push_input(event, true)
 
 
-func _key(code: Key) -> void:
+func _key(code: Key, physical := code) -> void:
 	var event := InputEventKey.new()
 	event.keycode = code
-	event.physical_keycode = code
+	event.physical_keycode = physical
 	event.pressed = true
 	(Engine.get_main_loop() as SceneTree).root.push_input(event)

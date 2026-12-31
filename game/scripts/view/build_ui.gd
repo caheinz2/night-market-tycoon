@@ -18,6 +18,8 @@ var input: BuildInput
 var toolbar := PanelContainer.new()
 var panel := PanelContainer.new()
 var note := PanelContainer.new()
+## Another panel, at the top of the window, that the note must not end up under.
+var top_panel: Control
 var tools: Dictionary[StringName, Button] = {}
 var move_button := action_button("Move (M)")
 var turn_button := action_button("Turn (R)")
@@ -100,6 +102,8 @@ func _place_note() -> void:
 	var floor_y := (panel if panel.visible else toolbar).get_global_rect().position.y
 	var room := Vector2(_screen.size.x, floor_y) - note.size - Vector2(MARGIN, MARGIN)
 	note.position = (input.pointer + Vector2(14, 10)).min(room).max(Vector2(MARGIN, MARGIN)).round()
+	if top_panel and top_panel.get_global_rect().intersects(note.get_global_rect()):
+		note.position.y = top_panel.get_global_rect().end.y + MARGIN
 
 
 func _fill_panel() -> void:
