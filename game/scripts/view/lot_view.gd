@@ -4,7 +4,7 @@ extends Node2D
 
 ## Paths go here, under everything that stands.
 var ground := Node2D.new()
-## Items and, later, people: children are drawn from the back to the front by
+## Items and people: children are drawn from the back to the front by
 ## their y position, which is where they touch the ground.
 var things := Node2D.new()
 
@@ -43,6 +43,10 @@ func show_layout(layout: MarketLayout) -> void:
 ## The picture of a placed item, or null.
 func view_of(id: int) -> ItemView:
 	return _placed.get(id)
+
+
+func stall_views() -> Array[ItemView]:
+	return _placed.values().filter(func(view: ItemView) -> bool: return view.type.is_stall())
 
 
 ## The ids of the placed items drawn at a point of this node, nearest first,

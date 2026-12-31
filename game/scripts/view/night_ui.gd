@@ -1,0 +1,125 @@
+class_name NightUi
+extends CanvasLayer
+## Opens the market, shows how much of the evening is left, and sets the speed.
+
+# By place on the keyboard, like the keys that move the view: by letter, some
+# keyboards would have the two share a key.
+const OPEN_KEY := KEY_O
+const SPEED_KEYS: Array[Key] = [KEY_Z, KEY_X, KEY_C]
+const SPEED_SIZE := Vector2(68, 20)
+
+var night_run: NightRun
+var panel := PanelContainer.new()
+var open_button := BuildUi.action_button("Open the market (%s)" % _label(OPEN_KEY))
+var pause_button := BuildUi.action_button("Pause (Space)")
+var speed_buttons: Dictionary[int, Button] = {}
+
+var _during := HBoxContainer.new()
+var _dial := Dial.new()
+var _time := Label.new()
+
+
+## A lit disc that empties clockwise as the evening passes.
+class Dial extends Control:
+	const RADIUS := 8.0
+	var left := 1.0:
+		set(value):
+			if value != left:
+				left = value
+				queue_redraw()
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(20, 20)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var middle := size / 2.0
+		draw_circle(middle, RADIUS + 1.0, BuildUi.RAISED.lightened(0.15))
+		draw_circle(middle, RADIUS, BuildUi.PANEL)
+		if left <= 0.0:
+			return
+		var wedge := PackedVector2Array([middle])
+		for i in 33:
+			wedge.append(middle + Vector2.UP.rotated(TAU * lerpf(1.0 - left, 1.0, i / 32.0)) * RADIUS)
+		draw_colored_polygon(wedge, ItemArt.PAPER if left > 0.15 else SymbolArt.COLORS["R"])
+
+
+func _init(p_night_run: NightRun) -> void:
+	night_run = p_night_run
+	var screen := Control.new()
+	screen.theme = BuildUi.make_theme()
+	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
+	screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(screen)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, BuildUi.MARGIN)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	screen.add_child(panel)
+
+	var row := HBoxContainer.new()
+	panel.add_child(row)
+	open_button.custom_minimum_size.x = 120
+	open_button.pressed.connect(open)
+	row.add_child(open_button)
+	row.add_child(_during)
+	_during.add_child(_dial)
+	# Wide enough for any time, so the panel doesn't change size with it.
+	_time.custom_minimum_size.x = 34
+	_time.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_during.add_child(_time)
+	pause_button.pressed.connect(night_run.toggle_pause)
+	_add_choice(pause_button)
+	for i in NightRun.SPEEDS.size():
+		var times := NightRun.SPEEDS[i]
+		var button := BuildUi.action_button("%d× (%s)" % [times, _label(SPEED_KEYS[i])])
+		button.pressed.connect(night_run.set_speed.bind(times))
+		speed_buttons[times] = button
+		_add_choice(button)
+	_refresh()
+
+
+func _add_choice(button: Button) -> void:
+	button.toggle_mode = true
+	button.custom_minimum_size = SPEED_SIZE
+	_during.add_child(button)
+
+
+func open() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	# So that an odd night can be looked at again.
+	print("Night with seed %d" % rng.seed)
+	night_run.open(rng)
+
+
+func _process(_delta: float) -> void:
+	_refresh()
+
+
+func _refresh() -> void:
+	open_button.visible = not night_run.is_running()
+	_during.visible = night_run.is_running()
+	_dial.left = night_run.left()
+	_time.text = night_run.clock()
+	pause_button.set_pressed_no_signal(night_run.paused)
+	for times in speed_buttons:
+		speed_buttons[times].set_pressed_no_signal(not night_run.paused and night_run.speed == times)
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if not key.pressed or key.echo or key.is_command_or_control_pressed():
+		return
+	if key.physical_keycode == OPEN_KEY:
+		open()
+	elif key.keycode == KEY_SPACE:
+		night_run.toggle_pause()
+	elif key.physical_keycode in SPEED_KEYS:
+		night_run.set_speed(NightRun.SPEEDS[SPEED_KEYS.find(key.physical_keycode)])
+
+
+## What is printed on a key on the player's own keyboard.
+static func _label(physical: Key) -> String:
+	var printed := KEY_NONE
+	if DisplayServer.get_name() != "headless":
+		printed = DisplayServer.keyboard_get_label_from_physical(physical)
+	return OS.get_keycode_string(physical if printed == KEY_NONE else printed)

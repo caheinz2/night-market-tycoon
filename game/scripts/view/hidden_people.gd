@@ -1,0 +1,61 @@
+class_name HiddenPeople
+extends Node2D
+## The people behind a stall, drawn faintly over it with a light outline. A stall facing away
+## has its queue behind it, and that is the crowd the player needs to see.
+##
+## Belongs in the stall's ItemView, so nearer things still cover it.
+
+const LINE := Color("ffe9b8")
+## Only where the stall's own picture is solid: elsewhere the people themselves
+## are in plain sight.
+const SHADER := "
+shader_type canvas_item;
+uniform sampler2D cover : filter_nearest;
+uniform vec2 cover_at;
+uniform vec4 line : source_color;
+uniform vec4 edge : source_color;
+varying vec2 at;
+void vertex() {
+	at = VERTEX;
+}
+void fragment() {
+	vec4 person = texture(TEXTURE, UV);
+	vec2 spot = (at - cover_at) / vec2(textureSize(cover, 0));
+	bool on_cover = all(greaterThan(spot, vec2(0.0))) && all(lessThan(spot, vec2(1.0)));
+	bool hidden = on_cover && textureLod(cover, spot, 0.0).a > 0.99 && person.a > 0.99;
+	bool outline = distance(person.rgb, edge.rgb) < 0.02;
+	vec4 seen = outline ? vec4(line.rgb, 0.45) : vec4(person.rgb, 0.6);
+	COLOR = vec4(seen.rgb, hidden ? seen.a * COLOR.a : 0.0);
+}"
+
+static var _shader: Shader
+var people: Array[PersonView] = []
+
+
+func _init() -> void:
+	if _shader == null:
+		_shader = Shader.new()
+		_shader.code = SHADER
+	var see_through := ShaderMaterial.new()
+	see_through.shader = _shader
+	see_through.set_shader_parameter("line", LINE)
+	see_through.set_shader_parameter("edge", SolidModel.OUTLINE)
+	material = see_through
+
+
+## The picture that hides them, and where it is within the ItemView.
+func set_cover(texture: Texture2D, at: Vector2) -> void:
+	(material as ShaderMaterial).set_shader_parameter("cover", texture)
+	(material as ShaderMaterial).set_shader_parameter("cover_at", at)
+
+
+func show_people(behind: Array[PersonView]) -> void:
+	if not behind.is_empty() or not people.is_empty():
+		people = behind
+		queue_redraw()
+
+
+func _draw() -> void:
+	var origin := (get_parent() as Node2D).position
+	for person in people:
+		person.draw_body_on(self, origin)

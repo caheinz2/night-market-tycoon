@@ -1,5 +1,6 @@
 extends Node2D
-## The lot at dusk, what surrounds it, and the tools to arrange it.
+## The lot at dusk, what surrounds it, the tools to arrange it and the nights
+## when it is open.
 
 const LOT_SIZE := Vector2i(12, 12)
 ## The smallest picture the game is designed for, in art pixels.
@@ -11,6 +12,9 @@ var lot := LotView.new()
 var camera := ViewCamera.new()
 var build_input := BuildInput.new(builder, lot)
 var build_ui := BuildUi.new(builder, build_input)
+var night_run := NightRun.new(layout)
+var crowd := CrowdView.new(lot, layout)
+var night_ui := NightUi.new(night_run)
 
 
 func _ready() -> void:
@@ -27,6 +31,15 @@ func _ready() -> void:
 	add_child(camera)
 	add_child(build_input)
 	add_child(build_ui)
+	lot.add_child(crowd)
+	add_child(night_ui)
+	build_ui.top_panel = night_ui.panel
+	night_run.stepped.connect(crowd.take_step)
+
+
+func _process(delta: float) -> void:
+	var passed := night_run.advance(delta)
+	crowd.show_frame(night_run.between_steps(), passed, 0.0 if night_run.paused else delta)
 
 
 ## Scales by whole numbers to keep pixels square, and fills what is left of the
