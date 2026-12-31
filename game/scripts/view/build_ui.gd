@@ -19,9 +19,9 @@ var toolbar := PanelContainer.new()
 var panel := PanelContainer.new()
 var note := PanelContainer.new()
 var tools: Dictionary[StringName, Button] = {}
-var move_button := _action("Move (M)")
-var turn_button := _action("Turn (R)")
-var remove_button := _action("Remove (Del)")
+var move_button := action_button("Move (M)")
+var turn_button := action_button("Turn (R)")
+var remove_button := action_button("Remove (Del)")
 
 var _screen := Control.new()
 var _title := Label.new()
@@ -33,7 +33,7 @@ var _note_text := Label.new()
 func _init(p_builder: Builder, p_input: BuildInput) -> void:
 	builder = p_builder
 	input = p_input
-	_screen.theme = _theme()
+	_screen.theme = make_theme()
 	_screen.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_screen)
@@ -165,7 +165,7 @@ func _line(text: String, area: Rect2, alignment: HorizontalAlignment, color: Col
 	return label
 
 
-static func _action(text: String) -> Button:
+static func action_button(text: String) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.focus_mode = Control.FOCUS_NONE
@@ -173,7 +173,7 @@ static func _action(text: String) -> Button:
 	return button
 
 
-static func _theme() -> Theme:
+static func make_theme() -> Theme:
 	var theme := Theme.new()
 	theme.default_font_size = FONT_SIZE
 	theme.set_stylebox("panel", "PanelContainer", _box(PANEL, 4, RAISED.lightened(0.15)))

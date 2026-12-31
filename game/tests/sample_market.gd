@@ -29,6 +29,26 @@ static func fill(layout: MarketLayout, lot: LotView) -> void:
 	lot.show_layout(layout)
 
 
+## A market someone might really build, for looking at a night. The stalls on
+## the near side of the path face away, so that their queues are behind them.
+static func fill_market(layout: MarketLayout, lot: LotView) -> void:
+	for x in 10:
+		layout.place(&"path", Vector2i(x, 5))
+		layout.place(&"path", Vector2i(x, 6))
+	layout.place(&"yakitori", Vector2i(2, 3), Facing.DOWN_LEFT)
+	layout.place(&"goldfish", Vector2i(6, 3), Facing.DOWN_LEFT)
+	layout.place(&"ramen", Vector2i(3, 9), Facing.UP_RIGHT)
+	layout.place(&"yakitori", Vector2i(7, 9), Facing.UP_RIGHT)
+	layout.place(&"goldfish", Vector2i(10, 5), Facing.UP_LEFT)
+	for cell: Vector2i in [Vector2i(1, 4), Vector2i(5, 4), Vector2i(2, 7), Vector2i(6, 8), Vector2i(9, 4), Vector2i(9, 9)]:
+		layout.place(&"lantern", cell)
+	layout.place(&"bench", Vector2i(4, 2), Facing.DOWN_LEFT)
+	layout.place(&"bench", Vector2i(9, 2), Facing.DOWN_LEFT)
+	layout.place(&"bench", Vector2i(1, 9), Facing.UP_RIGHT)
+	layout.place(&"bench", Vector2i(5, 9), Facing.DOWN_RIGHT)
+	lot.show_layout(layout)
+
+
 static func add_previews(lot: LotView) -> void:
 	lot.add_item(&"yakitori", Vector2i(0, 11), Facing.DOWN_LEFT, PREVIEW.FITS)
 	lot.add_item(&"ramen", Vector2i(3, 11), Facing.DOWN_LEFT, PREVIEW.BLOCKED)

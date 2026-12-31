@@ -1,0 +1,252 @@
+extends RefCounted
+## The crowd in the main scene, moved on by hand so that no real time passes.
+
+const SampleMarket := preload("res://tests/sample_market.gd")
+const Main := preload("res://scripts/main.gd")
+const Doing := Visitor.Doing
+const FRAME := 0.05
+
+var _main: Main
+
+
+func _open(random_seed := 3) -> void:
+	_main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	(Engine.get_main_loop() as SceneTree).root.add_child(_main)
+	_main.set_process(false)
+	SampleMarket.fill_market(_main.layout, _main.lot)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = random_seed
+	_main.night_run.open(rng)
+
+
+func test_a_night_looks_right_from_start_to_end() -> String:
+	_open()
+	var problem := _watch_a_night()
+	_main.free()
+	return problem
+
+
+func _watch_a_night() -> String:
+	var before: Dictionary[PersonView, Vector2] = {}
+	var seen_hidden := false
+	var seen_pair := false
+	while _main.night_run.is_running():
+		_main._process(FRAME)
+		var night := _main.night_run.night
+		if night == null:
+			break
+		var here: Dictionary[PersonView, Vector2] = {}
+		for person in _main.crowd.people():
+			var feet := person.rect().position + Vector2(PersonArt.MIDDLE, person.rect().size.y)
+			here[person] = feet
+			# A cell is 18 pixels long; the fastest walk is 1.6 cells a second,
+			# a little more on the way in, and sitting down is a short hop.
+			if before.has(person) and before[person].distance_to(feet) > 7.0:
+				return "someone jumped %.1f pixels at %.2f s" % [before[person].distance_to(feet), night.time()]
+		before = here
+		var seats: Dictionary[Vector2i, bool] = {}
+		for visitor in night.visitors:
+			var person := _main.crowd.person(visitor.id)
+			if person == null:
+				return "nobody drawn for visitor %d" % visitor.id
+			if visitor.doing == Doing.SITTING:
+				var seat := Vector2i(visitor.item_id, person.seat)
+				if seats.has(seat) or person.seat < 0:
+					return "two people on one seat, at %.1f s" % night.time()
+				seats[seat] = true
+				seen_pair = seen_pair or seats.has(Vector2i(visitor.item_id, 1 - person.seat))
+		if _main.crowd.board.shown.size() > SymbolBoard.MOST:
+			return "too many symbols"
+		for stall in _main.lot.stall_views():
+			seen_hidden = seen_hidden or not stall.hidden_people.people.is_empty()
+	if not seen_hidden or not seen_pair:
+		return "the night never had anyone behind a stall, or two on a bench"
+	for i in 100:
+		_main._process(FRAME)
+	if not _main.crowd.people().is_empty():
+		return "%d people still drawn after the end" % _main.crowd.people().size()
+	for stall in _main.lot.stall_views():
+		if not stall.hidden_people.people.is_empty():
+			return "an outline was left behind"
+	return ""
+
+
+func test_only_people_behind_a_stall_are_outlined_on_it() -> String:
+	_open()
+	var layout := _main.layout
+	var stall := layout.standing_at(Vector2i(3, 9))
+	var view := _main.lot.view_of(stall.id)
+	var problem := ""
+	for i in 1600:
+		_main._process(FRAME)
+		for person in view.hidden_people.people:
+			var at: Vector2 = person._shown_at
+			if at.x > 4.6 and at.y > 8.5 or at.y > 9.5:
+				problem = "outlined someone in front, at %s" % at
+	_main.free()
+	return problem
+
+
+func test_people_sort_right_beside_a_stall() -> String:
+	for facing in 4:
+		var layout := MarketLayout.new()
+		var id := layout.place(&"ramen", Vector2i(6, 9), facing)
+		var cells := layout.find(id).cells()
+		var stall_y := ItemView.sort_y(cells)
+		var low := Vector2(cells[0]) - Vector2(0.5, 0.5)
+		var high := Vector2(cells[-1]) + Vector2(0.5, 0.5)
+		for x in range(45, 90, 2):
+			for y in range(75, 115, 2):
+				var at := Vector2(x, y) / 10.0
+				var in_front := at.x >= high.x or at.y >= high.y
+				var behind := at.x <= low.x or at.y <= low.y
+				# Off to one side they are apart on screen, so either will do.
+				if in_front == behind:
+					continue
+				if (PersonView.sort_y(at, layout) > stall_y) != in_front:
+					return "facing %d, wrong at %s" % [facing, at]
+	return ""
+
+
+func test_symbols_are_drawn_over_stalls_and_previews() -> String:
+	_open()
+	var preview := _main.lot.add_item(&"ramen", Vector2i(0, 0), 0, ItemView.Preview.FITS)
+	var over := _main.crowd.z_index > preview.z_index and _main.crowd.get_parent() == _main.lot
+	_main.free()
+	return "" if over else "something could cover a symbol"
+
+
+func test_visitors_do_not_look_like_clones() -> String:
+	var looks: Dictionary[PackedByteArray, bool] = {}
+	for i in 60:
+		var texture := PersonArt.new(hash(i)).picture(PersonArt.Pose.STAND, true)
+		looks[texture.get_image().get_data()] = true
+	return "" if looks.size() >= 50 else "only %d looks among 60 people" % looks.size()
+
+
+func test_every_picture_of_a_person_can_be_painted() -> String:
+	for i in 80:
+		var art := PersonArt.new(i)
+		for pose: PersonArt.Pose in PersonArt.Pose.values():
+			for from_front: bool in [true, false]:
+				for row in art._rows(pose, 0 if from_front else 1):
+					if row.length() != 7:
+						return "a row of %d: %s" % [row.length(), row]
+				if art.picture(pose, from_front) == null:
+					return "no picture"
+	for type in Catalogue.all():
+		if type.is_stall() and SymbolArt.carried(type.id) == null:
+			return "nothing to carry from %s" % type.name
+	return ""
+
+
+func test_the_crowd_responds_when_things_change_while_open() -> String:
+	_open()
+	var problem := _change_things()
+	_main.free()
+	return problem
+
+
+func _change_things() -> String:
+	var night := _main.night_run.night
+	var busy: AttendedItem = null
+	var bench_sitters: Array[Visitor] = []
+	for i in 4000:
+		_main._process(FRAME)
+		for stall: AttendedItem in night._stalls.values():
+			if stall.people.size() >= 3:
+				busy = stall
+		bench_sitters = night.visitors.filter(func(v: Visitor) -> bool: return v.doing == Doing.SITTING)
+		if busy != null and busy.people.size() >= 3 and not bench_sitters.is_empty():
+			break
+	if busy == null or busy.people.size() < 3 or bench_sitters.is_empty():
+		return "the test needs a queue, and someone sitting"
+	# While paused nothing moves, not even when a bench under someone goes.
+	_main.night_run.toggle_pause()
+	for item in _main.layout.items():
+		if item.type.kind == ItemType.Kind.SEAT:
+			_main.layout.remove(item.id)
+	_main.layout.remove(busy.id)
+	_main.build_input.refresh()
+	var sitter := _main.crowd.person(bench_sitters[0].id)
+	var sat_at := sitter.rect()
+	_main._process(FRAME)
+	if sitter.rect() != sat_at:
+		return "someone moved during a pause"
+	_main.night_run.toggle_pause()
+	for i in 10:
+		_main._process(FRAME)
+	for visitor in night.visitors:
+		if visitor.item_id == busy.id:
+			return "someone still queues at a stall that is gone"
+	for visitor in bench_sitters:
+		var person := _main.crowd.person(visitor.id)
+		if person != null and person.seat >= 0:
+			return "someone still sits on a bench that is gone"
+	return ""
+
+
+func test_buttons_and_keys_run_the_night() -> String:
+	_main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	(Engine.get_main_loop() as SceneTree).root.add_child(_main)
+	var problem := await _press_everything()
+	_main.free()
+	return problem
+
+
+func _press_everything() -> String:
+	var night_run := _main.night_run
+	var ui := _main.night_ui
+	await _frames()
+	_click(ui.open_button.get_global_rect().get_center())
+	await _frames()
+	if not night_run.is_running() or ui.open_button.is_visible_in_tree():
+		return "the button didn't open the market"
+	_key(KEY_C)
+	if night_run.speed != 4:
+		return "C didn't choose 4×"
+	_key(KEY_SPACE)
+	await _frames()
+	if not night_run.paused or not ui.pause_button.button_pressed:
+		return "Space didn't pause"
+	_click(ui.speed_buttons[2].get_global_rect().get_center())
+	if night_run.paused or night_run.speed != 2:
+		return "the 2× button didn't resume at 2×"
+	_click(ui.pause_button.get_global_rect().get_center())
+	if not night_run.paused:
+		return "the pause button didn't pause"
+	# Building goes on as before.
+	_key(KEY_4)
+	_click(_main.lot.get_global_transform_with_canvas() * IsoGrid.point_to_screen(Vector2(4, 4)))
+	if _main.layout.standing_at(Vector2i(4, 4)) == null:
+		return "nothing could be placed while open"
+	var sizes: Dictionary[Vector2, bool] = {}
+	for button: Button in [ui.pause_button] + ui.speed_buttons.values():
+		sizes[button.size] = true
+	return "" if sizes.size() == 1 else "the buttons differ in size: %s" % [sizes.keys()]
+
+
+func _frames() -> void:
+	for i in 3:
+		await (Engine.get_main_loop() as SceneTree).process_frame
+
+
+func _click(at: Vector2) -> void:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var motion := InputEventMouseMotion.new()
+	motion.position = at
+	root.push_input(motion, true)
+	for pressed: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		event.position = at
+		root.push_input(event, true)
+
+
+func _key(code: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.physical_keycode = code
+	event.pressed = true
+	(Engine.get_main_loop() as SceneTree).root.push_input(event)

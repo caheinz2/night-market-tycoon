@@ -10,9 +10,16 @@ func _init() -> void:
 	root.add_child(main)
 	await process_frame
 	var frames := 30
+	var random_seed := 1
 	for arg in args.slice(1):
 		if arg == "sample":
 			SampleMarket.fill(main.layout, main.lot)
+		elif arg == "market":
+			SampleMarket.fill_market(main.layout, main.lot)
+		elif arg.begins_with("seed="):
+			random_seed = int(arg.trim_prefix("seed="))
+		elif arg.begins_with("night="):
+			_run_night(main, random_seed, float(arg.trim_prefix("night=")))
 		elif arg == "previews":
 			SampleMarket.add_previews(main.lot)
 		elif arg.begins_with("key="):
@@ -41,6 +48,18 @@ func _init() -> void:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	quit(root.get_texture().get_image().save_png(args[0]))
+
+
+## Opens the market and stops it that many seconds in. Goes through every
+## moment on the way, as people carry things and symbols from before.
+func _run_night(main: Node, random_seed: int, seconds: float) -> void:
+	const FRAME := 0.05
+	var rng := RandomNumberGenerator.new()
+	rng.seed = random_seed
+	main.night_run.open(rng)
+	for i in roundi(seconds / FRAME):
+		main._process(FRAME)
+	main.night_run.toggle_pause()
 
 
 func _mouse(at: Vector2, click: bool) -> void:
