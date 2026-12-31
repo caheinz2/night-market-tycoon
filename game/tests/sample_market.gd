@@ -5,8 +5,7 @@ extends RefCounted
 const PREVIEW := ItemView.Preview
 
 
-static func fill(lot: LotView) -> void:
-	var layout := MarketLayout.new()
+static func fill(layout: MarketLayout, lot: LotView) -> void:
 	for x in 8:
 		layout.place(&"path", Vector2i(x, 5))
 		layout.place(&"path", Vector2i(x, 6))
@@ -27,9 +26,10 @@ static func fill(lot: LotView) -> void:
 	layout.place(&"ramen", Vector2i(9, 8), Facing.DOWN_RIGHT)
 	for cell: Vector2i in [Vector2i(0, 4), Vector2i(0, 7), Vector2i(7, 4), Vector2i(5, 9)]:
 		layout.place(&"lantern", cell)
-	for item in layout.items():
-		lot.add_item(item.type.id, item.cell, item.facing)
+	lot.show_layout(layout)
 
+
+static func add_previews(lot: LotView) -> void:
 	lot.add_item(&"yakitori", Vector2i(0, 11), Facing.DOWN_LEFT, PREVIEW.FITS)
 	lot.add_item(&"ramen", Vector2i(3, 11), Facing.DOWN_LEFT, PREVIEW.BLOCKED)
 	lot.add_item(&"path", Vector2i(6, 11), 0, PREVIEW.FITS)

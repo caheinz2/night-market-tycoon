@@ -21,7 +21,8 @@ func _init() -> void:
 			if not method.name.begins_with("test_"):
 				continue
 			run += 1
-			var problem: Variant = suite.call(method.name)
+			# Tests may wait for frames.
+			var problem: Variant = await suite.call(method.name)
 			# A test that crashes returns null, which mustn't count as a pass.
 			if not (problem is String and problem == ""):
 				printerr("FAIL %s %s: %s" % [file, method.name, problem])
