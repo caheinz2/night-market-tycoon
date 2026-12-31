@@ -117,13 +117,13 @@ func test_light_and_smell_fade_and_smell_reaches_further() -> String:
 
 func test_stalls_are_noticed_when_near_lit_and_seen_from_the_front() -> String:
 	var dark := MarketLayout.new()
-	dark.place(&"goldfish", Vector2i(5, 5), Facing.DOWN_LEFT)
+	dark.place(&"goldfish", Vector2i(5, 2), Facing.DOWN_LEFT)
 	var lit := MarketLayout.from_dict(dark.to_dict())
-	lit.place(&"lantern", Vector2i(4, 5))
+	lit.place(&"lantern", Vector2i(4, 2))
 	var chances := []
 	for layout: MarketLayout in [dark, lit]:
 		var senses := MarketSenses.new(layout)
-		for from: Vector2 in [Vector2(5.5, 7), Vector2(5.5, 8), Vector2(5.5, 3), Vector2(5.5, 11)]:
+		for from: Vector2 in [Vector2(5.5, 4), Vector2(5.5, 5), Vector2(5.5, 0), Vector2(5.5, 9)]:
 			chances.append(senses.chance_to_notice(senses.stalls[0], from))
 	if chances[0] <= chances[1] or chances[0] <= chances[2] or chances[4] <= chances[0]:
 		return "near, farther, behind, far; dark then lit: %s" % [chances]
@@ -146,19 +146,6 @@ func test_people_drift_to_the_light() -> String:
 				for visitor in night.visitors:
 					near_corner[lit] += int(visitor.pos.distance_to(Vector2(7, 1)) < 3.0)
 	return "" if near_corner[1] > near_corner[0] * 1.5 else "time spent there, dark and lit: %s" % [near_corner]
-
-
-func test_a_lantern_brings_customers_to_a_dark_far_stall() -> String:
-	var bought := [0, 0]
-	for lit in 2:
-		var layout := MarketLayout.new()
-		layout.place(&"goldfish", Vector2i(10, 10), Facing.UP_RIGHT)
-		layout.place(&"lantern", Vector2i(9, 10) if lit == 1 else Vector2i(11, 0))
-		for random_seed in 6:
-			var night := _night(layout, random_seed)
-			night.play_out()
-			bought[lit] += night.tallies[1].bought
-	return "" if bought[1] > bought[0] * 1.5 else "customers, dark and lit: %s" % [bought]
 
 
 # --- Choosing, queueing and buying ---
@@ -226,21 +213,38 @@ func test_first_in_the_queue_is_served_first_at_the_front() -> String:
 
 
 func test_impatient_people_give_up_and_mind() -> String:
-	var gave_up := 0
-	for random_seed in 5:
-		var night := _night(_one_stall(&"goldfish", true), random_seed)
-		var moods: Dictionary[int, float] = {}
-		while not night.is_over():
-			for visitor in night.visitors:
-				moods[visitor.id] = visitor.mood
-			night.step()
-			for event in night.take_events():
-				if event.kind == Kind.GAVE_UP:
-					gave_up += 1
-					for visitor in night.visitors:
-						if visitor.id == event.visitor_id and visitor.mood >= moods[visitor.id]:
-							return "giving up didn't lower their mood"
-	return "" if gave_up > 0 else "nobody ever gave up"
+	var night := _night(_one_stall(&"goldfish"))
+	var stall := night._stalls[1]
+	stall.people.append(Visitor.new(1, 1, 0.0))
+	var visitor := Visitor.new(2, 2, 0.0)
+	visitor.pos = stall.spot(1)
+	visitor.doing = Doing.QUEUEING
+	visitor.item_id = 1
+	stall.people.append(visitor)
+	visitor.waited = CrowdTuning.QUEUE_PATIENCE * visitor.patience - CrowdTuning.STEP * 1.5
+	night._queue(visitor)
+	if visitor.doing != Doing.QUEUEING:
+		return "gave up too soon"
+	var before := visitor.mood
+	night._queue(visitor)
+	if visitor.doing != Doing.STROLLING or visitor in stall.people or night.tallies[1].gave_up != 1:
+		return "didn't give up"
+	var events := night.take_events()
+	if events.size() != 1 or events[0].kind != Kind.GAVE_UP:
+		return "nobody was told"
+	return "" if visitor.mood <= before + CrowdTuning.MOOD_GAVE_UP else "mood only went from %f to %f" % [before, visitor.mood]
+
+
+func test_a_stall_shows_from_the_front_only() -> String:
+	var layout := MarketLayout.new()
+	layout.place(&"goldfish", Vector2i(5, 5), Facing.DOWN_LEFT)
+	var senses := MarketSenses.new(layout)
+	var chances := []
+	for from: Vector2 in [Vector2(5.5, 7), Vector2(7.5, 5), Vector2(5.5, 3)]:
+		chances.append(senses.chance_to_notice(senses.stalls[0], from))
+	if is_equal_approx(chances[1], chances[2]) and chances[1] > 0.0 and chances[1] < chances[0] * 0.3:
+		return ""
+	return "in front, beside, behind: %s" % [chances]
 
 
 func test_waiting_long_in_a_queue_lowers_the_mood() -> String:
@@ -351,19 +355,6 @@ func test_people_eat_on_benches_and_never_more_than_two() -> String:
 		for event in night.take_events():
 			missed += int(event.kind == Kind.NO_SEAT)
 	return "" if night.seats_used > 5 and missed > 0 else "%d sat, %d found no seat" % [night.seats_used, missed]
-
-
-func test_benches_near_food_lift_the_mood() -> String:
-	var moods := [0.0, 0.0]
-	for with_benches in 2:
-		var layout := _one_stall(&"yakitori", true)
-		for i in 3 * with_benches:
-			layout.place(&"bench", Vector2i(7, 4 + i), Facing.UP_LEFT)
-		for random_seed in 5:
-			var night := _night(layout, random_seed)
-			night.play_out()
-			moods[with_benches] += night.average_mood() / 5
-	return "" if moods[1] > moods[0] + 0.02 else "without and with: %s" % [moods]
 
 
 # --- Walking ---

@@ -2,6 +2,8 @@
 
 Newest first. Each entry: date, what was decided, why, who decided, and how hard it is to undo.
 
+- **2026-12-31 · You have to be in front of a stall to see what it sells** (Claude). From beside or behind it hardly shows; food can still be smelled. Replayed nights showed that which way a stall faced made almost no difference before. Easy to change.
+- **2026-12-31 · People notice less at a glance, and stalls serve faster** (Claude). Nearly everyone used to find every lit stall and then wait in line, so queues hid what the layout did. Stalls without a lantern show clearly better than before, so light helps without being everything. The price is that people now rarely give up in a queue, so queues cost little. Easy to change: all of it is in `CrowdTuning`.
 - **2026-12-31 · People behind a stall show through it** (Claude). Only the hidden part of a person is drawn, faintly and with a light outline. The view can't be rotated, so the queue at a stall facing away could not be seen otherwise. Easy to change.
 - **2026-12-31 · At most six reactions show at once** (Claude). Bad news goes before good, and "noticed" gives way first. They last the same real time at every speed, so at 4× more of them are left out. Easy to change.
 - **2026-12-31 · The evening runs from 18:00 to 21:00** (Claude), one minute a second at normal speed. Only the clock says so. Easy to change.

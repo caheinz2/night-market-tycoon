@@ -16,19 +16,19 @@ const ARRIVE_ANY_TIME := 0.2
 # Light and smell
 const LANTERN_LIGHT := 0.7
 const LANTERN_REACH := 4.0
-const STALL_LIGHT := 0.3
+const STALL_LIGHT := 0.45
 const STALL_REACH := 2.0
-const SMELL := 0.3
+const SMELL := 0.2
 const SMELL_REACH := 6.0
 
 # Noticing a stall. The better lit it is, the farther off it can be seen.
 const LOOK_EVERY := 1.0
 ## The chance that one look catches a stall right in front, in full light.
-const LOOK_CATCHES := 0.35
-const SIGHT_DARK := 2.0
+const LOOK_CATCHES := 0.2
+const SIGHT_DARK := 4.0
 const SIGHT_LIT := 8.0
-## How well a stall shows from straight behind, compared with from the front.
-const SIGHT_FROM_BEHIND := 0.4
+## How well a stall shows from beside or behind, compared with straight ahead.
+const SIGHT_FROM_BEHIND := 0.1
 
 # Who the visitors are: [least, most]
 const HUNGER: Array[float] = [0.4, 1.0]
@@ -43,7 +43,7 @@ const STROLL_REACH := 4
 const STROLL_CHOICES := 10
 const PULL_LIGHT := 1.0
 const PULL_SMELL := 0.8
-const PULL_PATH := 0.15
+const PULL_PATH := 0.35
 const PULL_CHANCE := 0.5
 ## Where someone has just been loses its pull.
 const BEEN_THERE := 0.6
@@ -64,8 +64,8 @@ const PUT_OFF_FOR := 15.0
 const QUEUE_PATIENCE := 22.0
 const QUEUE_SPACING := 0.5
 const QUEUE_CELLS := 6
-const SERVE_FOOD := 4.0
-const SERVE_GAME := 6.0
+const SERVE_FOOD := 3.0
+const SERVE_GAME := 4.0
 
 # After buying
 const NEED_MET := 0.55

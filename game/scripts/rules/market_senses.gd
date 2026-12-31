@@ -49,7 +49,8 @@ func chance_to_notice(stall: StallSign, from: Vector2) -> float:
 	var distance := away.length()
 	var sight := stall.brightness * _fade(distance, CrowdTuning.SIGHT_DARK + CrowdTuning.SIGHT_LIT * stall.brightness)
 	if sight > 0.0 and distance > 0.0:
-		var in_front := (away.dot(stall.ahead) / distance + 1.0) / 2.0
+		# From beside or behind the counter there is little to see.
+		var in_front := maxf(0.0, away.dot(stall.ahead) / distance)
 		sight *= lerpf(CrowdTuning.SIGHT_FROM_BEHIND, 1.0, in_front)
 	var smell := CrowdTuning.SMELL * _fade(distance, CrowdTuning.SMELL_REACH) if stall.smells else 0.0
 	return CrowdTuning.LOOK_CATCHES * _together(sight, smell)

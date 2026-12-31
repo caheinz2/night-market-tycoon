@@ -20,3 +20,4 @@ it one issue at a time, and the owner plays each milestone and reacts.
 
 `tools/check.sh` runs the checks, `tools/build-windows.sh` makes the Windows
 build, and `tools/screenshot.sh <file.png>` takes a picture of the game.
+`tools/replay-nights.sh` measures how sample layouts do over many nights.
