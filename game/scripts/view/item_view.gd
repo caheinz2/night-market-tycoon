@@ -4,9 +4,25 @@ extends Node2D
 ## Belongs in a LotView, which puts nearer things in front.
 
 enum Preview { NONE, FITS, BLOCKED }
+## How a placed item stands out. LIFTED is where one being moved came from.
+enum Highlight { NONE, HOVERED, SELECTED, LIFTED }
 
 const FITS_COLOR := Color("6dffb0")
 const BLOCKED_COLOR := Color("ff4a4a")
+const SELECTED_COLOR := Color("fff0a0")
+## Recolours the outermost solid pixels. The edge of the picture counts as empty.
+const OUTLINE_SHADER := "
+shader_type canvas_item;
+uniform vec4 line : source_color;
+// A macro, because TEXTURE can't be passed to a function.
+#define SOLID(uv) (all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0))) && textureLod(TEXTURE, uv, 0.0).a > 0.99)
+void fragment() {
+	vec2 p = TEXTURE_PIXEL_SIZE;
+	vec2 across = vec2(p.x, 0.0);
+	vec2 down = vec2(0.0, p.y);
+	bool inner = SOLID(UV + across) && SOLID(UV - across) && SOLID(UV + down) && SOLID(UV - down);
+	COLOR = SOLID(UV) && !inner ? line : texture(TEXTURE, UV);
+}"
 const PREVIEW_SHADER := "
 shader_type canvas_item;
 uniform vec4 tint : source_color;
@@ -19,8 +35,14 @@ var type: ItemType
 var cell: Vector2i
 var facing: int
 var preview := Preview.NONE
+var highlight := Highlight.NONE:
+	set(value):
+		if value != highlight:
+			highlight = value
+			_apply_highlight()
 
 static var _shader: Shader
+static var _outline: ShaderMaterial
 var _picture := Sprite2D.new()
 var _marks := Node2D.new()
 
@@ -47,10 +69,30 @@ func show_item(id: StringName, at: Vector2i, new_facing := 0, new_preview := Pre
 	var art := ItemArt.picture(id, facing)
 	_picture.texture = art.texture
 	_picture.position = IsoGrid.cell_to_screen(cell) - position + art.offset
-	_picture.material = _preview_material() if preview != Preview.NONE else null
+	_apply_highlight()
 	# What's in the way would otherwise hide the preview just when it matters.
 	z_index = 1 if preview != Preview.NONE else 0
 	queue_redraw()
+
+
+## Whether a point, in the parent's coordinates, is on a solid part of the
+## picture. The glow around a lantern doesn't count.
+func covers(point: Vector2) -> bool:
+	var image := ItemArt.picture(type.id, facing).image
+	var pixel := Vector2i((point - position - _picture.position).floor())
+	return Rect2i(Vector2i.ZERO, image.get_size()).has_point(pixel) and image.get_pixelv(pixel).a == 1.0
+
+
+func _apply_highlight() -> void:
+	if preview != Preview.NONE:
+		_picture.material = _preview_material()
+	else:
+		_picture.material = _outline_material() if highlight == Highlight.SELECTED else null
+	_picture.modulate = Color.WHITE
+	if highlight == Highlight.HOVERED:
+		_picture.modulate = Color(1.3, 1.3, 1.3)
+	elif highlight == Highlight.LIFTED:
+		_picture.modulate = Color(1, 1, 1, 0.35)
 	_marks.queue_redraw()
 
 
@@ -81,7 +123,7 @@ func _draw_marks() -> void:
 	# A cross, so that it doesn't take colour vision to see it won't fit.
 	if preview == Preview.BLOCKED:
 		_draw_on_cells(_marks, GroundArt.cross(BLOCKED_COLOR))
-	if preview != Preview.NONE and type.has_front():
+	if (preview != Preview.NONE or highlight == Highlight.SELECTED) and type.has_front():
 		_draw_on_cells(_marks, GroundArt.front_edge(facing, Color.WHITE))
 
 
@@ -102,3 +144,12 @@ func _preview_material() -> ShaderMaterial:
 	tinted.shader = _shader
 	tinted.set_shader_parameter("tint", _preview_color())
 	return tinted
+
+
+static func _outline_material() -> ShaderMaterial:
+	if _outline == null:
+		_outline = ShaderMaterial.new()
+		_outline.shader = Shader.new()
+		_outline.shader.code = OUTLINE_SHADER
+		_outline.set_shader_parameter("line", SELECTED_COLOR)
+	return _outline
