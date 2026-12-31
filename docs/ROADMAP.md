@@ -20,10 +20,11 @@ Everything else rests on this, so it gets the most care.
 - **Where things stand matters:** moving a lantern or a stall visibly changes what the crowd does. Prove it with measurements from replayed nights, not only by eye.
 - A night lasts a few minutes, then a short summary and money for the next one.
 
-Status (2026-12-31): #2 (layout rules) and #3 (the look of the lot) are built,
-checked and good. #4 (building with the mouse) and #5 (crowd rules) are being built.
+Status (2026-12-31): #2 (layout rules), #3 (the look of the lot) and #4
+(building with the mouse) are built, checked and good. #5 (crowd rules) is in
+review as PR #12.
 
-- Then #6 the night on screen (after #4 and #5) and #8 measuring that position matters (after #5).
+- Then #6 the night on screen and #8 measuring that position matters. Both wait only for #5.
 - #7 money and summary comes last (after #6).
 
 For the project manager: check that `blocked` comes off when the last blocker
