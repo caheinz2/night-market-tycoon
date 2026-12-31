@@ -4,6 +4,9 @@ extends RefCounted
 ##
 ## Call step() until is_over(). The layout may change between steps. The same
 ## layout, random numbers and changes always give the same night.
+##
+## Changes are taken in by the next step(). Until then a new stall has no
+## tally, and someone just built over is still where they were.
 
 const Doing := Visitor.Doing
 
@@ -288,7 +291,7 @@ func _sell(visitor: Visitor) -> void:
 		visitor.hunger = maxf(0.0, visitor.hunger - CrowdTuning.NEED_MET)
 		visitor.food = stall.type.id
 		visitor.food_until = time() + CrowdTuning.EAT_FOR
-		if visitor.rng.randf() < CrowdTuning.WANTS_SEAT:
+		if is_open() and visitor.rng.randf() < CrowdTuning.WANTS_SEAT:
 			_look_for_seat(visitor)
 	else:
 		visitor.fun = maxf(0.0, visitor.fun - CrowdTuning.NEED_MET)
@@ -431,12 +434,9 @@ func _update_attended(attended: Dictionary[int, AttendedItem]) -> void:
 				continue
 			if item.line.is_empty() or not _map.can_walk(visitor.cell(), item.line[0]):
 				_turn_away(visitor)
-			elif item.line[0] != front_before:
+			elif item.line[0] != front_before and visitor.doing == Doing.BUYING:
 				# The front is somewhere else now, so walk there first.
-				if visitor.doing == Doing.BUYING:
-					visitor.doing = Doing.QUEUEING
-				elif visitor.doing == Doing.SITTING:
-					visitor.doing = Doing.GOING_TO_SEAT
+				visitor.doing = Doing.QUEUEING
 		if gone:
 			attended.erase(id)
 

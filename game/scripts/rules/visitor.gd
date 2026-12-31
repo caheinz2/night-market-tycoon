@@ -69,4 +69,4 @@ func between(limits: Array[float]) -> float:
 
 
 func stay_interested(now: float) -> void:
-	bored_at = now + CrowdTuning.BORED_AFTER * patience
+	bored_at = maxf(bored_at, now + CrowdTuning.BORED_AFTER * patience)
