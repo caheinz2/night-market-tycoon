@@ -2,6 +2,7 @@
 
 Newest first. Each entry: date, what was decided, why, who decided, and how hard it is to undo.
 
+- **2026-12-31 · Distance to a bench puts people off gradually** (PM guess). Now a bench is either in reach or ignored, which a player can't see or learn from. To be built in #13. Easy to change.
 - **2026-12-31 · The same seed brings the same people** (Claude). Each visitor has their own random numbers, so two layouts can be compared without luck getting in between. Easy to change, but replayed nights would become noisier.
 - **2026-12-31 · A moved stall has to be noticed again** (Claude). Its queue breaks up and people forget it, because they only know what they can notice. Easy to change.
 - **2026-12-31 · Someone walled in squeezes out between things** (Claude). Building a wall is allowed, but nobody may be trapped. It is the only time a visitor can be where something stands. Easy to change.

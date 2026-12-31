@@ -20,12 +20,15 @@ Everything else rests on this, so it gets the most care.
 - **Where things stand matters:** moving a lantern or a stall visibly changes what the crowd does. Prove it with measurements from replayed nights, not only by eye.
 - A night lasts a few minutes, then a short summary and money for the next one.
 
-Status (2026-12-31): #2 (layout rules), #3 (the look of the lot) and #4
-(building with the mouse) are built, checked and good. #5 (crowd rules) is in
-review as PR #12.
+Status (2026-12-31): #2 (layout rules), #3 (the look of the lot), #4 (building
+with the mouse) and #5 (crowd rules) are built, checked and good.
 
-- Then #6 the night on screen and #8 measuring that position matters. Both wait only for #5.
-- #7 money and summary comes last (after #6).
+- Being built: #6 the night on screen, and #8 measuring that position matters.
+- Then #13 benches that are ignored completely (after #8), and #7 money and summary (after #6).
+
+Checking #5: over 30 replayed nights, a lantern beside a far, dark goldfish stall
+took it from 6 sales to 21, and moving the lantern there halfway through the night
+gave 15. Three stalls costing ¥2,460 with lights and benches earn the market about ¥790 a night.
 
 For the project manager: check that `blocked` comes off when the last blocker
 closes, since two builders finishing together can each leave it to the other.
@@ -34,6 +37,7 @@ stage A pre-release.
 
 ### B. More to design with
 - More stalls (about eight in all, food, games and goods) and more decorations, each with a reason to pick it over another.
+- Mood should count for something. So far benches cheer people up but change nothing the player earns.
 - Neighbours help or compete. Narrow lanes feel lively, then jam.
 - The player can see why a spot does well or badly, without walls of text.
 
