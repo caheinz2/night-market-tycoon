@@ -65,15 +65,26 @@ func _build() -> String:
 	_click(_main.build_ui.tools[&"yakitori"].get_global_rect().get_center())
 	if builder.tool == null or builder.tool.id != &"yakitori":
 		return "the toolbar button didn't pick it up"
+	# With something in hand, a click that leaked through would place it.
+	_main.camera.look_at_cell(Vector2.ZERO)
+	await _frames()
+	var between_buttons := _main.build_ui.toolbar.get_global_rect().get_center()
+	var beneath := _main.lot.get_global_transform_with_canvas().affine_inverse() * between_buttons
+	if layout.why_not(&"yakitori", IsoGrid.screen_to_cell(beneath), Facing.DOWN_LEFT) != "":
+		return "the test needs free ground under the toolbar"
+	_click(between_buttons)
 	if not layout.items().is_empty():
 		return "a click on the toolbar reached the lot"
+	_main.camera.look_at_cell(Vector2(5.5, 5.5))
+	await _frames()
 	_click(_at(Vector2(4, 4)))
 	var stall := layout.standing_at(Vector2i(4, 4))
 	if stall == null or _main.lot.view_of(stall.id) == null:
 		return "a click didn't place it"
-	_click(_at(Vector2(8, 8)), MOUSE_BUTTON_RIGHT)
+	await _frames()
+	_click(_main.build_ui.panel.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
 	if builder.tool != null:
-		return "right click didn't put it down"
+		return "right click over the panel didn't put it down"
 
 	_key(KEY_6)
 	_button(_at(Vector2(1, 8)), true)
@@ -93,6 +104,8 @@ func _build() -> String:
 	_click(awning)
 	if builder.selected != stall.id:
 		return "clicking the awning didn't select the stall"
+	if _main.lot.view_of(stall.id).highlight != ItemView.Highlight.SELECTED:
+		return "the selected stall isn't marked"
 	_button(awning, true, MOUSE_BUTTON_LEFT, true)
 	if builder.selected != stall.id:
 		return "a double click lost the selection"
@@ -175,3 +188,47 @@ func test_toolbar_text_fits_its_button() -> String:
 				problem = "'%s' at %s sticks out of its button at %s" % [label.text, label.get_global_rect(), button.get_global_rect()]
 	_main.free()
 	return problem
+
+
+func test_the_preview_and_its_reason_are_shown() -> String:
+	await _open()
+	var problem := await _watch_preview()
+	_main.free()
+	return problem
+
+
+func _watch_preview() -> String:
+	var note := _main.build_ui.note
+	_main.layout.place(&"bench", Vector2i(8, 4))
+	_key(KEY_1)
+	_move_mouse(_at(Vector2(4, 4)))
+	await _frames()
+	if _previews() != [[Vector2i(4, 4), ItemView.Preview.FITS]] or note.visible:
+		return "over free ground it shows %s" % [_previews()]
+	_move_mouse(_at(Vector2(8, 4)))
+	await _frames()
+	if _previews() != [[Vector2i(8, 4), ItemView.Preview.BLOCKED]]:
+		return "over a bench it shows %s" % [_previews()]
+	var text := (note.get_child(0) as Label).text
+	if not note.visible or text != "In the way: Bench":
+		return "over a bench the note says '%s'" % text
+	# The mouse lies still while the view moves by three cells.
+	_main.camera.look_at_cell(Vector2(5.5, 5.5))
+	await _frames()
+	var before: Vector2i = _previews()[0][0]
+	_main.camera.look_at_cell(Vector2(5.5, 8.5))
+	await _frames()
+	if _previews()[0][0] != before + Vector2i(0, 3):
+		return "the preview didn't stay under a still mouse"
+	_move_mouse(_main.build_ui.toolbar.get_global_rect().get_center())
+	await _frames()
+	return "" if _previews().is_empty() and not note.visible else "a preview while over the toolbar"
+
+
+## The cell and state of every preview on the lot.
+func _previews() -> Array:
+	var found := []
+	for child in _main.lot.things.get_children():
+		if child is ItemView and child.preview != ItemView.Preview.NONE:
+			found.append([child.cell, child.preview])
+	return found

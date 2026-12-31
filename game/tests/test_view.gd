@@ -157,7 +157,7 @@ func _drag(camera: ViewCamera, by: Vector2) -> void:
 	var event := InputEventMouseMotion.new()
 	event.button_mask = MOUSE_BUTTON_MASK_MIDDLE
 	event.relative = by
-	camera._unhandled_input(event)
+	camera._input(event)
 
 
 func test_art_starts_on_whole_window_pixels() -> String:

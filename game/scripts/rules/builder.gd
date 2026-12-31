@@ -54,6 +54,7 @@ func cancel() -> void:
 	else:
 		selected = 0
 	_painting = false
+	_just_placed = false
 	changed.emit()
 
 
@@ -126,8 +127,10 @@ func turn() -> void:
 
 func start_move() -> void:
 	var item := layout.find(selected)
-	if item != null:
+	# Starting again would forget how far it has been turned.
+	if item != null and not moving:
 		moving = true
+		_just_placed = false
 		_move_facing = item.facing
 		changed.emit()
 

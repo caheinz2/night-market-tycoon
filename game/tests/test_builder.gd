@@ -184,3 +184,18 @@ func test_removing() -> String:
 			return "a %s wasn't fully removed" % type
 	_builder.remove_selected()
 	return ""
+
+
+func test_a_move_shows_its_preview_where_the_item_was_just_placed() -> String:
+	_start()
+	_builder.pick_up(&"yakitori")
+	_click(Vector2i(4, 4))
+	_builder.cancel()
+	_click(Vector2i(4, 4), [_layout.standing_at(Vector2i(4, 4)).id])
+	_builder.start_move()
+	if _builder.preview_type() == null:
+		return "no preview until the mouse reaches another cell"
+	var before := _builder.preview_facing()
+	_builder.turn()
+	_builder.start_move()
+	return "" if _builder.preview_facing() == Facing.normalized(before + 1) else "starting the move again undid the turn"

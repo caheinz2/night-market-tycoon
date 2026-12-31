@@ -26,10 +26,14 @@ func _process(delta: float) -> void:
 		_go_to(_center + direction.normalized() * KEY_SPEED * delta / zoom.x)
 
 
-func _unhandled_input(event: InputEvent) -> void:
+## Before the interface, so that a drag doesn't stall while it crosses the toolbar.
+func _input(event: InputEvent) -> void:
 	var motion := event as InputEventMouseMotion
 	if motion and motion.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
 		_go_to(_center - motion.relative / zoom.x)
+
+
+func _unhandled_input(event: InputEvent) -> void:
 	var button := event as InputEventMouseButton
 	if button and button.pressed:
 		if button.button_index == MOUSE_BUTTON_WHEEL_UP:

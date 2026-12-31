@@ -1,5 +1,5 @@
 class_name BuildInput
-extends Node2D
+extends Node
 ## Passes the mouse and keyboard on to a Builder, and shows its preview,
 ## selection and changes on the lot.
 
@@ -40,32 +40,33 @@ func _process(_delta: float) -> void:
 		builder.point_away()
 
 
-## Sees events before the interface does, which would otherwise swallow the end
-## of a drag that finishes over the toolbar.
+## Sees events before the interface does, which would otherwise swallow them,
+## such as the end of a drag that finishes over the toolbar.
 func _input(event: InputEvent) -> void:
 	var mouse := event as InputEventMouse
 	if mouse:
 		pointer = mouse.position
-		_in_window = true
+		# A drag is still reported after it has left the window.
+		_in_window = get_viewport().get_visible_rect().has_point(pointer)
 	var button := event as InputEventMouseButton
 	if button and button.button_index == MOUSE_BUTTON_LEFT and not button.pressed:
 		builder.release()
+	elif button and button.button_index == MOUSE_BUTTON_RIGHT and button.pressed:
+		# Backing out works everywhere, also over the panel that explains it.
+		builder.cancel()
 
 
 ## Only gets what the interface has left alone.
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion:
+	if event is InputEventMouseMotion and _in_window:
 		# Not left to _process, so that a drag passes through every point reported.
 		_point()
 	var button := event as InputEventMouseButton
-	if button and button.pressed:
-		if button.button_index == MOUSE_BUTTON_LEFT:
-			_point()
-			# The second half of a double click would select what is behind.
-			if not button.double_click or builder.tool != null or builder.moving:
-				builder.press()
-		elif button.button_index == MOUSE_BUTTON_RIGHT:
-			builder.cancel()
+	if button and button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
+		_point()
+		# The second half of a double click would select what is behind.
+		if not button.double_click or builder.tool != null or builder.moving:
+			builder.press()
 	var key := event as InputEventKey
 	if key and key.pressed and not key.echo and not key.is_command_or_control_pressed():
 		_press_key(key)
