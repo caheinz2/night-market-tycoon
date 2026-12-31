@@ -1,0 +1,493 @@
+class_name MarketNight
+extends RefCounted
+## One night at the market, from opening until the last visitor has left.
+##
+## Call step() until is_over(). The layout may change between steps. The same
+## layout, random numbers and changes always give the same night.
+##
+## Changes are taken in by the next step(). Until then a new stall has no
+## tally, and someone just built over is still where they were.
+
+const Doing := Visitor.Doing
+
+## Everyone on the lot now, in order of arrival.
+var visitors: Array[Visitor] = []
+## How many have come so far.
+var arrived := 0
+## How many times someone sat down.
+var seats_used := 0
+## How each stall did, by item id, including stalls that have been removed.
+var tallies: Dictionary[int, StallTally] = {}
+
+var _layout: MarketLayout
+var _seen_version := -1
+var _map: WalkMap
+var _senses: MarketSenses
+var _stalls: Dictionary[int, AttendedItem] = {}
+var _benches: Dictionary[int, AttendedItem] = {}
+var _steps := 0
+var _arrivals: Array[float] = []
+# One for each arrival. With their own random numbers the same people come at
+# the same times whatever the layout, so two layouts can be compared fairly.
+var _seeds: Array[int] = []
+var _events: Array[CrowdEvent] = []
+var _moods_of_gone := 0.0
+
+
+func _init(layout: MarketLayout, rng: RandomNumberGenerator) -> void:
+	_layout = layout
+	var count := CrowdTuning.VISITORS + rng.randi_range(-CrowdTuning.VISITORS_SPREAD, CrowdTuning.VISITORS_SPREAD)
+	# Someone always comes right away, so that a night never opens on nothing.
+	_arrivals.append(rng.randf_range(1.0, 3.0))
+	for i in count - 1:
+		var when := rng.randf()
+		if rng.randf() >= CrowdTuning.ARRIVE_ANY_TIME:
+			when = (when + rng.randf() + rng.randf()) / 3.0
+		_arrivals.append(lerpf(_arrivals[0], CrowdTuning.LAST_ARRIVAL, when))
+	_arrivals.sort()
+	for i in count:
+		_seeds.append(rng.randi())
+	_take_in_changes()
+
+
+## Seconds since opening.
+func time() -> float:
+	return _steps * CrowdTuning.STEP
+
+
+func is_open() -> bool:
+	return time() < CrowdTuning.OPEN_FOR
+
+
+func is_over() -> bool:
+	return not is_open() and visitors.is_empty()
+
+
+func step() -> void:
+	_steps += 1
+	if _layout.version != _seen_version:
+		_take_in_changes()
+	while arrived < _arrivals.size() and _arrivals[arrived] <= time():
+		_arrive()
+	var staying: Array[Visitor] = []
+	for visitor in visitors:
+		if not _act(visitor):
+			staying.append(visitor)
+	visitors = staying
+
+
+## Runs the rest of the night at once.
+func play_out() -> void:
+	while not is_over():
+		step()
+
+
+## What happened since the last call.
+func take_events() -> Array[CrowdEvent]:
+	var events := _events
+	_events = []
+	return events
+
+
+## Over everyone who has come so far; those who left count as they left.
+func average_mood() -> float:
+	if arrived == 0:
+		return CrowdTuning.MOOD_START
+	var total := _moods_of_gone
+	for visitor in visitors:
+		total += visitor.mood
+	return total / arrived
+
+
+func takings() -> int:
+	var total := 0
+	for tally: StallTally in tallies.values():
+		total += tally.takings
+	return total
+
+
+func _arrive() -> void:
+	var visitor := Visitor.new(arrived + 1, _seeds[arrived], time())
+	arrived += 1
+	var gate: Vector2i = MarketLayout.GATE[visitor.rng.randi_range(0, MarketLayout.GATE.size() - 1)]
+	visitor.pos = Vector2(gate) + visitor.lane
+	visitor.been.append(gate)
+	visitors.append(visitor)
+
+
+## One step for one visitor. Returns true once they have left.
+func _act(visitor: Visitor) -> bool:
+	if visitor.food != &"" and time() >= visitor.food_until:
+		visitor.food = &""
+	# Whoever is being served may finish; it takes only moments.
+	if not is_open() and visitor.doing != Doing.LEAVING and visitor.doing != Doing.BUYING:
+		_go_home(visitor)
+	if visitor.doing != Doing.LEAVING and (_steps + visitor.id) % roundi(CrowdTuning.LOOK_EVERY / CrowdTuning.STEP) == 0:
+		_look_around(visitor)
+	match visitor.doing:
+		Doing.STROLLING:
+			_stroll(visitor)
+		Doing.GOING_TO_STALL:
+			_approach_stall(visitor)
+		Doing.QUEUEING:
+			_queue(visitor)
+		Doing.BUYING:
+			if time() >= visitor.busy_until:
+				_sell(visitor)
+		Doing.GOING_TO_SEAT:
+			_approach_seat(visitor)
+		Doing.SITTING:
+			if time() >= visitor.busy_until:
+				_let_go(visitor)
+				_change_mood(visitor, CrowdTuning.MOOD_SAT)
+		Doing.LEAVING:
+			return _walk_out(visitor)
+	return false
+
+
+# --- Noticing and choosing ---
+
+func _look_around(visitor: Visitor) -> void:
+	for stall in _senses.stalls:
+		if visitor.known.has(stall.id):
+			continue
+		if visitor.rng.randf() < _senses.chance_to_notice(stall, visitor.pos):
+			visitor.known[stall.id] = true
+			visitor.stay_interested(time())
+			tallies[stall.id].add_noticed(visitor.id)
+			_report(CrowdEvent.Kind.NOTICED, visitor, stall.id)
+	if visitor.doing == Doing.STROLLING and visitor.food == &"":
+		_choose_stall(visitor)
+
+
+func _choose_stall(visitor: Visitor) -> void:
+	var best: AttendedItem = null
+	var best_worth := CrowdTuning.WORTH_IT
+	for id in visitor.known:
+		if visitor.put_off.get(id, 0.0) > time():
+			continue
+		var worth := _worth(visitor, _stalls[id])
+		if worth > best_worth:
+			best = _stalls[id]
+			best_worth = worth
+	if best != null:
+		visitor.doing = Doing.GOING_TO_STALL
+		visitor.item_id = best.id
+
+
+## How much someone wants to go to a stall, given its queue and the walk.
+func _worth(visitor: Visitor, stall: AttendedItem) -> float:
+	if stall.line.is_empty() or not _map.can_walk(visitor.cell(), stall.line[0]):
+		return 0.0
+	var need := visitor.hunger if stall.type.kind == ItemType.Kind.FOOD_STALL else visitor.fun
+	return (need * visitor.taste[stall.type.id]
+			- stall.people.size() * CrowdTuning.QUEUE_DISLIKE / visitor.patience
+			- _map.distance(visitor.cell(), stall.line[0]) * CrowdTuning.WALK_DISLIKE)
+
+
+# --- Strolling ---
+
+func _stroll(visitor: Visitor) -> void:
+	if time() >= minf(visitor.leave_at, visitor.bored_at):
+		_go_home(visitor)
+		return
+	if time() < visitor.busy_until:
+		return
+	# Nobody lingers in a place that has been closed off around them.
+	if not _map.leads_out(visitor.cell()):
+		_go_home(visitor)
+		return
+	if visitor.stroll_to == Visitor.NOWHERE:
+		visitor.stroll_to = _somewhere_to_stroll(visitor)
+	if _walk(visitor, Vector2(visitor.stroll_to) + visitor.lane):
+		visitor.been.append(visitor.stroll_to)
+		if visitor.been.size() > CrowdTuning.PLACES_REMEMBERED:
+			visitor.been.pop_front()
+		visitor.stroll_to = Visitor.NOWHERE
+		visitor.busy_until = time() + visitor.between(CrowdTuning.PAUSE)
+
+
+## Compares a few places nearby and drifts to the one that draws them most.
+func _somewhere_to_stroll(visitor: Visitor) -> Vector2i:
+	var here := visitor.cell()
+	var best := here
+	var best_pull := -INF
+	for i in CrowdTuning.STROLL_CHOICES:
+		var cell := here + Vector2i(
+				visitor.rng.randi_range(-CrowdTuning.STROLL_REACH, CrowdTuning.STROLL_REACH),
+				visitor.rng.randi_range(-CrowdTuning.STROLL_REACH, CrowdTuning.STROLL_REACH))
+		var pull := visitor.rng.randf() * CrowdTuning.PULL_CHANCE
+		if cell == here or not _layout.is_inside(cell) or not _map.can_walk(here, cell):
+			continue
+		pull += _senses.light_at(cell) * CrowdTuning.PULL_LIGHT
+		pull += _senses.smell_at(cell) * visitor.hunger * CrowdTuning.PULL_SMELL
+		if _layout.ground_at(cell) != null:
+			pull += CrowdTuning.PULL_PATH
+		for place in visitor.been:
+			if Vector2(place).distance_to(Vector2(cell)) < CrowdTuning.BEEN_THERE_REACH:
+				pull -= CrowdTuning.BEEN_THERE
+		if pull > best_pull:
+			best = cell
+			best_pull = pull
+	if best == here:
+		# Hemmed in, so any step will do.
+		for side in WalkMap.AROUND:
+			if _layout.is_inside(here + side) and _map.can_walk(here, here + side):
+				return here + side
+	return best
+
+
+# --- Stalls ---
+
+func _approach_stall(visitor: Visitor) -> void:
+	var stall := _stalls[visitor.item_id]
+	var end := stall.spot(stall.people.size())
+	_walk(visitor, end)
+	if visitor.cell() != Vector2i(end.round()):
+		return
+	# The queue may have grown on the way.
+	if _worth(visitor, stall) > CrowdTuning.WORTH_IT:
+		visitor.doing = Doing.QUEUEING
+		visitor.waited = 0.0
+		stall.people.append(visitor)
+		tallies[stall.id].queued += 1
+	else:
+		visitor.put_off[stall.id] = time() + CrowdTuning.PUT_OFF_FOR
+		_let_go(visitor)
+
+
+func _queue(visitor: Visitor) -> void:
+	var stall := _stalls[visitor.item_id]
+	var place := stall.people.find(visitor)
+	var in_place := _walk(visitor, stall.spot(place))
+	if place == 0:
+		if in_place:
+			visitor.doing = Doing.BUYING
+			visitor.busy_until = time() + (CrowdTuning.SERVE_FOOD if stall.type.kind == ItemType.Kind.FOOD_STALL else CrowdTuning.SERVE_GAME)
+		return
+	visitor.waited += CrowdTuning.STEP
+	if visitor.waited > CrowdTuning.WAIT_FREELY:
+		_change_mood(visitor, CrowdTuning.MOOD_WAITING * CrowdTuning.STEP)
+	if visitor.waited > CrowdTuning.QUEUE_PATIENCE * visitor.patience:
+		tallies[stall.id].gave_up += 1
+		visitor.put_off[stall.id] = time() + CrowdTuning.PUT_OFF_FOR
+		_change_mood(visitor, CrowdTuning.MOOD_GAVE_UP)
+		_report(CrowdEvent.Kind.GAVE_UP, visitor, stall.id)
+		_let_go(visitor)
+
+
+func _sell(visitor: Visitor) -> void:
+	var stall := _stalls[visitor.item_id]
+	var tally := tallies[stall.id]
+	tally.bought += 1
+	tally.takings += stall.type.sells_at
+	visitor.has_bought = true
+	visitor.stay_interested(time())
+	visitor.leave_at += CrowdTuning.STAY_LONGER
+	_report(CrowdEvent.Kind.BOUGHT, visitor, stall.id)
+	_change_mood(visitor, CrowdTuning.MOOD_BOUGHT)
+	_let_go(visitor)
+	if stall.type.kind == ItemType.Kind.FOOD_STALL:
+		visitor.hunger = maxf(0.0, visitor.hunger - CrowdTuning.NEED_MET)
+		visitor.food = stall.type.id
+		visitor.food_until = time() + CrowdTuning.EAT_FOR
+		if is_open() and visitor.rng.randf() < CrowdTuning.WANTS_SEAT:
+			_look_for_seat(visitor)
+	else:
+		visitor.fun = maxf(0.0, visitor.fun - CrowdTuning.NEED_MET)
+
+
+# --- Benches ---
+
+func _look_for_seat(visitor: Visitor) -> void:
+	var best: AttendedItem = null
+	var best_distance := CrowdTuning.SEAT_REACH
+	for bench: AttendedItem in _benches.values():
+		if bench.line.is_empty() or bench.people.size() >= CrowdTuning.SEATS_PER_BENCH:
+			continue
+		var distance := _map.distance(visitor.cell(), bench.line[0])
+		if distance <= best_distance:
+			best = bench
+			best_distance = distance
+	if best == null:
+		_change_mood(visitor, CrowdTuning.MOOD_NO_SEAT)
+		_report(CrowdEvent.Kind.NO_SEAT, visitor)
+		return
+	best.people.append(visitor)
+	visitor.doing = Doing.GOING_TO_SEAT
+	visitor.item_id = best.id
+
+
+func _approach_seat(visitor: Visitor) -> void:
+	if _walk(visitor, Vector2(_benches[visitor.item_id].line[0])):
+		visitor.doing = Doing.SITTING
+		visitor.busy_until = time() + CrowdTuning.EAT_FOR
+		visitor.food_until = visitor.busy_until
+		visitor.leave_at += CrowdTuning.EAT_FOR
+		visitor.bored_at += CrowdTuning.EAT_FOR
+		seats_used += 1
+
+
+# --- Leaving ---
+
+func _go_home(visitor: Visitor) -> void:
+	if visitor.doing == Doing.QUEUEING:
+		_turn_away(visitor)
+	else:
+		_let_go(visitor)
+	visitor.doing = Doing.LEAVING
+	if not visitor.has_bought:
+		_change_mood(visitor, CrowdTuning.MOOD_NOTHING_BOUGHT)
+
+
+## Returns true once they are through the gate.
+func _walk_out(visitor: Visitor) -> bool:
+	var here := visitor.cell()
+	visitor.squeezing = not _map.leads_out(here)
+	_follow(visitor, _map.way_out(here), Vector2(here))
+	if not visitor.cell() in MarketLayout.GATE:
+		return false
+	_moods_of_gone += visitor.mood
+	_report(CrowdEvent.Kind.LEFT, visitor)
+	return true
+
+
+# --- Walking ---
+
+## Moves someone one step towards a place. Returns true once they are there.
+func _walk(visitor: Visitor, to: Vector2) -> bool:
+	var goal := Vector2i(to.round())
+	if goal != visitor.goal_cell:
+		visitor.goal_cell = goal
+		visitor.next_cell = Visitor.NOWHERE
+	return _follow(visitor, _map.route_to(goal), to)
+
+
+## Goes from cell to cell, finishing each move before looking up the next. From
+## anywhere in a cell, a straight line to anywhere in the next one is clear.
+func _follow(visitor: Visitor, route: WalkMap.Route, to: Vector2) -> bool:
+	var reach := visitor.speed * CrowdTuning.STEP
+	while true:
+		var target := to
+		if visitor.next_cell == Visitor.NOWHERE:
+			var here := visitor.cell()
+			var next := _map.next_on(route, here)
+			if next == Visitor.NOWHERE:
+				return false
+			if next != here:
+				visitor.next_cell = next
+		if visitor.next_cell != Visitor.NOWHERE:
+			target = Vector2(visitor.next_cell) + visitor.lane
+		var distance := visitor.pos.distance_to(target)
+		if distance > reach:
+			visitor.pos = visitor.pos.move_toward(target, reach)
+			return false
+		visitor.pos = target
+		reach -= distance
+		if visitor.next_cell == Visitor.NOWHERE:
+			return true
+		visitor.next_cell = Visitor.NOWHERE
+	return false
+
+
+# --- Changes to the layout ---
+
+func _take_in_changes() -> void:
+	_seen_version = _layout.version
+	_map = WalkMap.new(_layout)
+	_senses = MarketSenses.new(_layout)
+	for visitor in visitors:
+		visitor.next_cell = Visitor.NOWHERE
+		if not visitor.squeezing and not _layout.is_walkable(visitor.cell()):
+			_nudge_aside(visitor)
+		if visitor.stroll_to != Visitor.NOWHERE and not _map.can_walk(visitor.cell(), visitor.stroll_to):
+			visitor.stroll_to = Visitor.NOWHERE
+	_update_attended(_stalls)
+	_update_attended(_benches)
+	for item in _layout.items():
+		if item.type.is_stall() and not _stalls.has(item.id):
+			_stalls[item.id] = AttendedItem.new(item)
+			_stalls[item.id].lay_line(_layout, _map)
+			if not tallies.has(item.id):
+				tallies[item.id] = StallTally.new(item.type)
+		elif item.type.kind == ItemType.Kind.SEAT and not _benches.has(item.id):
+			_benches[item.id] = AttendedItem.new(item)
+			_benches[item.id].lay_line(_layout, _map)
+
+
+## Drops what was moved or removed, and sends away whoever can't use it now.
+func _update_attended(attended: Dictionary[int, AttendedItem]) -> void:
+	for id: int in attended.keys():
+		var item := attended[id]
+		var gone := not item.is_where(_layout.find(id))
+		var front_before := Visitor.NOWHERE if item.line.is_empty() else item.line[0]
+		if gone:
+			item.line.clear()
+		else:
+			item.lay_line(_layout, _map)
+		for visitor in visitors:
+			if gone:
+				# They only know what they notice, so a moved stall is news again.
+				visitor.known.erase(id)
+				visitor.put_off.erase(id)
+			if visitor.item_id != id:
+				continue
+			if item.line.is_empty() or not _map.can_walk(visitor.cell(), item.line[0]):
+				_turn_away(visitor)
+			elif item.line[0] != front_before and visitor.doing == Doing.BUYING:
+				# The front is somewhere else now, so walk there first.
+				visitor.doing = Doing.QUEUEING
+		if gone:
+			attended.erase(id)
+
+
+## Puts someone who has just been built over in the nearest free place.
+func _nudge_aside(visitor: Visitor) -> void:
+	var margin := Vector2(0.4, 0.4)
+	var best := visitor.pos
+	var best_distance := INF
+	for y in _layout.size.y:
+		for x in _layout.size.x:
+			var cell := Vector2i(x, y)
+			if not _layout.is_walkable(cell):
+				continue
+			var place := visitor.pos.clamp(Vector2(cell) - margin, Vector2(cell) + margin)
+			var distance := visitor.pos.distance_to(place)
+			if distance < best_distance:
+				best = place
+				best_distance = distance
+	visitor.pos = best
+
+
+# --- Small helpers ---
+
+## Someone loses their place through no choice of their own.
+func _turn_away(visitor: Visitor) -> void:
+	if visitor.doing == Doing.QUEUEING or visitor.doing == Doing.BUYING:
+		tallies[visitor.item_id].turned_away += 1
+		_change_mood(visitor, CrowdTuning.MOOD_TURNED_AWAY)
+	_let_go(visitor)
+
+
+## Back to strolling, giving up any place in a queue or on a bench.
+func _let_go(visitor: Visitor) -> void:
+	for attended: Dictionary[int, AttendedItem] in [_stalls, _benches]:
+		if attended.has(visitor.item_id):
+			attended[visitor.item_id].people.erase(visitor)
+	visitor.doing = Doing.STROLLING
+	visitor.item_id = 0
+	visitor.busy_until = time()
+	visitor.stroll_to = Visitor.NOWHERE
+	visitor.next_cell = Visitor.NOWHERE
+	visitor.goal_cell = Visitor.NOWHERE
+
+
+func _change_mood(visitor: Visitor, change: float) -> void:
+	var before := visitor.mood
+	visitor.mood = clampf(before + change, 0.0, 1.0)
+	if before < CrowdTuning.HAPPY_FROM and visitor.mood >= CrowdTuning.HAPPY_FROM:
+		_report(CrowdEvent.Kind.HAPPY, visitor)
+
+
+func _report(kind: CrowdEvent.Kind, visitor: Visitor, item_id := 0) -> void:
+	_events.append(CrowdEvent.new(kind, time(), visitor, item_id))

@@ -2,6 +2,9 @@
 
 Newest first. Each entry: date, what was decided, why, who decided, and how hard it is to undo.
 
+- **2026-12-31 · The same seed brings the same people** (Claude). Each visitor has their own random numbers, so two layouts can be compared without luck getting in between. Easy to change, but replayed nights would become noisier.
+- **2026-12-31 · A moved stall has to be noticed again** (Claude). Its queue breaks up and people forget it, because they only know what they can notice. Easy to change.
+- **2026-12-31 · Someone walled in squeezes out between things** (Claude). Building a wall is allowed, but nobody may be trapped. It is the only time a visitor can be where something stands. Easy to change.
 - **2026-12-31 · Clicking a selected thing again picks what is behind or under it** (Claude). Stalls hide benches and paths, and the view can't be rotated. Easy to change.
 - **2026-12-31 · Turning a placed stall skips ways that don't fit** (Claude). A half turn always fits, so the button always does something. Easy to change.
 - **2026-12-31 · Paths may cross the gate** (builder's choice, PM agrees). A path that starts at the gate is the natural thing to draw, and it blocks nobody. Everything else is refused there. Easy to change.

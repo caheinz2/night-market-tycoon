@@ -1,0 +1,658 @@
+extends RefCounted
+
+const Doing := Visitor.Doing
+const Kind := CrowdEvent.Kind
+
+
+# --- The night as a whole ---
+
+func test_same_seed_layout_and_changes_give_the_same_night() -> String:
+	var first := _diary(7)
+	if first != _diary(7):
+		return "two runs differ"
+	return "" if first != _diary(8) else "another seed gives the same night"
+
+
+func test_visitors_come_singly_then_mostly_in_the_middle() -> String:
+	for random_seed in 20:
+		var night := _night(MarketLayout.new(), random_seed)
+		var by_third: Array[int] = [0, 0, 0]
+		var before := 0
+		while not night.is_over():
+			night.step()
+			by_third[mini(2, int(night.time() / (CrowdTuning.OPEN_FOR / 3)))] += night.arrived - before
+			before = night.arrived
+			if is_equal_approx(night.time(), 5.0) and (night.arrived < 1 or night.arrived > 4):
+				return "seed %d: %d came in the first 5 seconds" % [random_seed, night.arrived]
+		if night.arrived < 50 or night.arrived > 70:
+			return "seed %d: %d visitors" % [random_seed, night.arrived]
+		if by_third[1] <= by_third[0] or by_third[1] <= by_third[2]:
+			return "seed %d: by third of the night: %s" % [random_seed, by_third]
+		if night.time() > CrowdTuning.OPEN_FOR + 30.0:
+			return "seed %d: still there at %.0f s" % [random_seed, night.time()]
+	return ""
+
+
+func test_visitors_enter_and_leave_by_the_gate() -> String:
+	var night := _night(_market())
+	var here: Dictionary[int, bool] = {}
+	var left := 0
+	while not night.is_over():
+		night.step()
+		for visitor in night.visitors:
+			if not here.has(visitor.id):
+				here[visitor.id] = true
+				if _distance_to_gate(visitor.pos) > 0.8:
+					return "someone appeared at %s" % visitor.pos
+		for event in night.take_events():
+			if event.kind == Kind.LEFT:
+				left += 1
+				if _distance_to_gate(event.pos) > 0.8:
+					return "someone left at %s" % event.pos
+	return _same([here.size(), left], [night.arrived, night.arrived])
+
+
+func test_events_and_tallies_agree() -> String:
+	for random_seed in 5:
+		var layout := _market()
+		var night := _night(layout, random_seed)
+		night.play_out()
+		var counts: Dictionary[Vector2i, int] = {}
+		for event in night.take_events():
+			var key := Vector2i(event.kind, event.item_id)
+			counts[key] = counts.get(key, 0) + 1
+		var takings := 0
+		for id in night.tallies:
+			var tally := night.tallies[id]
+			takings += tally.takings
+			if tally.bought == 0:
+				return "nobody bought from %s" % tally.type.name
+			if tally.queued != tally.bought + tally.gave_up + tally.turned_away:
+				return "%s: those who queued don't add up" % tally.type.name
+			if tally.takings != tally.bought * tally.type.sells_at:
+				return "%s: takings are wrong" % tally.type.name
+			var reported := [counts.get(Vector2i(Kind.NOTICED, id), 0), counts.get(Vector2i(Kind.BOUGHT, id), 0), counts.get(Vector2i(Kind.GAVE_UP, id), 0)]
+			if reported != [tally.noticed, tally.bought, tally.gave_up]:
+				return "%s: events say %s" % [tally.type.name, reported]
+		if night.takings() != takings or night.seats_used == 0 or not counts.has(Vector2i(Kind.HAPPY, 0)):
+			return "totals: takings %d, seats %d, events %s" % [night.takings(), night.seats_used, counts]
+		if not night.take_events().is_empty():
+			return "events were handed out twice"
+	return ""
+
+
+# --- Noticing ---
+
+func test_more_lanterns_on_one_spot_add_less_and_less() -> String:
+	var layout := MarketLayout.new()
+	var spot := Vector2i(5, 5)
+	var last := 0.0
+	var last_gain := INF
+	# All four are equally far from the spot.
+	for cell: Vector2i in [Vector2i(4, 5), Vector2i(6, 5), Vector2i(5, 4), Vector2i(5, 6)]:
+		layout.place(&"lantern", cell)
+		var light := MarketSenses.new(layout).light_at(spot)
+		if light <= last or light - last >= last_gain or light > 1.0:
+			return "light went from %f to %f" % [last, light]
+		last_gain = light - last
+		last = light
+	return ""
+
+
+func test_light_and_smell_fade_and_smell_reaches_further() -> String:
+	var layout := MarketLayout.new()
+	layout.place(&"yakitori", Vector2i(0, 0), Facing.DOWN_LEFT)
+	var senses := MarketSenses.new(layout)
+	for x in range(2, 6):
+		if senses.smell_at(Vector2i(x, 1)) <= senses.smell_at(Vector2i(x + 1, 1)):
+			return "smell doesn't fade at %d" % x
+	if senses.light_at(Vector2i(1, 1)) <= 0.0:
+		return "a stall gives no light"
+	if senses.light_at(Vector2i(4, 1)) > 0.0 or senses.smell_at(Vector2i(4, 1)) <= 0.0:
+		return "smell doesn't reach further than the stall's own light"
+	var game := MarketLayout.new()
+	game.place(&"goldfish", Vector2i(0, 0), Facing.DOWN_LEFT)
+	return _same(MarketSenses.new(game).smell_at(Vector2i(1, 1)), 0.0)
+
+
+func test_stalls_are_noticed_when_near_lit_and_seen_from_the_front() -> String:
+	var dark := MarketLayout.new()
+	dark.place(&"goldfish", Vector2i(5, 5), Facing.DOWN_LEFT)
+	var lit := MarketLayout.from_dict(dark.to_dict())
+	lit.place(&"lantern", Vector2i(4, 5))
+	var chances := []
+	for layout: MarketLayout in [dark, lit]:
+		var senses := MarketSenses.new(layout)
+		for from: Vector2 in [Vector2(5.5, 7), Vector2(5.5, 8), Vector2(5.5, 3), Vector2(5.5, 11)]:
+			chances.append(senses.chance_to_notice(senses.stalls[0], from))
+	if chances[0] <= chances[1] or chances[0] <= chances[2] or chances[4] <= chances[0]:
+		return "near, farther, behind, far; dark then lit: %s" % [chances]
+	if chances[3] != 0.0 or chances[7] <= 0.0:
+		return "from afar only the lit one should show: %s" % [chances]
+	return ""
+
+
+func test_people_drift_to_the_light() -> String:
+	var near_corner := [0, 0]
+	for lit in 2:
+		var layout := MarketLayout.new()
+		if lit == 1:
+			layout.place(&"lantern", Vector2i(5, 1))
+			layout.place(&"lantern", Vector2i(8, 1))
+		for random_seed in 4:
+			var night := _night(layout, random_seed)
+			while not night.is_over():
+				night.step()
+				for visitor in night.visitors:
+					near_corner[lit] += int(visitor.pos.distance_to(Vector2(7, 1)) < 3.0)
+	return "" if near_corner[1] > near_corner[0] * 1.5 else "time spent there, dark and lit: %s" % [near_corner]
+
+
+func test_a_lantern_brings_customers_to_a_dark_far_stall() -> String:
+	var bought := [0, 0]
+	for lit in 2:
+		var layout := MarketLayout.new()
+		layout.place(&"goldfish", Vector2i(10, 10), Facing.UP_RIGHT)
+		layout.place(&"lantern", Vector2i(9, 10) if lit == 1 else Vector2i(11, 0))
+		for random_seed in 6:
+			var night := _night(layout, random_seed)
+			night.play_out()
+			bought[lit] += night.tallies[1].bought
+	return "" if bought[1] > bought[0] * 1.5 else "customers, dark and lit: %s" % [bought]
+
+
+# --- Choosing, queueing and buying ---
+
+func test_visitors_differ() -> String:
+	var a := Visitor.new(1, 1, 0.0)
+	var b := Visitor.new(2, 2, 0.0)
+	if a.hunger == b.hunger or a.taste == b.taste or a.patience == b.patience:
+		return "two people are the same"
+	return ""
+
+
+func test_long_queues_put_people_off() -> String:
+	var layout := _one_stall(&"yakitori")
+	var night := _night(layout)
+	var stall := night._stalls[1]
+	var visitor := Visitor.new(1, 1, 0.0)
+	visitor.pos = Vector2(4, 6)
+	var worth := night._worth(visitor, stall)
+	for i in 8:
+		stall.people.append(Visitor.new(i + 2, i, 0.0))
+	var with_queue := night._worth(visitor, stall)
+	visitor.patience = 0.5
+	if with_queue >= worth or night._worth(visitor, stall) >= with_queue:
+		return "worth %f, with a queue %f, impatient %f" % [worth, with_queue, night._worth(visitor, stall)]
+	return ""
+
+
+func test_queue_stands_in_line_from_the_front_and_bends_around_things() -> String:
+	var layout := _one_stall(&"yakitori")
+	layout.place(&"bench", Vector2i(4, 7))
+	var stall := _night(layout)._stalls[1]
+	# The stall is on (4, 4) and (5, 4), facing down the y axis.
+	if stall.line.slice(0, 2) != [Vector2i(4, 5), Vector2i(4, 6)]:
+		return "starts %s" % [stall.line]
+	for i in stall.line.size():
+		if not layout.is_walkable(stall.line[i]):
+			return "runs through something: %s" % [stall.line]
+		if i > 0 and (stall.line[i] - stall.line[i - 1]).length_squared() != 1:
+			return "has a gap: %s" % [stall.line]
+	if stall.line.size() != CrowdTuning.QUEUE_CELLS or stall.spot(0) != Vector2(4, 5) or stall.spot(1) != Vector2(4, 5.5):
+		return "line %s, spots %s %s" % [stall.line, stall.spot(0), stall.spot(1)]
+	return _same(stall.spot(500), Vector2(stall.line[-1]))
+
+
+func test_first_in_the_queue_is_served_first_at_the_front() -> String:
+	var layout := _one_stall(&"yakitori")
+	var night := _night(layout)
+	var stall := night._stalls[1]
+	var first: Visitor = null
+	while not night.is_over():
+		night.step()
+		var buyers := 0
+		for visitor in night.visitors:
+			if visitor.doing == Doing.BUYING:
+				buyers += 1
+				if visitor != stall.people[0] or visitor.pos != Vector2(stall.line[0]):
+					return "served out of turn or away from the front"
+		if buyers > 1:
+			return "two served at once"
+		if first != null and first in stall.people and stall.people[0] != first:
+			return "someone pushed in"
+		first = null if stall.people.is_empty() else stall.people[0]
+	return "" if night.tallies[1].bought > 0 else "nobody was served"
+
+
+func test_impatient_people_give_up_and_mind() -> String:
+	var gave_up := 0
+	for random_seed in 5:
+		var night := _night(_one_stall(&"goldfish", true), random_seed)
+		var moods: Dictionary[int, float] = {}
+		while not night.is_over():
+			for visitor in night.visitors:
+				moods[visitor.id] = visitor.mood
+			night.step()
+			for event in night.take_events():
+				if event.kind == Kind.GAVE_UP:
+					gave_up += 1
+					for visitor in night.visitors:
+						if visitor.id == event.visitor_id and visitor.mood >= moods[visitor.id]:
+							return "giving up didn't lower their mood"
+	return "" if gave_up > 0 else "nobody ever gave up"
+
+
+func test_waiting_long_in_a_queue_lowers_the_mood() -> String:
+	var night := _night(_one_stall(&"goldfish", true))
+	var before: Dictionary[int, float] = {}
+	var dropped := false
+	while not night.is_over():
+		night.step()
+		for visitor in night.visitors:
+			if visitor.doing == Doing.QUEUEING and before.has(visitor.id) and visitor.waited > 0.0:
+				var change := visitor.mood - before[visitor.id]
+				if visitor.waited < CrowdTuning.WAIT_FREELY and change != 0.0:
+					return "minded after only %.1f s" % visitor.waited
+				dropped = dropped or change < 0.0
+			before[visitor.id] = visitor.mood
+	return "" if dropped else "nobody minded waiting"
+
+
+func test_people_turn_away_when_the_queue_grew_on_their_way() -> String:
+	var night := _night(_one_stall(&"yakitori"))
+	var stall := night._stalls[1]
+	var visitor := Visitor.new(1, 1, 0.0)
+	visitor.known[1] = true
+	visitor.doing = Doing.GOING_TO_STALL
+	visitor.item_id = 1
+	for i in 20:
+		stall.people.append(Visitor.new(i + 2, i, 0.0))
+	visitor.pos = stall.spot(20)
+	night._act(visitor)
+	if visitor.doing != Doing.STROLLING or visitor in stall.people or night.tallies[1].queued != 0:
+		return "joined a hopeless queue"
+	night._choose_stall(visitor)
+	return _same(visitor.doing, Doing.STROLLING)
+
+
+func test_a_buyer_walks_to_the_new_front_when_theirs_is_blocked() -> String:
+	var layout := _one_stall(&"yakitori", true)
+	var night := _night(layout)
+	var buyer: Visitor = null
+	while buyer == null and night.is_open():
+		night.step()
+		for visitor in night.visitors:
+			if visitor.doing == Doing.BUYING:
+				buyer = visitor
+	if buyer == null:
+		return "nobody bought anything"
+	layout.place(&"lantern", Vector2i(4, 5))
+	while night.is_open() and buyer in night._stalls[1].people:
+		night.step()
+		if buyer.doing == Doing.BUYING and buyer.pos != Vector2(5, 5):
+			return "served at %s" % buyer.pos
+	return _same(buyer.has_bought, true)
+
+
+# --- Benches ---
+
+func test_finding_no_seat_lowers_the_mood() -> String:
+	# One bench, taken by two others.
+	var layout := _one_stall(&"yakitori")
+	layout.place(&"bench", Vector2i(7, 6), Facing.UP_LEFT)
+	var night := _night(layout)
+	for i in 2:
+		night._benches[2].people.append(Visitor.new(i + 2, i, 0.0))
+	var visitor := Visitor.new(1, 1, 0.0)
+	visitor.pos = Vector2(4, 5)
+	var before := visitor.mood
+	night._look_for_seat(visitor)
+	var events := night.take_events()
+	if events.size() != 1 or events[0].kind != Kind.NO_SEAT:
+		return "found a seat on a full bench"
+	return "" if visitor.mood < before else "didn't mind"
+
+
+func test_noticing_something_never_makes_people_bored_sooner() -> String:
+	var visitor := Visitor.new(1, 1, 0.0)
+	visitor.bored_at += CrowdTuning.EAT_FOR
+	var before := visitor.bored_at
+	visitor.stay_interested(1.0)
+	return "" if visitor.bored_at >= before else "bored %.1f s sooner" % (before - visitor.bored_at)
+
+
+func test_nobody_looks_for_a_seat_after_closing() -> String:
+	for random_seed in 12:
+		var night := _night(_one_stall(&"yakitori", true), random_seed)
+		while not night.is_over():
+			night.step()
+			for event in night.take_events():
+				if event.kind == Kind.NO_SEAT and not night.is_open():
+					return "seed %d: looked at %.1f s" % [random_seed, event.time]
+	return ""
+
+
+func test_people_eat_on_benches_and_never_more_than_two() -> String:
+	var layout := _one_stall(&"yakitori", true)
+	var bench := layout.place(&"bench", Vector2i(7, 6), Facing.UP_LEFT)
+	var night := _night(layout)
+	var missed := 0
+	while not night.is_over():
+		night.step()
+		var sitting := 0
+		for visitor in night.visitors:
+			if visitor.doing == Doing.SITTING:
+				sitting += 1
+				if visitor.item_id != bench or visitor.pos != Vector2(6, 6) or visitor.food != &"yakitori":
+					return "sitting at %s with '%s'" % [visitor.pos, visitor.food]
+		if sitting > CrowdTuning.SEATS_PER_BENCH:
+			return "%d on one bench" % sitting
+		for event in night.take_events():
+			missed += int(event.kind == Kind.NO_SEAT)
+	return "" if night.seats_used > 5 and missed > 0 else "%d sat, %d found no seat" % [night.seats_used, missed]
+
+
+func test_benches_near_food_lift_the_mood() -> String:
+	var moods := [0.0, 0.0]
+	for with_benches in 2:
+		var layout := _one_stall(&"yakitori", true)
+		for i in 3 * with_benches:
+			layout.place(&"bench", Vector2i(7, 4 + i), Facing.UP_LEFT)
+		for random_seed in 5:
+			var night := _night(layout, random_seed)
+			night.play_out()
+			moods[with_benches] += night.average_mood() / 5
+	return "" if moods[1] > moods[0] + 0.02 else "without and with: %s" % [moods]
+
+
+# --- Walking ---
+
+func test_routes_go_around_things_and_prefer_paths() -> String:
+	var layout := MarketLayout.new()
+	for y in range(1, 12):
+		layout.place(&"lantern", Vector2i(5, y))
+	var cells := _route(layout, Vector2i(3, 5), Vector2i(7, 5))
+	if not Vector2i(5, 0) in cells:
+		return "the only gap is at the top, but went %s" % [cells]
+	var paved := MarketLayout.new()
+	for x in range(2, 9):
+		paved.place(&"path", Vector2i(x, 4))
+	cells = _route(paved, Vector2i(2, 5), Vector2i(8, 5))
+	return "" if Vector2i(5, 4) in cells else "didn't take the path: %s" % [cells]
+
+
+func test_routes_do_not_cut_corners() -> String:
+	var layout := MarketLayout.new()
+	layout.place(&"lantern", Vector2i(5, 5))
+	return _same(_route(layout, Vector2i(4, 5), Vector2i(5, 4)), [Vector2i(4, 5), Vector2i(4, 4), Vector2i(5, 4)])
+
+
+# --- Changes during the night ---
+
+func test_removing_a_stall_ends_its_queue_but_keeps_its_tally() -> String:
+	var layout := _one_stall(&"yakitori", true)
+	var night := _night(layout)
+	if not _run_until_queue(night, 3):
+		return "no queue formed"
+	var queueing := night._stalls[1].people.size()
+	layout.remove(1)
+	night.step()
+	for visitor in night.visitors:
+		if visitor.item_id == 1 or visitor.known.has(1):
+			return "someone still thinks it is there"
+	var tally := night.tallies[1]
+	if tally.turned_away != queueing or tally.queued != tally.bought + tally.gave_up + tally.turned_away:
+		return "%d were queueing, %d turned away" % [queueing, tally.turned_away]
+	night.play_out()
+	return _same(night.tallies[1].type.id, &"yakitori")
+
+
+func test_a_moved_stall_has_to_be_noticed_again() -> String:
+	var layout := _one_stall(&"yakitori", true)
+	var night := _night(layout)
+	if not _run_until_queue(night, 2):
+		return "no queue formed"
+	var noticed := night.tallies[1].noticed
+	night.take_events()
+	layout.move(1, Vector2i(9, 0), Facing.DOWN_LEFT)
+	night.step()
+	var noticed_anew: Array[int] = []
+	for event in night.take_events():
+		if event.kind == Kind.NOTICED:
+			noticed_anew.append(event.visitor_id)
+	for visitor in night.visitors:
+		if visitor.known.has(1) and not visitor.id in noticed_anew:
+			return "someone knows where it went without noticing it"
+		if visitor.doing == Doing.QUEUEING or visitor.doing == Doing.BUYING:
+			return "still queueing"
+	night.play_out()
+	var tally := night.tallies[1]
+	return "" if tally.noticed >= noticed and tally.noticed <= night.arrived else "%d noticed" % tally.noticed
+
+
+func test_blocking_the_front_ends_the_queue() -> String:
+	var layout := _one_stall(&"yakitori", true)
+	var night := _night(layout)
+	if not _run_until_queue(night, 2):
+		return "no queue formed"
+	layout.place(&"lantern", Vector2i(4, 5))
+	night.step()
+	if night._stalls[1].people.is_empty():
+		return "one free front cell is enough"
+	layout.place(&"lantern", Vector2i(5, 5))
+	night.step()
+	if not night._stalls[1].people.is_empty():
+		return "queueing at a stall with no way in"
+	var bought := night.tallies[1].bought
+	night.play_out()
+	return _same(night.tallies[1].bought, bought)
+
+
+func test_a_new_stall_finds_customers() -> String:
+	var layout := MarketLayout.new()
+	var night := _night(layout)
+	while night.time() < 60.0:
+		night.step()
+	var id := layout.place(&"ramen", Vector2i(3, 4), Facing.DOWN_LEFT)
+	night.play_out()
+	return "" if night.tallies[id].bought > 0 else "nobody came"
+
+
+func test_someone_built_over_is_put_beside_it() -> String:
+	var layout := MarketLayout.new()
+	var night := _night(layout)
+	var built := 0
+	while not night.is_over():
+		night.step()
+		for visitor in night.visitors:
+			var cell := visitor.cell()
+			# Away from the gate, or the first few would wall it off.
+			if built < 5 and cell.x > 2 and layout.place(&"lantern", cell) != 0:
+				built += 1
+				night.step()
+				if visitor.cell() == cell or visitor.pos.distance_to(Vector2(cell)) > 1.6:
+					return "built on %s, now at %s" % [cell, visitor.pos]
+				break
+	return _same(built, 5)
+
+
+func test_people_walled_in_still_get_out() -> String:
+	var layout := MarketLayout.new()
+	var night := _night(layout)
+	while night.time() < 90.0:
+		night.step()
+	# Two rows deep, so that slipping through takes more than a step.
+	for y in 12:
+		for x in [1, 2]:
+			layout.place(&"lantern", Vector2i(x, y))
+	var inside := 0
+	var squeezed := false
+	for visitor in night.visitors:
+		inside += int(visitor.pos.x > 2.5)
+	while not night.is_over() and night.time() < CrowdTuning.OPEN_FOR + 60.0:
+		night.step()
+		for visitor in night.visitors:
+			squeezed = squeezed or visitor.squeezing
+	if inside == 0 or not squeezed:
+		return "nobody was walled in"
+	return "" if night.is_over() else "%d never got out" % night.visitors.size()
+
+
+## Changes the layout at random all through many nights, right to the end.
+func test_random_changes_never_leave_anyone_stuck() -> String:
+	var changes := 0
+	for random_seed in 15:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 1000 + random_seed
+		# From a few big changes to constant fiddling, on open and packed lots.
+		var chance := rng.randf_range(0.01, 0.15)
+		var most_items := rng.randi_range(15, 90)
+		var layout := MarketLayout.new()
+		for i in most_items:
+			_change_something(layout, rng, most_items)
+		var night := _night(layout, random_seed)
+		var still: Dictionary[int, int] = {}
+		var before: Dictionary[int, Vector2] = {}
+		while not night.is_over():
+			var changed := rng.randf() < chance
+			if changed:
+				changes += 1
+				_change_something(layout, rng, most_items)
+			night.step()
+			var where := "seed %d at %.1f s: " % [random_seed, night.time()]
+			if night.time() > CrowdTuning.OPEN_FOR + 60.0:
+				return where + "%d are still there" % night.visitors.size()
+			for visitor in night.visitors:
+				var problem := _problem_with(visitor, layout, night)
+				if problem != "":
+					return where + problem
+				var last: Vector2 = before.get(visitor.id, visitor.pos)
+				if not changed and visitor.pos.distance_to(last) > visitor.speed * CrowdTuning.STEP + 0.001:
+					return where + "someone jumped from %s to %s" % [last, visitor.pos]
+				if not changed and not visitor.squeezing and not layout.is_walkable(Vector2i(((visitor.pos + last) / 2.0).round())):
+					return where + "someone cut through something near %s" % visitor.pos
+				var waits := visitor.doing in [Doing.QUEUEING, Doing.BUYING, Doing.SITTING]
+				still[visitor.id] = 0 if waits or visitor.pos != last else still.get(visitor.id, 0) + 1
+				if still[visitor.id] * CrowdTuning.STEP > 5.0:
+					return where + "someone stood still at %s, doing %d" % [visitor.pos, visitor.doing]
+				before[visitor.id] = visitor.pos
+		for tally: StallTally in night.tallies.values():
+			if tally.queued != tally.bought + tally.gave_up + tally.turned_away or tally.noticed > night.arrived:
+				return "seed %d: the tally of a %s doesn't add up" % [random_seed, tally.type.name]
+	return "" if changes > 300 else "only %d changes" % changes
+
+
+# --- Helpers ---
+
+func _night(layout: MarketLayout, random_seed := 1) -> MarketNight:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = random_seed
+	return MarketNight.new(layout, rng)
+
+
+func _one_stall(type_id: StringName, lit := false) -> MarketLayout:
+	var layout := MarketLayout.new()
+	layout.place(type_id, Vector2i(4, 4), Facing.DOWN_LEFT)
+	if lit:
+		layout.place(&"lantern", Vector2i(3, 4))
+	return layout
+
+
+func _market() -> MarketLayout:
+	var layout := MarketLayout.new()
+	for x in 9:
+		layout.place(&"path", Vector2i(x, 5))
+	layout.place(&"yakitori", Vector2i(3, 3), Facing.DOWN_LEFT)
+	layout.place(&"ramen", Vector2i(6, 3), Facing.DOWN_LEFT)
+	layout.place(&"goldfish", Vector2i(6, 8), Facing.UP_RIGHT)
+	layout.place(&"bench", Vector2i(4, 8), Facing.UP_RIGHT)
+	layout.place(&"lantern", Vector2i(5, 3))
+	layout.place(&"lantern", Vector2i(5, 8))
+	return layout
+
+
+## Everything that happens in a night with changes, down to where people are.
+func _diary(random_seed: int) -> Array:
+	var layout := _market()
+	var night := _night(layout, random_seed)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var diary := []
+	while not night.is_over():
+		if rng.randf() < 0.02:
+			_change_something(layout, rng, 40)
+		night.step()
+		for visitor in night.visitors:
+			diary.append([visitor.id, visitor.pos, visitor.doing, visitor.mood])
+		for event in night.take_events():
+			diary.append([event.kind, event.time, event.visitor_id, event.pos, event.item_id])
+	for id in night.tallies:
+		var tally := night.tallies[id]
+		diary.append([id, tally.noticed, tally.queued, tally.bought, tally.gave_up, tally.takings])
+	return diary
+
+
+func _change_something(layout: MarketLayout, rng: RandomNumberGenerator, most_items: int) -> void:
+	var types := Catalogue.all()
+	var items := layout.items()
+	var cell := Vector2i(rng.randi_range(0, 11), rng.randi_range(0, 11))
+	var facing := rng.randi_range(0, 3)
+	var what := rng.randi_range(0, 3)
+	if items.is_empty() or (what <= 1 and items.size() < most_items):
+		layout.place(types[rng.randi_range(0, types.size() - 1)].id, cell, facing)
+		return
+	var id := items[rng.randi_range(0, items.size() - 1)].id
+	if what == 2:
+		layout.move(id, cell, facing)
+	else:
+		layout.remove(id)
+
+
+func _problem_with(visitor: Visitor, layout: MarketLayout, night: MarketNight) -> String:
+	if not layout.is_inside(visitor.cell()):
+		return "someone is off the lot at %s" % visitor.pos
+	if not visitor.squeezing and not layout.is_walkable(visitor.cell()):
+		return "someone is inside something at %s, doing %d" % [visitor.pos, visitor.doing]
+	if visitor.squeezing and visitor.doing != Doing.LEAVING:
+		return "someone squeezes without going home"
+	var busy_with_item := visitor.doing in [Doing.GOING_TO_STALL, Doing.QUEUEING, Doing.BUYING, Doing.GOING_TO_SEAT, Doing.SITTING]
+	if busy_with_item != (layout.find(visitor.item_id) != null):
+		return "doing %d with item %d" % [visitor.doing, visitor.item_id]
+	for places: Dictionary[int, AttendedItem] in [night._stalls, night._benches]:
+		for item: AttendedItem in places.values():
+			var holds_place := visitor.item_id == item.id and visitor.doing != Doing.GOING_TO_STALL
+			if (visitor in item.people) != holds_place:
+				return "doing %d with item %d, but their place at %d is wrong" % [visitor.doing, visitor.item_id, item.id]
+			for person in item.people:
+				if not person in night.visitors:
+					return "someone who has left holds a place at %d" % item.id
+	if visitor.doing == Doing.BUYING:
+		var stall := night._stalls[visitor.item_id]
+		if stall.people[0] != visitor or visitor.pos != Vector2(stall.line[0]):
+			return "someone buys at %s, away from the front or out of turn" % visitor.pos
+	return ""
+
+
+func _run_until_queue(night: MarketNight, length: int) -> bool:
+	while night.is_open():
+		night.step()
+		if night._stalls[1].people.size() >= length:
+			return true
+	return false
+
+
+func _route(layout: MarketLayout, from: Vector2i, to: Vector2i) -> Array[Vector2i]:
+	var map := WalkMap.new(layout)
+	var cells: Array[Vector2i] = [from]
+	while cells[-1] != to and cells.size() < 200:
+		cells.append(map.next_on(map.route_to(to), cells[-1]))
+	return cells
+
+
+func _distance_to_gate(pos: Vector2) -> float:
+	return minf(pos.distance_to(Vector2(MarketLayout.GATE[0])), pos.distance_to(Vector2(MarketLayout.GATE[1])))
+
+
+func _same(got: Variant, expected: Variant) -> String:
+	return "" if got == expected else "got %s, not %s" % [got, expected]
