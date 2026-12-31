@@ -1,12 +1,16 @@
 extends Node2D
-## The lot at dusk and what surrounds it.
+## The lot at dusk, what surrounds it, and the tools to arrange it.
 
 const LOT_SIZE := Vector2i(12, 12)
 ## The smallest picture the game is designed for, in art pixels.
 const BASE_SIZE := Vector2i(640, 360)
 
+var layout := MarketLayout.new(LOT_SIZE)
+var builder := Builder.new(layout)
 var lot := LotView.new()
 var camera := ViewCamera.new()
+var build_input := BuildInput.new(builder, lot)
+var build_ui := BuildUi.new(builder, build_input)
 
 
 func _ready() -> void:
@@ -21,6 +25,8 @@ func _ready() -> void:
 	Surroundings.add_gate(lot.things)
 	add_child(Surroundings.new(true, LOT_SIZE))
 	add_child(camera)
+	add_child(build_input)
+	add_child(build_ui)
 
 
 ## Scales by whole numbers to keep pixels square, and fills what is left of the

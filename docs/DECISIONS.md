@@ -2,6 +2,8 @@
 
 Newest first. Each entry: date, what was decided, why, who decided, and how hard it is to undo.
 
+- **2026-12-31 · Clicking a selected thing again picks what is behind or under it** (Claude). Stalls hide benches and paths, and the view can't be rotated. Easy to change.
+- **2026-12-31 · Turning a placed stall skips ways that don't fit** (Claude). A half turn always fits, so the button always does something. Easy to change.
 - **2026-12-31 · Paths may cross the gate** (builder's choice, PM agrees). A path that starts at the gate is the natural thing to draw, and it blocks nobody. Everything else is refused there. Easy to change.
 - **2026-12-31 · Placeholder art is small models painted by code** (Claude). All four facings come from one model, and dusk is one setting. Easy to replace: pictures are asked for by item and facing, so final art can come from files instead.
 - **2026-12-31 · The picture only scales by whole numbers** (Claude). Pixels stay even, and a window that isn't a multiple of 640×360 shows more of the neighbourhood instead. Easy to change.
