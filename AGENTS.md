@@ -3,6 +3,8 @@
 - Godot 4.8, GDScript with static types, Compatibility renderer. The project is in `game/`.
 - **Rules apart from pictures.** Crowd, money and placement logic goes in plain
   classes with no nodes, so tests can run it without a screen. Nodes draw it and take input.
+- Sizes in the view scripts are art pixels: a tile is 64×32, a cell of a model 32×32.
+  Models that start with `SolidModel.small` are older art at double size, to be redrawn.
 - Randomness comes from a seeded `RandomNumberGenerator` passed in, so a night can be replayed.
 - Tests are `test_*` methods in `game/tests/test_*.gd`. They return `""` to pass or a message to fail.
   They run in several processes at once and in no fixed order, so a test can't lean on another one.
