@@ -5,6 +5,10 @@
   classes with no nodes, so tests can run it without a screen. Nodes draw it and take input.
 - Randomness comes from a seeded `RandomNumberGenerator` passed in, so a night can be replayed.
 - Tests are `test_*` methods in `game/tests/test_*.gd`. They return `""` to pass or a message to fail.
+  They run in several processes at once and in no fixed order, so a test can't lean on another one.
+- `tools/check.sh` should stay under 30 s. It lists the slowest tests: look there first when it grows.
+- After changing how people walk, queue or sit, or how changes to the lot are
+  taken in, run `tools/fiddle-nights.sh`, the long version of the random-changes test.
 - Commit the `.uid` files Godot creates beside scripts. Never commit `.godot/` or `build/`.
 - Comments explain why, not what.
 - Art and sound must be made for this project or have a licence that allows
