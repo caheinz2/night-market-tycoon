@@ -21,6 +21,10 @@ func _init() -> void:
 			_buy(main, SampleNights.first_market())
 		elif arg == "dark":
 			_buy(main, SampleNights.dark_corner())
+		elif arg.begins_with("corner="):
+			for item in SampleNights.corner()[int(arg.trim_prefix("corner="))].layout.items():
+				main.layout.place(item.type.id, item.cell, item.facing)
+			main.lot.show_layout(main.layout)
 		elif arg.begins_with("evenings="):
 			for i in int(arg.trim_prefix("evenings=")):
 				if i > 0:
