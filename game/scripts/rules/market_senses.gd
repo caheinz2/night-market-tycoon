@@ -15,19 +15,21 @@ var stalls: Array[StallSign] = []
 
 var _size: Vector2i
 var _light: PackedFloat64Array
+var _glow: PackedFloat64Array
 var _smell: PackedFloat64Array
 
 
 func _init(layout: MarketLayout) -> void:
 	_size = layout.size
 	_light.resize(_size.x * _size.y)
+	_glow.resize(_size.x * _size.y)
 	_smell.resize(_size.x * _size.y)
 	for item in layout.items():
 		var middle := _middle(item)
 		if item.type.kind == ItemType.Kind.LIGHT:
-			_add(_light, middle, CrowdTuning.LANTERN_LIGHT, CrowdTuning.LANTERN_REACH)
+			_add_light(middle, CrowdTuning.LANTERN_LIGHT, CrowdTuning.LANTERN_REACH)
 		elif item.type.is_stall():
-			_add(_light, middle, CrowdTuning.STALL_LIGHT, CrowdTuning.STALL_REACH)
+			_add_light(middle, CrowdTuning.STALL_LIGHT, CrowdTuning.STALL_REACH)
 			if item.type.kind == ItemType.Kind.FOOD_STALL:
 				_add(_smell, middle, CrowdTuning.SMELL, CrowdTuning.SMELL_REACH)
 	for item in layout.items():
@@ -37,6 +39,12 @@ func _init(layout: MarketLayout) -> void:
 
 func light_at(cell: Vector2i) -> float:
 	return _light[cell.y * _size.x + cell.x]
+
+
+## How much the nearest light draws people, up to 1 right at a lantern. Lights
+## don't add up here, or a lone lantern would always lose to a lit street.
+func glow_at(cell: Vector2i) -> float:
+	return _glow[cell.y * _size.x + cell.x]
 
 
 func smell_at(cell: Vector2i) -> float:
@@ -66,6 +74,15 @@ func _sign(item: PlacedItem, layout: MarketLayout) -> StallSign:
 	for cell in cells:
 		stall.brightness += light_at(cell) / cells.size()
 	return stall
+
+
+func _add_light(middle: Vector2, strength: float, reach: float) -> void:
+	_add(_light, middle, strength, reach)
+	for y in _size.y:
+		for x in _size.x:
+			var i := y * _size.x + x
+			var glow := strength / CrowdTuning.LANTERN_LIGHT * _fade(middle.distance_to(Vector2(x, y)), reach)
+			_glow[i] = maxf(_glow[i], glow)
 
 
 func _add(map: PackedFloat64Array, middle: Vector2, strength: float, reach: float) -> void:

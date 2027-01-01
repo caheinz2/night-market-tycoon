@@ -26,6 +26,8 @@ var rearranged := false
 var _layout: MarketLayout
 var _seen_version := -1
 var _map: WalkMap
+# The same lot for people on a stroll, who keep to the paths even if it's longer.
+var _stroll_map: WalkMap
 var _senses: MarketSenses
 var _stalls: Dictionary[int, AttendedItem] = {}
 var _benches: Dictionary[int, AttendedItem] = {}
@@ -248,12 +250,13 @@ func _stroll(visitor: Visitor) -> void:
 		return
 	if visitor.stroll_to == Visitor.NOWHERE:
 		visitor.stroll_to = _somewhere_to_stroll(visitor)
-	if _walk(visitor, Vector2(visitor.stroll_to) + visitor.lane):
+	if _walk(visitor, Vector2(visitor.stroll_to) + visitor.lane, _stroll_map):
 		visitor.been.append(visitor.stroll_to)
 		if visitor.been.size() > CrowdTuning.PLACES_REMEMBERED:
 			visitor.been.pop_front()
 		visitor.stroll_to = Visitor.NOWHERE
-		visitor.busy_until = time() + visitor.between(CrowdTuning.PAUSE)
+		var linger := 1.0 + CrowdTuning.LINGER_IN_LIGHT * _senses.glow_at(visitor.cell())
+		visitor.busy_until = time() + visitor.between(CrowdTuning.PAUSE) * linger
 
 
 ## Compares a few places nearby and drifts to the one that draws them most.
@@ -268,10 +271,11 @@ func _somewhere_to_stroll(visitor: Visitor) -> Vector2i:
 		var pull := visitor.rng.randf() * CrowdTuning.PULL_CHANCE
 		if cell == here or not _layout.is_inside(cell) or not _map.can_walk(here, cell):
 			continue
-		pull += _senses.light_at(cell) * CrowdTuning.PULL_LIGHT
+		# The stronger one, not both: otherwise a lit street holds on to everyone,
+		# and neither a dark lane nor a lantern on grass gets them to leave it.
+		var on_path := CrowdTuning.PULL_PATH if _layout.ground_at(cell) != null else 0.0
+		pull += maxf(on_path, _senses.glow_at(cell) * CrowdTuning.PULL_LIGHT)
 		pull += _senses.smell_at(cell) * visitor.hunger * CrowdTuning.PULL_SMELL
-		if _layout.ground_at(cell) != null:
-			pull += CrowdTuning.PULL_PATH
 		for place in visitor.been:
 			if Vector2(place).distance_to(Vector2(cell)) < CrowdTuning.BEEN_THERE_REACH:
 				pull -= CrowdTuning.BEEN_THERE
@@ -420,12 +424,12 @@ func _walk_out(visitor: Visitor) -> bool:
 # --- Walking ---
 
 ## Moves someone one step towards a place. Returns true once they are there.
-func _walk(visitor: Visitor, to: Vector2) -> bool:
+func _walk(visitor: Visitor, to: Vector2, map := _map) -> bool:
 	var goal := Vector2i(to.round())
 	if goal != visitor.goal_cell:
 		visitor.goal_cell = goal
 		visitor.next_cell = Visitor.NOWHERE
-	return _follow(visitor, _map.route_to(goal), to)
+	return _follow(visitor, map.route_to(goal), to)
 
 
 ## Goes from cell to cell, finishing each move before looking up the next. From
@@ -461,6 +465,7 @@ func _take_in_changes() -> void:
 	_seen_version = _layout.version
 	rearranged = _steps > 0
 	_map = WalkMap.new(_layout)
+	_stroll_map = WalkMap.new(_layout, CrowdTuning.STROLL_OFF_PATH)
 	_senses = MarketSenses.new(_layout)
 	for visitor in visitors:
 		visitor.next_cell = Visitor.NOWHERE
