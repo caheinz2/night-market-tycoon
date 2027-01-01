@@ -158,6 +158,31 @@ func test_stalls_are_noticed_when_near_lit_and_seen_from_the_front() -> String:
 	return ""
 
 
+func test_lights_light_together_but_draw_by_the_nearest() -> String:
+	var one := MarketLayout.new()
+	one.place(&"lantern", Vector2i(5, 5))
+	var two := MarketLayout.new()
+	two.place(&"lantern", Vector2i(5, 5))
+	two.place(&"lantern", Vector2i(6, 5))
+	var alone := MarketSenses.new(one)
+	var paired := MarketSenses.new(two)
+	var at := Vector2i(5, 5)
+	if paired.light_at(at) <= alone.light_at(at):
+		return "a second lantern adds no light"
+	return _same([alone.glow_at(at), paired.glow_at(at)], [1.0, 1.0])
+
+
+func test_strollers_stay_on_a_path_that_others_leave() -> String:
+	var layout := MarketLayout.new()
+	for cell: Vector2i in [Vector2i(2, 2), Vector2i(2, 3), Vector2i(2, 4), Vector2i(3, 4), Vector2i(4, 4), Vector2i(5, 4), Vector2i(6, 4), Vector2i(6, 3), Vector2i(6, 2)]:
+		layout.place(&"path", cell)
+	var night := _night(layout)
+	var to := Vector2i(6, 2)
+	var walk := night._map.next_on(night._map.route_to(to), Vector2i(2, 2))
+	var stroll := night._stroll_map.next_on(night._stroll_map.route_to(to), Vector2i(2, 2))
+	return _same([walk, stroll], [Vector2i(3, 2), Vector2i(2, 3)])
+
+
 func test_people_drift_to_the_light() -> String:
 	var near_corner := [0, 0]
 	for lit in 2:
@@ -438,13 +463,51 @@ func test_people_eat_on_benches_and_never_more_than_two() -> String:
 		for visitor in night.visitors:
 			if visitor.doing == Doing.SITTING:
 				sitting += 1
-				if visitor.item_id != bench or visitor.pos != Vector2(6, 6) or visitor.food != &"yakitori":
+				if visitor.item_id != bench or visitor.pos != Vector2(6, 6) or (visitor.food != &"yakitori" and not visitor.resting):
 					return "sitting at %s with '%s'" % [visitor.pos, visitor.food]
 		if sitting > CrowdTuning.SEATS_PER_BENCH:
 			return "%d on one bench" % sitting
 		for event in night.take_events():
 			missed += int(event.kind == Kind.NO_SEAT)
 	return "" if night.seats_used > 5 and missed > 0 else "%d sat, %d found no seat" % [night.seats_used, missed]
+
+
+func test_people_on_their_feet_for_long_rest_on_an_empty_bench_nearby() -> String:
+	for case: Array in [[0.0, 3, 0, true], [1.0, 3, 0, false], [0.0, 9, 0, false], [0.0, 3, 1, false]]:
+		var layout := MarketLayout.new()
+		layout.place(&"bench", Vector2i(case[1], 2), Facing.DOWN_LEFT)
+		var night := _night(layout)
+		for i in case[2]:
+			night._benches.values()[0].people.append(Visitor.new(9, 9, 0.0))
+		var visitor := Visitor.new(1, 1, 0.0)
+		visitor.pos = Vector2(2, 3)
+		visitor.stroll_to = Vector2i(2, 3)
+		visitor.tired_at = case[0]
+		visitor.lane = Vector2.ZERO
+		night._stroll(visitor)
+		if visitor.resting != case[3]:
+			return "tired at %s, bench at x %d with %d on it: resting is %s" % [case[0], case[1], case[2], visitor.resting]
+	return ""
+
+
+func test_a_rest_lifts_the_mood_a_little_and_takes_no_food() -> String:
+	var layout := MarketLayout.new()
+	layout.place(&"bench", Vector2i(3, 2), Facing.DOWN_LEFT)
+	var night := _night(layout)
+	var visitor := Visitor.new(1, 1, 0.0)
+	visitor.pos = Vector2(3, 4)
+	visitor.tired_at = 0.0
+	night.visitors.append(visitor)
+	night._rest_nearby(visitor)
+	var before := visitor.mood
+	for i in 100:
+		night._act(visitor)
+		night._steps += 1
+		if visitor.doing == Doing.STROLLING:
+			break
+	if night.rests != 1 or night.seats_used != 0 or visitor.has_sat or visitor.resting or visitor.tired_at <= night.time():
+		return "%d rests, %d meals, still resting %s" % [night.rests, night.seats_used, visitor.resting]
+	return _same(visitor.mood, before + CrowdTuning.MOOD_RESTED)
 
 
 # --- Walking ---
@@ -729,6 +792,8 @@ func random_changes(nights: int, first_seed := 0) -> String:
 			_change_something(layout, rng, most_items)
 		var night := _night(layout, random_seed)
 		var still: Dictionary[int, int] = {}
+		# People on a stroll stop longest right at a lantern.
+		var longest_stop := CrowdTuning.PAUSE[1] * (1.0 + CrowdTuning.LINGER_IN_LIGHT) + 1.0
 		var before: Dictionary[int, Vector2] = {}
 		while not night.is_over():
 			var changed := rng.randf() < chance
@@ -753,7 +818,7 @@ func random_changes(nights: int, first_seed := 0) -> String:
 					return where + "someone cut through something near %s" % visitor.pos
 				var waits := visitor.doing in [Doing.QUEUEING, Doing.BUYING, Doing.SITTING]
 				still[visitor.id] = 0 if waits or visitor.pos != last else still.get(visitor.id, 0) + 1
-				if still[visitor.id] * CrowdTuning.STEP > 5.0:
+				if still[visitor.id] * CrowdTuning.STEP > longest_stop:
 					return where + "someone stood still at %s, doing %d" % [visitor.pos, visitor.doing]
 				before[visitor.id] = visitor.pos
 		for tally: StallTally in night.tallies.values():

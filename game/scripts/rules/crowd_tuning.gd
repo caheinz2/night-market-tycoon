@@ -89,11 +89,18 @@ const WANTS_SEAT := 0.75
 const SEAT_HALF_WALK := 6.0
 const SEATS_PER_BENCH := 2
 const STAY_LONGER := 10.0
+## Someone of average patience wants a rest after this long on their feet.
+const TIRED_AFTER := 30.0
+const REST_FOR := 8.0
+## Only a bench this near tempts them: a rest isn't worth a detour.
+const REST_WALK := 4.0
 
 # Mood
 const MOOD_START := 0.6
 const MOOD_BOUGHT := 0.15
 const MOOD_SAT := 0.1
+## Less than a seat for a meal, or benches alone would make a good market.
+const MOOD_RESTED := 0.03
 const MOOD_NO_SEAT := -0.1
 const MOOD_GAVE_UP := -0.15
 const MOOD_TURNED_AWAY := -0.05

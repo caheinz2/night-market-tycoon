@@ -18,6 +18,8 @@ var gone: Array[Visitor] = []
 var arrived := 0
 ## How many times someone sat down.
 var seats_used := 0
+## How many times someone sat down without food, just to rest.
+var rests := 0
 ## How each stall did, by item id, including stalls that have been removed.
 var tallies: Dictionary[int, StallTally] = {}
 ## Whether anything on the lot changed after opening.
@@ -177,8 +179,9 @@ func _act(visitor: Visitor) -> bool:
 			_approach_seat(visitor)
 		Doing.SITTING:
 			if time() >= visitor.busy_until:
+				var gain := CrowdTuning.MOOD_RESTED if visitor.resting else CrowdTuning.MOOD_SAT
 				_let_go(visitor)
-				_change_mood(visitor, CrowdTuning.MOOD_SAT)
+				_change_mood(visitor, gain)
 		Doing.LEAVING:
 			return _walk_out(visitor)
 	return false
@@ -257,6 +260,8 @@ func _stroll(visitor: Visitor) -> void:
 		visitor.stroll_to = Visitor.NOWHERE
 		var linger := 1.0 + CrowdTuning.LINGER_IN_LIGHT * _senses.glow_at(visitor.cell())
 		visitor.busy_until = time() + visitor.between(CrowdTuning.PAUSE) * linger
+		if is_open() and time() >= visitor.tired_at and visitor.food == &"":
+			_rest_nearby(visitor)
 
 
 ## Compares a few places nearby and drifts to the one that draws them most.
@@ -374,6 +379,19 @@ func _look_for_seat(visitor: Visitor) -> void:
 	visitor.item_id = best.id
 
 
+## Only takes a bench nobody is on, so that whoever eats still finds a seat.
+func _rest_nearby(visitor: Visitor) -> void:
+	for bench: AttendedItem in _benches.values():
+		if bench.line.is_empty() or not bench.people.is_empty() or not _map.can_walk(visitor.cell(), bench.line[0]):
+			continue
+		if _map.distance(visitor.cell(), bench.line[0]) <= CrowdTuning.REST_WALK:
+			bench.people.append(visitor)
+			visitor.doing = Doing.GOING_TO_SEAT
+			visitor.resting = true
+			visitor.item_id = bench.id
+			return
+
+
 func _chance_to_walk_to_seat(distance: float) -> float:
 	return pow(0.5, (distance / CrowdTuning.SEAT_HALF_WALK) ** 2)
 
@@ -384,6 +402,13 @@ func _approach_seat(visitor: Visitor) -> void:
 		return
 	if _walk(visitor, Vector2(_benches[visitor.item_id].line[0])):
 		visitor.doing = Doing.SITTING
+		visitor.tired_at = time() + CrowdTuning.TIRED_AFTER * visitor.patience
+		if visitor.resting:
+			visitor.busy_until = time() + CrowdTuning.REST_FOR
+			visitor.leave_at += CrowdTuning.REST_FOR
+			visitor.bored_at += CrowdTuning.REST_FOR
+			rests += 1
+			return
 		# After closing they only finish what is left, so that the night ends.
 		if is_open():
 			visitor.food_until = time() + CrowdTuning.EAT_FOR
@@ -549,6 +574,7 @@ func _let_go(visitor: Visitor) -> void:
 		if attended.has(visitor.item_id):
 			attended[visitor.item_id].people.erase(visitor)
 	visitor.doing = Doing.STROLLING
+	visitor.resting = false
 	visitor.item_id = 0
 	visitor.busy_until = time()
 	visitor.stroll_to = Visitor.NOWHERE
