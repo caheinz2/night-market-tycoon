@@ -582,8 +582,13 @@ func test_people_walled_in_still_get_out() -> String:
 
 ## Changes the layout at random all through many nights, right to the end.
 func test_random_changes_never_leave_anyone_stuck() -> String:
+	return random_changes(8)
+
+
+## Also run over many more nights by tools/fiddle-nights.sh.
+func random_changes(nights: int, first_seed := 0) -> String:
 	var changes := 0
-	for random_seed in 15:
+	for random_seed in range(first_seed, first_seed + nights):
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 1000 + random_seed
 		# From a few big changes to constant fiddling, on open and packed lots.
@@ -604,6 +609,9 @@ func test_random_changes_never_leave_anyone_stuck() -> String:
 			var where := "seed %d at %.1f s: " % [random_seed, night.time()]
 			if night.time() > CrowdTuning.OPEN_FOR + 60.0:
 				return where + "%d are still there" % night.visitors.size()
+			var wrong_place := _problem_with_places(night)
+			if wrong_place != "":
+				return where + wrong_place
 			for visitor in night.visitors:
 				var problem := _problem_with(visitor, layout, night)
 				if problem != "":
@@ -621,7 +629,8 @@ func test_random_changes_never_leave_anyone_stuck() -> String:
 		for tally: StallTally in night.tallies.values():
 			if tally.queued != tally.bought + tally.gave_up + tally.turned_away or tally.noticed > night.arrived:
 				return "seed %d: the tally of a %s doesn't add up" % [random_seed, tally.type.name]
-	return "" if changes > 300 else "only %d changes" % changes
+	# A single quiet night being replayed is fine; a whole run of them proves little.
+	return "" if nights < 8 or changes > nights * 20 else "only %d changes" % changes
 
 
 # --- Helpers ---
@@ -730,19 +739,31 @@ func _problem_with(visitor: Visitor, layout: MarketLayout, night: MarketNight) -
 	var busy_with_item := visitor.doing in [Doing.GOING_TO_STALL, Doing.QUEUEING, Doing.BUYING, Doing.GOING_TO_SEAT, Doing.SITTING]
 	if busy_with_item != (layout.find(visitor.item_id) != null):
 		return "doing %d with item %d" % [visitor.doing, visitor.item_id]
-	for places: Dictionary[int, AttendedItem] in [night._stalls, night._benches]:
-		for item: AttendedItem in places.values():
-			var holds_place := visitor.item_id == item.id and visitor.doing != Doing.GOING_TO_STALL
-			if (visitor in item.people) != holds_place:
-				return "doing %d with item %d, but their place at %d is wrong" % [visitor.doing, visitor.item_id, item.id]
-			for person in item.people:
-				if not person in night.visitors:
-					return "someone who has left holds a place at %d" % item.id
 	if visitor.doing == Doing.BUYING:
 		var stall := night._stalls[visitor.item_id]
 		if stall.people[0] != visitor or visitor.pos != Vector2(stall.line[0]):
 			return "someone buys at %s, away from the front or out of turn" % visitor.pos
 	return ""
+
+
+## Whoever has a place at a stall or bench must be there for it, and the other
+## way around. Once a step for everyone together, as doing it per visitor is slow.
+func _problem_with_places(night: MarketNight) -> String:
+	var held := 0
+	for places: Dictionary[int, AttendedItem] in [night._stalls, night._benches]:
+		for item: AttendedItem in places.values():
+			for i in item.people.size():
+				var person := item.people[i]
+				if not person in night.visitors:
+					return "someone who has left holds a place at %d" % item.id
+				if person.item_id != item.id or person.doing == Doing.GOING_TO_STALL or item.people.find(person) != i:
+					return "doing %d with item %d, but they hold a place at %d" % [person.doing, person.item_id, item.id]
+			held += item.people.size()
+	var holders := 0
+	for visitor in night.visitors:
+		if visitor.item_id != 0 and visitor.doing != Doing.GOING_TO_STALL:
+			holders += 1
+	return "" if held == holders else "%d people should hold a place, but %d do" % [holders, held]
 
 
 func _run_until_queue(night: MarketNight, length: int) -> bool:
