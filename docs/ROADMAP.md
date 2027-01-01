@@ -52,7 +52,7 @@ Second half, ending in **0.3.0, the build the owner reviews**. They want more co
 
 Done: #16 quicker checks (72 s to under 30 s on an idle machine), #19 mood brings people, #20 people go home one by one, #27 twice the detail, #28 paths and lanterns steer people, #29 see what a thing will do, #31 evening light, and #32 stalls and things of the time.
 
-Order now: #21, #33 and #41 are ready and can be built side by side. #34 comes last in 0.2.0. Then #30 and #42.
+Order now: the art comes first, as it is what the owner cares about most (2027-01-01). #41 and #21 are ready and can be built side by side. #33 waits for #41: once a style is chosen, write into #33 how to draw people, and remove `blocked`. #34 comes last in 0.2.0. Then #30 and #42.
 
 Measured on 2027-01-01, after #19 (12 markets, ten evenings):
 

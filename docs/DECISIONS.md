@@ -2,6 +2,7 @@
 
 Newest first. Each entry: date, what was decided, why, who decided, and how hard it is to undo.
 
+- **2027-01-01 · The art trial goes before the visitors** (PM guess, after the owner said the art concerns them most). They also agreed to the content list for 0.3.0 for now. Drawing people before the style is known could mean doing it twice. Easy to change.
 - **2027-01-01 · The owner reviews 0.3.0, not 0.2.0** (owner). They want to see more content first. 0.2.0 keeps its scope and is still published as a pre-release, without asking for an answer. Easy to change.
 - **2027-01-01 · The art gets another go: sharper, more detailed, fewer labels** (owner, after seeing pictures of the game). Labels on everything look odd, even the bench and the lantern. #41 compares styles before anything is redrawn. Hard to undo once redrawn.
 - **2027-01-01 · Only the gate and a stall's main sign carry writing** (PM guess from the owner's remark). Real stalls have a sign; a lantern or bench is known by its shape. Replaces the lettering on lanterns, benches and price boards in "Signs say what is sold" below. Easy to change.
