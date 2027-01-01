@@ -47,9 +47,9 @@ Second half, ending in the stage's pre-release:
 - To be written after #30, as that moves the surroundings: the neighbourhood. Wooden houses with laundry poles and TV aerials, a bathhouse chimney, a tobacco shop, a red post box, a three-wheeled truck, a commuter train going by.
 - To be written: the player can see why a spot does well or badly. On good nights the summary's remark says little ("Nearly everyone noticed your stalls").
 
-Done: #16 quicker checks (72 s to under 30 s on an idle machine), #19 mood brings people, #20 people go home one by one, #27 twice the detail, #28 paths and lanterns steer people, and #31 evening light.
+Done: #16 quicker checks (72 s to under 30 s on an idle machine), #19 mood brings people, #20 people go home one by one, #27 twice the detail, #28 paths and lanterns steer people, #31 evening light, and #32 stalls and things of the time.
 
-Order now: #29 and #32 (in review as #39) are being built, and #33 can start. Then #21 after #29, and #34 last.
+Order now: #29 is in review as #40, and #33 can start. Then #21 after #29, and #34 last.
 
 Measured on 2027-01-01, after #19 (12 markets, ten evenings):
 
@@ -68,8 +68,10 @@ Measured on 2027-01-01, after #19 (12 markets, ten evenings):
 
 For the project manager:
 - Don't publish 0.2.0 while #34 is open or a bug it found is unfixed. Say in the release notes what couldn't be checked.
-- #27's and #31's pictures were checked and approved on 2027-01-01. Nobody has measured a frame with a graphics card, so ask about it in the 0.2.0 notes.
-- #28 was checked and approved on 2027-01-01: `only benches` is still 20% behind `street` on the first evening and 16% over five. In #32, look closely at the lettering: it was too thin to read in #27.
+- #27's, #31's and #32's pictures were checked and approved on 2027-01-01. Nobody has measured a frame with a graphics card, so ask about it in the 0.2.0 notes.
+- #28 was checked and approved on 2027-01-01: `only benches` is still 20% behind `street` on the first evening and 16% over five.
+- From #32: the signs can be read at 2×, and a reviewer who knew only the repo's name said Japan, 1950s-60s. People showing through a stall cover its vendor and sign, so #33 now includes that: look at it when checking #33. Vendors stand still; moving them can wait until after the playtest.
+- `tools/check.sh` is at 42 s with builders working beside it, over the 30 s goal. #34 settles it.
 - After publishing 0.2.0, remove `blocked` from #30 and #23.
 - Milestone row for EXPERIMENT.md: the owner stepped in once so far (#26). What to change: show the owner pictures earlier, as numbers went well while the look and the sense of purpose fell short.
 
