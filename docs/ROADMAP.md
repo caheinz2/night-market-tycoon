@@ -70,7 +70,7 @@ For the project manager:
 - Don't publish 0.2.0 while #34 is open or a bug it found is unfixed. Say in the release notes what couldn't be checked.
 - #27's, #31's and #32's pictures were checked and approved on 2027-01-01. Nobody has measured a frame with a graphics card, so ask about it in the 0.2.0 notes.
 - #28 was checked and approved on 2027-01-01: `only benches` is still 20% behind `street` on the first evening and 16% over five.
-- From #32: the signs can be read at 2×, and a reviewer who hadn't been told the setting said Japan, 1950s-60s. People showing through a stall cover its vendor and sign, so #33 now includes that: look at it when checking #33. Vendors stand still; moving them can wait until after the playtest.
+- From #32: the signs can be read at 2×, and a reviewer who knew only the repo's name said Japan, 1950s-60s. People showing through a stall cover its vendor and sign, so #33 now includes that: look at it when checking #33. Vendors stand still; moving them can wait until after the playtest.
 - `tools/check.sh` is at 42 s with builders working beside it, over the 30 s goal. #34 settles it.
 - After publishing 0.2.0, remove `blocked` from #30 and #23.
 - Milestone row for EXPERIMENT.md: the owner stepped in once so far (#26). What to change: show the owner pictures earlier, as numbers went well while the look and the sense of purpose fell short.
