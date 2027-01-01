@@ -13,7 +13,7 @@ LAMPS = [(5.5 * 32, 3.5 * 32, 41, 150, 1.0), (2 * 32 + 46, 3 * 32 + 23, 40, 62, 
 def build(painter):
     m = Materials(painter)
     painter.ground(ground(m))
-    tufts(m, 420 if m.fine else 260, 5)
+    tufts(m, 1500 if m.fine else 900, 5)
     house(m, (6 * 32, -3 * 32))
     yakitori(m, (2 * 32, 3 * 32))
     ramen(m, (7 * 32, 3 * 32))
@@ -26,7 +26,7 @@ def build(painter):
 def crowd(m):
     c = lambda x, y: ((x + 0.5) * 32, (y + 0.5) * 32)
     person(m, c(2.35, 4.15), (0, -1), "yukata", "e6dcc8", pattern=("flowers", "b83a5a"), sash="b02f3c", style="bun", look=-35)
-    person(m, c(2.35, 4.85), (0, -1), "shirt", "ece6d6", "5d6b62", hat="d8c08a", look=40)
+    person(m, c(2.35, 4.85), (0, -1), "shirt", "ece6d6", "5d6b62", hat="d8c08a", look=-20)
     person(m, c(2.30, 5.50), (0.35, -1), "shirt", "4f86b4", "7a6248", style="crop", child=True)
     person(m, c(7.25, 4.25), (0, -1), "suit", "6d7690", "6d7690", look=-45)
     person(m, c(6.10, 5.20), (1, 0.15), "yukata", "35559c", pattern=("flowers", "eef0f4"), sash="e2a93c", style="bob", pose="left", holds="fan", look=26)

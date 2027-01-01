@@ -119,7 +119,7 @@ def lamp_light(p, sky, light_path, lamps, pools=1.5):
         flat += fade * from_ground
     light = amount * np.clip(here / flat, 0, 1.9)
     light = np.clip(light, 0, 1) * (1 - dark * 0.35)
-    light = np.round(light * 11 + (_dither(p) - 0.5) * 0.55) / 11
+    light = np.round(light * 11 + (_dither(p) - 0.5) * 0.35) / 11
     lit = color * DUSK * (sky + (LAMP * 1.05 - sky) * light[..., None])
     lit = lit / np.maximum(1, lit.max(-1, keepdims=True) ** 0.9)  # Too bright turns pale, not lemon yellow.
     return np.where(p.glow[..., None], color, lit)
@@ -149,9 +149,10 @@ def _open(p, at, lamp, reach):
 
 def to_palette(image, count):
     """Picks `count` colours that suit the whole scene, then uses nothing else."""
-    weights = np.array([0.55, 0.75, 0.40])
-    flat = np.clip(image, 0, 1).reshape(-1, 3) ** 0.8 * weights
-    bins, often = np.unique((flat * 48).astype(int), axis=0, return_counts=True)
+    # Lightness, and how red and how blue: a wrong hue shows as a stain, so those count for more.
+    mix = np.array([[0.30, 0.59, 0.11], [1.05, -0.885, -0.165], [-0.45, -0.885, 1.335]])
+    flat = np.clip(image, 0, 1).reshape(-1, 3) ** 0.8 @ mix.T
+    bins, often = np.unique(np.floor(flat * 48).astype(int), axis=0, return_counts=True)
     bins, often = bins / 48.0 + 0.5 / 48, often ** 0.4  # Large areas count for more, but not for all.
     rng = np.random.default_rng(1)
     chosen = [bins[0]]
@@ -169,7 +170,7 @@ def to_palette(image, count):
     for i in range(0, len(flat), 40000):
         part = flat[i:i + 40000]
         out[i:i + 40000] = chosen[((part[:, None] - chosen[None]) ** 2).sum(-1).argmin(1)]
-    return ((out / weights) ** (1 / 0.8)).reshape(image.shape)
+    return (np.clip(out @ np.linalg.inv(mix).T, 0, 1) ** (1 / 0.8)).reshape(image.shape)
 
 
 def air(image, p, at, reach, color, strength, bands=0):

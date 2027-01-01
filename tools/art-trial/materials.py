@@ -201,13 +201,15 @@ def ground(m):
             r = (0.35 + 0.65 * dice(i, j, seed=seed + 2)) * biggest
             dx = x - (i + 0.5 + (dice(i, j, seed=seed) - 0.5) * 0.4) * every
             dy = y - (j + 0.5 + (dice(i, j, seed=seed + 1) - 0.5) * 0.4) * every
-            there = chosen & (dice(i, j, seed=seed + 3) < chance)
+            # In drifts, as rain and feet leave them, and not evenly.
+            drift = np.clip(noise(i * every / 30, j * every / 30, seed + 5) * 3 - 1.35, 0, 1)
+            there = chosen & (dice(i, j, seed=seed + 3) < chance * 1.5 * drift)
             on = there & (np.hypot(dx, dy) < r)
             shade = there & ~on & (np.hypot(dx + 0.8 * px + 0.3, dy + 0.8 * px + 0.3) < r + 0.3)
             out_ramp[on] = ramp(code)
             tone[on] = ((-dx - dy) / r * -0.9 + (dice(i, j, seed=seed + 4) - 0.5) * 1.4)[on]
             bump[on] = np.stack([dx / r, dy / r, 0 * dx], axis=1)[on] * 0.8
-            tone[shade] = -1.5
+            tone[shade] -= 0.8
 
         here = (kind == DIRT) | (kind == YARD)
         # One colour of earth, a little drier here and there, with the change scattered over some way.
@@ -282,7 +284,7 @@ def ground(m):
         clump = noise(x / 6, y / 6, 86)
         blade = dice(np.floor((x - y) / px), np.floor((x + y) / 2 / px / 2), seed=87)
         out_ramp[here] = np.where(clump > 0.5, ramp("58753f"), ramp("4a6a44"))[here]
-        tone[here] = ((clump - 0.5) * 2 + np.where(blade > 0.72, 0.9, np.where(blade < 0.25, -1.1, 0)))[here]
+        tone[here] = ((clump - 0.5) * 1.1 + np.where(blade > 0.80, 0.7, np.where(blade < 0.15, -0.7, 0)))[here]
         return Paint(out_ramp, tone, bump)
     return look
 
@@ -300,7 +302,7 @@ def tufts(m, count, seed):
         cell = (np.array([x]) // 32).astype(int), (np.array([y]) // 32).astype(int)
         kind = kinds(*cell)[0]
         edge = min(abs(x), abs(y), abs(x - 384), abs(y - 384), abs(y - 159), abs(y - 225))
-        likely = {GRASS: 0.9, YARD: 0.25, DIRT: 0.9 if edge < 7 else 0.02}.get(kind, 0)
+        likely = {GRASS: 1.0, YARD: 0.08, DIRT: 0.9 if edge < 7 else 0.02}.get(kind, 0)
         if rng.random() > likely:
             continue
         a, b = greens[rng.integers(2)]
