@@ -95,6 +95,14 @@ func _press_key(key: InputEventKey) -> void:
 			builder.cancel()
 
 
+## Tells the interface where the mouse is, for when something has changed under it.
+func repeat_pointer() -> void:
+	if _in_window:
+		var motion := InputEventMouseMotion.new()
+		motion.position = pointer
+		get_viewport().push_input(motion, true)
+
+
 func _point() -> void:
 	var at := lot.get_global_transform_with_canvas().affine_inverse() * pointer
 	builder.point_at(IsoGrid.screen_to_cell(at), lot.ids_at(at, builder.layout))

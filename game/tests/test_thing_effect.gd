@@ -166,7 +166,7 @@ func _market() -> MarketLayout:
 	return layout
 
 
-## However something is blocked, it must be exactly when the crowd can't use it.
+## By each reason why nobody can get to a front.
 func test_a_blocked_front_is_told_apart() -> String:
 	var facing := Facing.DOWN_LEFT
 	for id: StringName in [&"bench", &"yakitori"]:

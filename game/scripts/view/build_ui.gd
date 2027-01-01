@@ -51,6 +51,9 @@ var remove_button := action_button("Remove (Del)")
 
 # The tool button the mouse is over, or null.
 var _pointed: ItemType
+# The last tool seen in hand, and whether it was taken after pointing at a button.
+var _in_hand: ItemType
+var _just_picked := false
 var _pictures: Array[TextureRect] = []
 var _screen := Control.new()
 var _stack := VBoxContainer.new()
@@ -139,8 +142,12 @@ func refresh() -> void:
 		costs[id].add_theme_color_override("font_color", ACCENT if affordable else TOO_MUCH)
 		tools[id].get_child(0).modulate = Color.WHITE if affordable else Color(1, 1, 1, 0.35)
 	var item := builder.layout.find(builder.selected)
-	# What is pointed at comes first, so that things can be compared with one in hand.
-	var described := _pointed if _pointed != null else builder.tool
+	if builder.tool != _in_hand:
+		_in_hand = builder.tool
+		_just_picked = _in_hand != null
+	# The latest comes first: a thing just picked, by mouse or key, or another
+	# one pointed at since, to compare it with what is in hand.
+	var described := _pointed if _pointed != null and not _just_picked else builder.tool
 	panel.visible = described != null or item != null
 	_actions.visible = described == null and item != null and not builder.moving
 	turn_button.disabled = not builder.can_turn()
@@ -151,7 +158,7 @@ func refresh() -> void:
 		_title.text = described.name
 		_title.text += "  ·  customers pay %s" % Purse.yen(described.sells_at) if described.is_stall() else ""
 		_about.text = described.about
-		if _pointed == null:
+		if described == builder.tool:
 			_hint.text = _how_to_place(described)
 	elif builder.moving:
 		_title.text = "Moving: %s" % item.type.name
@@ -267,13 +274,18 @@ func _show_group() -> void:
 		var tab: Button = tabs.get_child(i)
 		tab.text = shelf.groups[i].name + (" (Tab)" if i == shelf.next() else "")
 		tab.set_pressed_no_signal(i == shelf.open)
-	# What the mouse was over may be gone; it will say so if it is over another.
 	_pointed = null
 	refresh()
+	if is_inside_tree():
+		# Once the buttons have their places, find the one under a mouse that lies
+		# still. Until it moved, it would count as being over the lot.
+		await get_tree().process_frame
+		input.repeat_pointer()
 
 
 func _point_at(type: ItemType) -> void:
 	_pointed = type
+	_just_picked = false
 	refresh()
 
 

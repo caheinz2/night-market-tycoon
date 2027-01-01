@@ -297,6 +297,14 @@ func _use_groups() -> String:
 	_key(KEY_1)
 	if builder.tool.id != &"lantern":
 		return "1 picked %s in the second group" % builder.tool.id
+	# The mouse lies still over a button while the group under it changes.
+	_move_mouse(ui.tools[&"path"].get_global_rect().get_center())
+	await _frames()
+	_key(KEY_TAB)
+	await _frames()
+	if not _previews().is_empty() or ui._pointed == null or not ui.tools[ui._pointed.id].visible:
+		return "after Tab the mouse should be over a button of the new group"
+	_key(KEY_TAB)
 	_key(KEY_ESCAPE)
 	await _frames()
 	_click((ui.tabs.get_child(0) as Control).get_global_rect().get_center())
@@ -326,8 +334,16 @@ func _point_at_tools() -> String:
 		if ui._about.get_line_count() > 2 or ui._title.get_line_count() > 1:
 			return "the words about %s take too many lines" % type.id
 	_key(KEY_2)
-	if ui._about.text != Catalogue.all()[-1].about:
-		return "what is pointed at should come before what is in hand"
+	if ui._about.text != Catalogue.all()[1].about or not ui._hint.visible:
+		return "a key should show what it picked, wherever the mouse lies"
+	_move_mouse(ui.tools[&"bench"].get_global_rect().get_center())
+	await _frames()
+	if ui._about.text != Catalogue.find(&"bench").about or ui._hint.visible:
+		return "pointing at another thing should show that one"
+	_click(ui.tools[&"bench"].get_global_rect().get_center())
+	if not ui._hint.text.contains("R turns it"):
+		return "a click should show how to place what it picked"
+	_key(KEY_2)
 	_move_mouse(_at(Vector2(4, 4)))
 	await _frames()
 	if ui._about.text != Catalogue.all()[1].about:
