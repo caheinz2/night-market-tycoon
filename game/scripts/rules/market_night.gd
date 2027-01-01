@@ -30,27 +30,36 @@ var _senses: MarketSenses
 var _stalls: Dictionary[int, AttendedItem] = {}
 var _benches: Dictionary[int, AttendedItem] = {}
 var _steps := 0
-var _arrivals: Array[float] = []
-# One for each arrival. With their own random numbers the same people come at
-# the same times whatever the layout, so two layouts can be compared fairly.
-var _seeds: Array[int] = []
+# Who will come, in order of arrival. With their own random numbers the same
+# people come at the same times whatever the layout, so two layouts can be
+# compared fairly.
+var _coming: Array[Arrival] = []
 var _events: Array[CrowdEvent] = []
 var _moods_of_gone := 0.0
 
 
-func _init(layout: MarketLayout, rng: RandomNumberGenerator) -> void:
+class Arrival:
+	## Also decides when they look around, so it mustn't depend on who else comes.
+	var id: int
+	var time: float
+	var random_seed: int
+
+
+## The extra people come on top of the usual crowd, which stays the same.
+func _init(layout: MarketLayout, rng: RandomNumberGenerator, extra := 0) -> void:
 	_layout = layout
-	var count := CrowdTuning.VISITORS + rng.randi_range(-CrowdTuning.VISITORS_SPREAD, CrowdTuning.VISITORS_SPREAD)
+	var usual := CrowdTuning.VISITORS + rng.randi_range(-CrowdTuning.VISITORS_SPREAD, CrowdTuning.VISITORS_SPREAD)
 	# Someone always comes right away, so that a night never opens on nothing.
-	_arrivals.append(rng.randf_range(1.0, 3.0))
-	for i in count - 1:
-		var when := rng.randf()
-		if rng.randf() >= CrowdTuning.ARRIVE_ANY_TIME:
-			when = (when + rng.randf() + rng.randf()) / 3.0
-		_arrivals.append(lerpf(_arrivals[0], CrowdTuning.LAST_ARRIVAL, when))
-	_arrivals.sort()
-	for i in count:
-		_seeds.append(rng.randi())
+	var first := rng.randf_range(1.0, 3.0)
+	var times: Array[float] = [first]
+	for i in usual - 1:
+		times.append(_time_to_arrive(rng, first))
+	times.sort()
+	for time_to_arrive in times:
+		_expect(time_to_arrive, rng.randi())
+	for i in extra:
+		_expect(_time_to_arrive(rng, first), rng.randi())
+	_coming.sort_custom(func(a: Arrival, b: Arrival) -> bool: return a.time < b.time or (a.time == b.time and a.id < b.id))
 	_take_in_changes()
 
 
@@ -71,7 +80,7 @@ func step() -> void:
 	_steps += 1
 	if _layout.version != _seen_version:
 		_take_in_changes()
-	while arrived < _arrivals.size() and _arrivals[arrived] <= time():
+	while arrived < _coming.size() and _coming[arrived].time <= time():
 		_arrive()
 	var staying: Array[Visitor] = []
 	for visitor in visitors:
@@ -118,8 +127,23 @@ func market_share() -> int:
 	return total
 
 
+static func _time_to_arrive(rng: RandomNumberGenerator, first: float) -> float:
+	var when := rng.randf()
+	if rng.randf() >= CrowdTuning.ARRIVE_ANY_TIME:
+		when = (when + rng.randf() + rng.randf()) / 3.0
+	return lerpf(first, CrowdTuning.LAST_ARRIVAL, when)
+
+
+func _expect(when: float, random_seed: int) -> void:
+	var arrival := Arrival.new()
+	arrival.id = _coming.size() + 1
+	arrival.time = when
+	arrival.random_seed = random_seed
+	_coming.append(arrival)
+
+
 func _arrive() -> void:
-	var visitor := Visitor.new(arrived + 1, _seeds[arrived], time())
+	var visitor := Visitor.new(_coming[arrived].id, _coming[arrived].random_seed, time())
 	arrived += 1
 	var gate: Vector2i = MarketLayout.GATE[visitor.rng.randi_range(0, MarketLayout.GATE.size() - 1)]
 	visitor.pos = Vector2(gate) + visitor.lane

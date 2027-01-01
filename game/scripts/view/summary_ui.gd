@@ -115,6 +115,7 @@ func _fill(summary: NightSummary) -> void:
 	_rows.add_child(moods)
 	_rows.add_child(_text("%d sat down to eat  ·  %d found no seat  ·  %d bought nothing" % [
 		summary.sat_down, summary.without_seat, summary.bought_nothing]))
+	_rows.add_child(_text(summary.word))
 	_rows.add_child(HSeparator.new())
 	var remark := _text(summary.observation, BuildUi.ACCENT)
 	remark.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

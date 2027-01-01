@@ -40,6 +40,10 @@ var sat_down := 0
 var without_seat := 0
 var bought_nothing := 0
 
+## How many people to expect the next evening, and that in words.
+var crowd_tomorrow: int
+var word: String
+
 ## One plain remark that may help with the layout.
 var observation: String
 
@@ -47,7 +51,8 @@ var _night: MarketNight
 var _layout: MarketLayout
 
 
-func _init(night: MarketNight, layout: MarketLayout) -> void:
+## Needs to know how big a crowd was expected, as luck adds or takes a few.
+func _init(night: MarketNight, layout: MarketLayout, expected := WordOfMouth.USUAL) -> void:
 	_night = night
 	_layout = layout
 	visitors = night.arrived
@@ -64,6 +69,8 @@ func _init(night: MarketNight, layout: MarketLayout) -> void:
 		sat_down += int(visitor.has_sat)
 		without_seat += int(visitor.missed_seat)
 		bought_nothing += int(not visitor.has_bought)
+	crowd_tomorrow = WordOfMouth.crowd_after(expected, night.average_mood())
+	word = WordOfMouth.tell(visitors, expected, crowd_tomorrow)
 	_list_stalls()
 	observation = _observe()
 	_night = null

@@ -32,10 +32,11 @@ func is_running() -> bool:
 	return night != null
 
 
-func open(rng: RandomNumberGenerator) -> void:
+## The extra people come on top of the usual crowd.
+func open(rng: RandomNumberGenerator, extra := 0) -> void:
 	if is_running():
 		return
-	night = MarketNight.new(layout, rng)
+	night = MarketNight.new(layout, rng, extra)
 	paused = false
 	speed = 1
 	_owed = 0.0
