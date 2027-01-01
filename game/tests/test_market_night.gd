@@ -572,7 +572,7 @@ func test_food_carried_to_a_bench_at_closing_is_only_finished() -> String:
 
 
 func test_people_far_from_the_gate_start_for_home_in_time() -> String:
-	var night := _night(MarketLayout.new())
+	var night := _night(_market())
 	var visitor := _stroller_at_closing(night, Vector2(11, 11))
 	if visitor == null:
 		return "nobody was strolling"
