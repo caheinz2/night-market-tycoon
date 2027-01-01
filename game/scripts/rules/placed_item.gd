@@ -11,3 +11,9 @@ var facing: int
 
 func cells() -> Array[Vector2i]:
 	return type.cells(cell, facing)
+
+
+## The middle of what it covers, in cells.
+func middle() -> Vector2:
+	var covered := cells()
+	return (Vector2(covered[0]) + Vector2(covered[-1])) / 2.0

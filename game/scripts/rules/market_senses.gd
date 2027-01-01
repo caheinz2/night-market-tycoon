@@ -25,16 +25,26 @@ func _init(layout: MarketLayout) -> void:
 	_glow.resize(_size.x * _size.y)
 	_smell.resize(_size.x * _size.y)
 	for item in layout.items():
-		var middle := _middle(item)
-		if item.type.kind == ItemType.Kind.LIGHT:
-			_add_light(middle, CrowdTuning.LANTERN_LIGHT, CrowdTuning.LANTERN_REACH)
-		elif item.type.is_stall():
-			_add_light(middle, CrowdTuning.STALL_LIGHT, CrowdTuning.STALL_REACH)
-			if item.type.kind == ItemType.Kind.FOOD_STALL:
-				_add(_smell, middle, CrowdTuning.SMELL, CrowdTuning.SMELL_REACH)
+		if light_reach(item.type) > 0.0:
+			var strength := CrowdTuning.STALL_LIGHT if item.type.is_stall() else CrowdTuning.LANTERN_LIGHT
+			_add_light(item.middle(), strength, light_reach(item.type))
+		if smell_reach(item.type) > 0.0:
+			_add(_smell, item.middle(), CrowdTuning.SMELL, smell_reach(item.type))
 	for item in layout.items():
 		if item.type.is_stall():
 			stalls.append(_sign(item, layout))
+
+
+## How far from its middle a thing gives light, in cells, or 0.
+static func light_reach(type: ItemType) -> float:
+	if type.is_stall():
+		return CrowdTuning.STALL_REACH
+	return CrowdTuning.LANTERN_REACH if type.kind == ItemType.Kind.LIGHT else 0.0
+
+
+## How far from its middle a thing can be smelled, in cells, or 0.
+static func smell_reach(type: ItemType) -> float:
+	return CrowdTuning.SMELL_REACH if type.kind == ItemType.Kind.FOOD_STALL else 0.0
 
 
 func light_at(cell: Vector2i) -> float:
@@ -68,7 +78,7 @@ func chance_to_notice(stall: StallSign, from: Vector2) -> float:
 func _sign(item: PlacedItem, layout: MarketLayout) -> StallSign:
 	var stall := StallSign.new()
 	stall.id = item.id
-	stall.middle = _middle(item)
+	stall.middle = item.middle()
 	stall.ahead = Vector2(Facing.ahead(item.facing))
 	stall.smells = item.type.kind == ItemType.Kind.FOOD_STALL
 	var cells := item.cells() + layout.front_cells(item.id)
@@ -79,18 +89,27 @@ func _sign(item: PlacedItem, layout: MarketLayout) -> StallSign:
 
 func _add_light(middle: Vector2, strength: float, reach: float) -> void:
 	_add(_light, middle, strength, reach)
-	for y in _size.y:
-		for x in _size.x:
-			var i := y * _size.x + x
+	for y in _rows_near(middle, reach):
+		for x in _columns_near(middle, reach):
+			var i: int = y * _size.x + x
 			var glow := strength / CrowdTuning.LANTERN_LIGHT * _fade(middle.distance_to(Vector2(x, y)), reach)
 			_glow[i] = maxf(_glow[i], glow)
 
 
 func _add(map: PackedFloat64Array, middle: Vector2, strength: float, reach: float) -> void:
-	for y in _size.y:
-		for x in _size.x:
-			var i := y * _size.x + x
+	for y in _rows_near(middle, reach):
+		for x in _columns_near(middle, reach):
+			var i: int = y * _size.x + x
 			map[i] = _together(map[i], strength * _fade(middle.distance_to(Vector2(x, y)), reach))
+
+
+## Only what can be reached: this is done anew for every cell the mouse crosses.
+func _rows_near(middle: Vector2, reach: float) -> Array:
+	return range(maxi(0, ceili(middle.y - reach)), mini(_size.y, floori(middle.y + reach) + 1))
+
+
+func _columns_near(middle: Vector2, reach: float) -> Array:
+	return range(maxi(0, ceili(middle.x - reach)), mini(_size.x, floori(middle.x + reach) + 1))
 
 
 ## Each one only fills part of what is still missing, so more of the same in
@@ -101,8 +120,3 @@ static func _together(a: float, b: float) -> float:
 
 static func _fade(distance: float, reach: float) -> float:
 	return maxf(0.0, 1.0 - distance / reach)
-
-
-static func _middle(item: PlacedItem) -> Vector2:
-	var cells := item.cells()
-	return (Vector2(cells[0]) + Vector2(cells[-1])) / 2.0
