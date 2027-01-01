@@ -8,6 +8,8 @@
 - Whatever is drawn on the lot gets its light from `EveningLight`: give it one of
   its materials, with the node where the thing stands and the picture moved by its
   `offset`. Pictures are painted for early dusk, and glowing pixels have an alpha of 254.
+- What a thing does is shown while placing it. When something you can build gets a new effect,
+  add it to `ThingEffect` too, and take the numbers from the rules.
 - Randomness comes from a seeded `RandomNumberGenerator` passed in, so a night can be replayed.
 - Tests are `test_*` methods in `game/tests/test_*.gd`. They return `""` to pass or a message to fail.
   They run in several processes at once and in no fixed order, so a test can't lean on another one.
