@@ -38,6 +38,7 @@ First half, ending in an extra **pre-release** (0.2.0) with before and after pic
 - Twice the detail (#27). Before all other art, as everything is redrawn for it.
 - Paths and lanterns clearly steer people (#28), and you see what a thing will do while placing it (#29).
 - Evening light (#31), then stalls and things on the lot (#32) and visitors (#33) of the time.
+- Play through everything and fix what is wrong (#34), last before publishing. The stage's own pre-release and the playtest build each need one too.
 
 Second half, ending in the stage's pre-release:
 - Buy land, up to about 20×20 (#30, moved here from stage C). It may start earlier if a builder is free.
@@ -63,6 +64,7 @@ Measured on 2027-01-01, after #19 (12 markets, ten evenings):
 - Paths and lanterns hardly steer anyone: see the table in #28.
 
 For the project manager:
+- Don't publish 0.2.0 while #34 is open or a bug it found is unfixed. Say in the release notes what couldn't be checked.
 - When #27 closes, look at its pictures at all three window sizes before letting the art issues go on.
 - Milestone row for EXPERIMENT.md: the owner stepped in once so far (#26). What to change: show the owner pictures earlier, as numbers went well while the look and the sense of purpose fell short.
 
