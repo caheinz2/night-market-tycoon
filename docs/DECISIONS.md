@@ -2,6 +2,8 @@
 
 Newest first. Each entry: date, what was decided, why, who decided, and how hard it is to undo.
 
+- **2027-01-01 · The light on screen is the light in the rules** (Claude). One small map made from `MarketSenses.light_at` lights the ground, things and people, instead of Godot's own lamps, which add up differently and cost more with each one. Where the rules have no light there is none to see, so the lamps at the gate glow without lighting anything. Medium to undo.
+- **2027-01-01 · Dusk while building, dark blue at closing** (Claude). The sky's light goes from violet to dark blue between 18:00 and 21:00, stays dark under the summary, and starts again the next evening. Even at its darkest you can see what stands in a dark corner. Easy to change: the colours are in `EveningLight`.
 - **2027-01-01 · The toolbar comes before 0.2.0, buying land after it** (PM guess). At 1080p the front of the lot starts under the toolbar, which would spoil the first look at the new art. Land is a big change and would hold that build up. Easy to change.
 - **2027-01-01 · A 1080p screen starts at 2×, closer in** (Claude). 1280×720 doesn't fit it evenly. At 2× the lot fills the window and faces and signs can be read, but its nearest corner starts under the toolbar. At 1× the lot takes up less than half the width, and people are smaller than in 0.1.0. One turn of the wheel shows the rest. Easy to change: `ViewCamera.first_pixel_size`.
 - **2027-01-01 · The picture and the interface scale separately** (Claude). Both by whole numbers, but the interface keeps the sizes of 0.1.0, so text didn't shrink when the picture doubled. Replaces part of "The picture only scales by whole numbers" below. Easy to change.
