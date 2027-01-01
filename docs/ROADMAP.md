@@ -28,28 +28,49 @@ followed by the next.
 - A sensible first market for ¥3,000 earns about ¥975 a night. After that there is little worth buying, which stage B starts with.
 - Not known: whether it runs smoothly on a normal computer, and whether the Windows program starts, because neither can be tried on the build machine. The release notes ask about the first and say the program hasn't been run.
 
-### B. More to design with
-- More stalls (about eight in all, food, games and goods) and more decorations, each with a reason to pick it over another.
-- Mood counts: a happy evening brings more people the next one (see DECISIONS). Do this first. Sales level off at about ¥3,200 a night once every stall is lit and seen, and putting all the spare money into lanterns sells 98% as much as a balanced market, so mood is what should tell good layouts apart.
-- Queues cost something again. Only about 1% of people give up in one now.
-- People leave little by little at closing, instead of all turning at the same instant.
-- Neighbours help or compete. Narrow lanes feel lively, then jam.
-- The player can see why a spot does well or badly, without walls of text.
+### B. Looks like 1960s Japan, and building has a point
+Replanned on 2027-01-01, after the owner played 0.1.0 (#26). It was more basic
+than hoped, in looks and in how much there is to do. They want a reason to build
+paths, lanterns and decorations, higher resolution graphics, and a scene that
+screams "Japan in the 1960s". So this comes before finer balancing.
 
-Status (2026-12-31): just started.
+First half, ending in an extra **pre-release** (0.2.0) with before and after pictures:
+- Twice the detail (#27). Before all other art, as everything is redrawn for it.
+- Paths and lanterns clearly steer people (#28), and you see what a thing will do while placing it (#29).
+- Evening light (#31), then stalls and things on the lot (#32) and visitors (#33) of the time.
 
-- Ready: #19 mood brings people, #20 closing time, #21 room in the toolbar. Also #16 quicker checks, which belongs to no stage.
-- Blocked: #22 queues and lanes (on #19), #23 three more stalls (on #19 and #21).
-- Still to write: about two more stalls, decorations, neighbours that help or compete, and showing why a spot does well or badly. On good nights the summary's remark says little ("Nearly everyone noticed your stalls"), so that belongs with the last one.
+Second half, ending in the stage's pre-release:
+- Buy land, up to about 20×20 (#30, moved here from stage C). It may start earlier if a builder is free.
+- Room in the toolbar (#21), then three more stalls (#23).
+- To be written: four or so decorations, each with an effect of its own that you can notice and a reason to pick it over a lantern; nothing that is only pretty.
+- To be written after #30, as that moves the surroundings: the neighbourhood. Wooden houses with laundry poles and TV aerials, a bathhouse chimney, a tobacco shop, a red post box, a three-wheeled truck, a commuter train going by.
+- To be written: the player can see why a spot does well or badly. On good nights the summary's remark says little ("Nearly everyone noticed your stalls").
 
-For the project manager: when #19 closes, replay five evenings and check that the
-growing crowd settles, that more building pays off, and that a full lot is still readable.
+Done: #16 quicker checks (72 s to under 30 s on an idle machine) and #19 mood brings people. #20 closing time is being built.
+
+Measured on 2027-01-01, after #19 (12 markets, ten evenings):
+
+| What the player does with the earnings | People, evening 1 to 10 | Mood at the end | Takings, evening 1 to 10 |
+|---|---|---|---|
+| nothing | 59 to 93 | 0.72 | 3240 to 3840 |
+| only benches | 59 to 97 | 0.72 | 3240 to 3860 |
+| only stalls and lanterns | 59 to 119 | 0.77 | 3240 to 6290 |
+| stalls, lanterns and benches | 59 to 119 | 0.82 | 3240 to 6440 |
+
+- The crowd settles, and building pays off. But a growing market has the largest crowd by the fifth evening, and then benches add almost nothing. #30 lets the limit grow with the land. Check this again after it.
+- `street` takes 14% more than `only lanterns` over five evenings. The aim was 15%; accepted.
+- With 120 people expected the street is packed but readable.
+- Paths and lanterns hardly steer anyone: see the table in #28.
+
+For the project manager:
+- When #27 closes, look at its pictures at all three window sizes before letting the art issues go on.
+- Milestone row for EXPERIMENT.md: the owner stepped in once so far (#26). What to change: show the owner pictures earlier, as numbers went well while the look and the sense of purpose fell short.
 
 ### C. A reason to come back tomorrow
 - The player is the organiser: vendors rent pitches and run their own stalls. Keep this side light.
-- Buy more of the lot as the market earns.
+- Queues and narrow lanes matter (#22, moved here from stage B).
 - Save and carry on.
-- A first pass at sound, and at the look of the evening: lantern glow, dusk, a train going by.
+- A first pass at sound.
 
 Left out: named vendors with personalities, reputation, special nights, final art, the changing decade.
 
@@ -57,6 +78,8 @@ Left out: named vendors with personalities, reputation, special nights, final ar
 
 Ideas, not promises. What the owner says about milestone 1 decides what comes next.
 
+- Neighbouring stalls that help or compete (cut from stage B)
+- Two more stalls, to make eight (cut from stage B)
 - Reputation, and vendors who only join a well-known market
 - Special nights: rain, a festival, a food critic
 - Final art (who makes it is the owner's decision) and a lofi soundtrack
