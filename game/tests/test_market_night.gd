@@ -480,7 +480,8 @@ func test_people_go_home_one_by_one_around_closing() -> String:
 		while night.time() < CrowdTuning.HEAD_HOME[0]:
 			night.step()
 		var before := night.visitors.size()
-		while night.is_open():
+		# Stop just short of closing, or whoever turns right then isn't counted.
+		while night.time() < CrowdTuning.OPEN_FOR - 1.5 * CrowdTuning.STEP:
 			night.step()
 		var at_closing := night.visitors.size()
 		if at_closing < 5 or at_closing > before * 0.75:
@@ -549,6 +550,38 @@ func test_whoever_eats_at_closing_finishes() -> String:
 					return "seed %d: got up at %.1f s, not %.1f" % [random_seed, night.time(), until]
 				break
 	return "" if ate > 0 else "nobody was eating at closing"
+
+
+func test_food_carried_to_a_bench_at_closing_is_only_finished() -> String:
+	var layout := _one_stall(&"yakitori", true)
+	var bench := layout.place(&"bench", Vector2i(7, 6), Facing.UP_LEFT)
+	var night := _night(layout)
+	var visitor := _stroller_at_closing(night, Vector2(5, 6))
+	if visitor == null:
+		return "nobody was strolling"
+	visitor.doing = Doing.GOING_TO_SEAT
+	visitor.item_id = bench
+	visitor.food = &"yakitori"
+	visitor.food_until = CrowdTuning.OPEN_FOR + 6.0
+	night._benches[bench].people.append(visitor)
+	while visitor.doing == Doing.GOING_TO_SEAT:
+		night.step()
+	if visitor.doing != Doing.SITTING:
+		return "they didn't sit down"
+	return _same(visitor.busy_until, CrowdTuning.OPEN_FOR + 6.0)
+
+
+func test_people_far_from_the_gate_start_for_home_in_time() -> String:
+	var night := _night(MarketLayout.new())
+	var visitor := _stroller_at_closing(night, Vector2(11, 11))
+	if visitor == null:
+		return "nobody was strolling"
+	visitor.speed = CrowdTuning.SPEED[0]
+	visitor.home_by = CrowdTuning.HEAD_HOME[1]
+	visitor.busy_until = INF # So that they stay where they are.
+	while visitor in night.visitors:
+		night.step()
+	return "" if night.time() < CrowdTuning.GONE_BY + 1.0 else "gone at %.1f s" % night.time()
 
 
 func test_people_walled_in_at_closing_are_gone_soon() -> String:
@@ -861,6 +894,18 @@ func _problem_with_places(night: MarketNight) -> String:
 		if visitor.item_id != 0 and visitor.doing != Doing.GOING_TO_STALL:
 			holders += 1
 	return "" if held == holders else "%d people should hold a place, but %d do" % [holders, held]
+
+
+## Runs the night until it has closed, and puts someone still strolling there.
+func _stroller_at_closing(night: MarketNight, pos: Vector2) -> Visitor:
+	while night.is_open():
+		night.step()
+	for visitor in night.visitors:
+		if visitor.doing == Doing.STROLLING:
+			night._let_go(visitor)
+			visitor.pos = pos
+			return visitor
+	return null
 
 
 ## Puts people who are strolling in the queue of the only stall, up to that many.

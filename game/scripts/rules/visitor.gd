@@ -60,7 +60,7 @@ func _init(p_id: int, random_seed: int, now: float) -> void:
 	patience = between(CrowdTuning.PATIENCE)
 	speed = between(CrowdTuning.SPEED)
 	leave_at = now + between(CrowdTuning.STAY)
-	# Steps of the golden ratio keep people who came after each other well apart.
+	# Steps of the golden ratio keep people with numbers close together well apart.
 	# Drawn by chance, some would turn for home together after all.
 	var turn := fmod(id * 0.618034, 1.0)
 	home_by = lerpf(CrowdTuning.HEAD_HOME[0], CrowdTuning.HEAD_HOME[1], turn)
