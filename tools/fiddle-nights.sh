@@ -10,8 +10,7 @@ log="$(mktemp)"; trap 'rm -f "$log"' EXIT
 # Godot can report a script error and still exit 0, so look for errors too.
 run() {
   local status=0
-  timeout 900 "$godot" --headless --path . "$@" > >(tee "$log") 2>&1 || status=$?
-  wait $! || true
+  timeout 900 "$godot" --headless --path . "$@" 2>&1 | tee "$log" || status=$?
   if [ $status -ne 0 ] || grep -qE 'SCRIPT ERROR|Parse Error|^ERROR:' "$log"; then
     echo "FAILED: see above (exit code $status)"; exit 1
   fi
