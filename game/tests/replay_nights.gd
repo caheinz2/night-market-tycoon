@@ -92,7 +92,7 @@ func _in_a_row(title: String, samples: Array, seeds: int, first_seed: int) -> vo
 			first_total = total
 			print(row + "%5.0f" % total)
 		else:
-			print(row + "%5.0f, %s takes %+.0f%% more" % [total, samples[0].name, 100.0 * (first_total - total) / total])
+			print(row + "%5.0f, %s takes %+.0f%%" % [total, samples[0].name, 100.0 * (first_total - total) / total])
 
 
 func _print_change(name: String, measure: StringName, before: Replay, after: Replay) -> void:

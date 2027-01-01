@@ -46,15 +46,20 @@ func test_a_crowd_that_is_harder_to_please_settles() -> String:
 	return "" if crowd == before and crowd > USUAL + 20 and crowd < MOST else "%d, then %d" % [before, crowd]
 
 
-func test_the_line_says_which_way_it_goes() -> String:
+func test_the_line_fits_what_the_player_saw() -> String:
+	# How many came, how many were expected, and how many are tomorrow.
 	var lines := {
-		[60, 71]: "Word gets around: about 70 people will come tomorrow.",
-		[90, 81]: "Word is not so good: about 80 people will come tomorrow.",
-		[60, 61]: "About 60 people will come tomorrow, as usual.",
-		[90, 91]: "About 90 people will come tomorrow, like tonight.",
+		[62, 60, 71]: "Word gets around: about 70 people will come tomorrow.",
+		[88, 90, 81]: "Word is not so good: about 80 people will come tomorrow.",
+		[57, 60, 61]: "About 60 people will come tomorrow, as usual.",
+		[90, 90, 91]: "About 90 people will come tomorrow.",
+		# Luck went the other way, so more or fewer would sound wrong.
+		[91, 86, 90]: "About 90 people will come tomorrow.",
+		[89, 93, 92]: "About 90 people will come tomorrow.",
+		[97, 92, 90]: "About 90 people will come tomorrow.",
 	}
 	for crowds: Array in lines:
-		var line := WordOfMouth.tell(crowds[0], crowds[1])
+		var line := WordOfMouth.tell(crowds[0], crowds[1], crowds[2])
 		if line != lines[crowds]:
 			return "%s: '%s'" % [crowds, line]
 	return ""

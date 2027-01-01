@@ -15,14 +15,15 @@ static func crowd_after(tonight: int, mood: float) -> int:
 
 
 ## In one line, without promising more than is known: a few people more or
-## fewer than expected come each evening.
-static func tell(tonight: int, tomorrow: int) -> String:
-	var people := "about %d people will come tomorrow" % _roughly(tomorrow)
-	if _roughly(tomorrow) > _roughly(tonight):
-		return "Word gets around: %s." % people
-	if _roughly(tomorrow) < _roughly(tonight):
-		return "Word is not so good: %s." % people
-	return "A" + people.substr(1) + (", as usual." if _roughly(tomorrow) == _roughly(USUAL) else ", like tonight.")
+## fewer than expected come each evening. The player only sees how many came
+## tonight, so the line mustn't contradict that either.
+static func tell(came: int, tonight: int, tomorrow: int) -> String:
+	var told := _roughly(tomorrow)
+	if told > _roughly(tonight) and told > came:
+		return "Word gets around: about %d people will come tomorrow." % told
+	if told < _roughly(tonight) and told < came:
+		return "Word is not so good: about %d people will come tomorrow." % told
+	return "About %d people will come tomorrow%s." % [told, ", as usual" if told == _roughly(USUAL) else ""]
 
 
 static func _roughly(people: int) -> int:

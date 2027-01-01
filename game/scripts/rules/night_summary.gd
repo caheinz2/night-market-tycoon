@@ -70,7 +70,7 @@ func _init(night: MarketNight, layout: MarketLayout, expected := WordOfMouth.USU
 		without_seat += int(visitor.missed_seat)
 		bought_nothing += int(not visitor.has_bought)
 	crowd_tomorrow = WordOfMouth.crowd_after(expected, night.average_mood())
-	word = WordOfMouth.tell(expected, crowd_tomorrow)
+	word = WordOfMouth.tell(visitors, expected, crowd_tomorrow)
 	_list_stalls()
 	observation = _observe()
 	_night = null
