@@ -199,9 +199,19 @@ func _init(random_seed: int) -> void:
 
 ## The person from the front or the back. Their shoes are on the last row but one.
 func picture(pose: Pose, from_front: bool) -> Texture2D:
-	var key := pose * 2 + int(from_front)
+	return picture_looking(pose, from_front, from_front, false)
+
+
+## The same with the head turned: showing the face or the back of it, and to the
+## other side than the body if `head_flipped`.
+func picture_looking(pose: Pose, from_front: bool, face_shows: bool, head_flipped: bool) -> Texture2D:
+	var key := pose * 8 + int(from_front) * 4 + int(face_shows) * 2 + int(head_flipped)
 	if not _pictures.has(key):
-		_pictures[key] = PixelArt.paint(_rows(pose, 0 if from_front else 1), _colors)
+		var rows := _rows(pose, 0 if from_front else 1)
+		var head: Array = HEADS[hair][0 if face_shows else 1]
+		for i in head.size():
+			rows[i] = (head[i] as String).reverse() if head_flipped else head[i]
+		_pictures[key] = PixelArt.paint(rows, _colors)
 	return _pictures[key]
 
 

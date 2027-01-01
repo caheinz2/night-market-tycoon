@@ -87,6 +87,75 @@ func test_only_people_behind_a_stall_are_outlined_on_it() -> String:
 	return problem
 
 
+## Heads turn to a stall when it is noticed, and to a lantern put down nearby.
+func test_heads_turn_to_what_caught_their_eye() -> String:
+	_open()
+	var problem := _watch_heads()
+	_main.free()
+	return problem
+
+
+func _watch_heads() -> String:
+	var night := _main.night_run.night
+	var turned := 0
+	for i in 1200:
+		var knew: Dictionary[int, Array] = {}
+		for visitor in night.visitors:
+			knew[visitor.id] = visitor.known.keys()
+		_main._process(FRAME)
+		for visitor in night.visitors:
+			var person := _main.crowd.person(visitor.id)
+			var fresh := visitor.known.keys().filter(func(id: int) -> bool: return not id in knew.get(visitor.id, []))
+			if fresh.is_empty() or visitor.doing == Doing.SITTING:
+				continue
+			if person._glance_at != _main.layout.find(fresh[-1]).middle():
+				return "someone noticed a stall and looked at %s" % person._glance_at
+			turned += int(person._body.texture != person.art.picture(PersonArt.Pose.STAND, person._looks_front) \
+					and person._glance_left > 0.0)
+	if turned < 10:
+		return "only %d people looked" % turned
+	for i in 60:
+		_main._process(FRAME)
+	var near := Vector2i(4, 8)
+	_main.layout.place(&"lantern", near)
+	_main.lot.show_layout(_main.layout)
+	for i in 4:
+		_main._process(FRAME)
+	var looked := 0
+	for visitor in night.visitors:
+		var person := _main.crowd.person(visitor.id)
+		if person._glance_left > 0.0 and person._glance_at == Vector2(near):
+			looked += 1
+			if visitor.pos.distance_to(Vector2(near)) > CrowdTuning.LANTERN_REACH + 0.5:
+				return "someone looks at a lantern from %s, too far to see its light" % visitor.pos
+	if looked == 0:
+		return "nobody looked at the new lantern"
+	for i in 40:
+		_main._process(FRAME)
+	for visitor in night.visitors:
+		var person := _main.crowd.person(visitor.id)
+		if person._glance_left > 0.0 and person._glance_at == Vector2(near):
+			return "someone never looks away"
+	return ""
+
+
+func test_a_turned_head_leaves_the_body_as_it_was() -> String:
+	for i in 20:
+		var art := PersonArt.new(i)
+		for face: bool in [true, false]:
+			for flipped: bool in [true, false]:
+				var plain := art.picture(PersonArt.Pose.STAND, true).get_image()
+				var turned := art.picture_looking(PersonArt.Pose.STAND, true, face, flipped).get_image()
+				var head: int = PersonArt.HEADS[art.hair][0].size()
+				# The neck's outline belongs to both.
+				var body := Rect2i(0, head + 2, plain.get_width(), plain.get_height() - head - 2)
+				if turned.get_size() != plain.get_size() or turned.get_region(body).get_data() != plain.get_region(body).get_data():
+					return "the body changed too"
+				if (turned.get_data() == plain.get_data()) != (face and not flipped):
+					return "the head didn't turn"
+	return ""
+
+
 func test_people_sort_right_beside_a_stall() -> String:
 	for facing in 4:
 		var layout := MarketLayout.new()

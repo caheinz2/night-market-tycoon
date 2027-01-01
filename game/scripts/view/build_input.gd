@@ -99,6 +99,7 @@ func refresh() -> void:
 	lot.show_layout(builder.layout)
 	_show_highlights()
 	_show_preview()
+	lot.effect.show_effect(builder.effect(), lot, builder.layout.size)
 
 
 func _show_highlights() -> void:

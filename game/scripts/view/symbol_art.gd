@@ -19,6 +19,8 @@ const SYMBOLS: Dictionary[CrowdEvent.Kind, Array] = {
 	# A bench, crossed out.
 	CrowdEvent.Kind.NO_SEAT: [".......RR", ".wwwwwRR.", ".wwwwRRw.", "....RR...", "wwwRRwwww", "wwRRwwwww", ".RR....w.", "RR.....w."],
 }
+## A bench, as in NO_SEAT but not crossed out.
+const SEAT := ["wwwwwwwww", "wwwwwwwww", ".........", "wwwwwwwww", "wwwwwwwww", ".w.....w.", ".w.....w."]
 const CARRIED: Dictionary[StringName, Array] = {
 	&"yakitori": ["bb.", "bb.", "bb.", ".N."],
 	&"ramen": ["WWWW", "RWWR", ".WW."],
@@ -30,6 +32,11 @@ static var _pictures: Dictionary[Variant, Texture2D] = {}
 
 static func symbol(kind: CrowdEvent.Kind) -> Texture2D:
 	return _picture(kind, SYMBOLS[kind])
+
+
+## There is a seat near enough.
+static func seat() -> Texture2D:
+	return _picture(&"seat", SEAT)
 
 
 ## What someone carries away from a stall of this type.
