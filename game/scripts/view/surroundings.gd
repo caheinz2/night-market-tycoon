@@ -9,16 +9,24 @@ extends Node2D
 const REACH := Rect2i(-1720, -960, 3440, 2320)
 const NIGHT := Color("1f1b3a")
 ## Sinks far things into the night. A plain tint would turn them black instead.
+## COLOR holds the nearness, how far down REACH a piece stands, and 1 if it does stand.
 const DISTANCE_SHADER := "
-shader_type canvas_item;
 uniform vec3 night : source_color;
+uniform float top;
+uniform float height;
 varying float nearness;
+varying vec2 spot;
 void vertex() {
 	nearness = COLOR.r;
+	spot = on_map(vec2(VERTEX.x, COLOR.b > 0.5 ? top + COLOR.g * height : VERTEX.y));
 }
 void fragment() {
 	vec4 texel = texture(TEXTURE, UV);
-	COLOR = vec4(mix(night, texel.rgb, nearness), texel.a);
+	if (glows(texel.a)) {
+		COLOR = vec4(mix(night * sky, texel.rgb, nearness), 1.0);
+	} else {
+		COLOR = vec4(mix(night * sky, in_light(texel.rgb, spot), nearness), texel.a);
+	}
 }"
 
 
@@ -28,6 +36,8 @@ class Piece:
 	var at: Vector2
 	## 1 beside the lot, 0 where the night has swallowed it.
 	var nearness: float
+	## The height on screen of the ground it stands on.
+	var foot: float
 
 
 static var _painted: Dictionary[StringName, SolidModel.Picture] = {}
@@ -38,11 +48,10 @@ var _pieces: Array[Piece] = []
 
 func _init(near: bool, size: Vector2i) -> void:
 	lot_size = size
-	var shader := Shader.new()
-	shader.code = DISTANCE_SHADER
-	var fading := ShaderMaterial.new()
-	fading.shader = shader
+	var fading := EveningLight.material(&"distance", DISTANCE_SHADER)
 	fading.set_shader_parameter("night", NIGHT)
+	fading.set_shader_parameter("top", float(REACH.position.y))
+	fading.set_shader_parameter("height", float(REACH.size.y))
 	material = fading
 	if near:
 		_add_near_homes()
@@ -56,9 +65,9 @@ func _init(near: bool, size: Vector2i) -> void:
 
 func _draw() -> void:
 	if _ground:
-		draw_texture(_ground, REACH.position)
+		draw_texture(_ground, REACH.position, Color(1, 0, 0))
 	for piece in _pieces:
-		draw_texture(piece.texture, piece.at, Color(piece.nearness, 0, 0))
+		draw_texture(piece.texture, piece.at, Color(piece.nearness, (piece.foot - REACH.position.y) / REACH.size.y, 1))
 
 
 ## The gate, for LotView.things. It comes in two halves, each sorted by
@@ -74,6 +83,7 @@ static func add_gate(things: Node2D) -> void:
 		var sprite := Sprite2D.new()
 		sprite.texture = art.texture
 		sprite.centered = false
+		sprite.material = EveningLight.standing()
 		sprite.offset = art.offset
 		sprite.position = IsoGrid.point_to_screen(Vector2(MarketLayout.GATE[half]) - Vector2(0.5, 0))
 		things.add_child(sprite)
@@ -150,6 +160,7 @@ func _add(art: SolidModel.Picture, cell: Vector2, size := Vector2.ONE) -> void:
 	piece.texture = art.texture
 	piece.at = IsoGrid.point_to_screen(cell).round() + art.offset
 	piece.nearness = 1.0 - darkness
+	piece.foot = IsoGrid.point_to_screen(middle).y
 	_pieces.append(piece)
 
 

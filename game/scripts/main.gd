@@ -29,6 +29,7 @@ func _ready() -> void:
 	camera.lot_size = LOT_SIZE
 	add_child(Surroundings.new(false, LOT_SIZE))
 	add_child(lot)
+	EveningLight.show_layout(layout)
 	Surroundings.add_gate(lot.things)
 	add_child(Surroundings.new(true, LOT_SIZE))
 	add_child(camera)
@@ -45,7 +46,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var passed := night_run.advance(delta)
-	crowd.show_frame(night_run.between_steps(), passed, 0.0 if night_run.paused else delta)
+	var seconds := 0.0 if night_run.paused else delta
+	crowd.show_frame(night_run.between_steps(), passed, seconds)
+	# It stays night under the summary, until the next evening begins.
+	lot.show_evening(1.0 if evenings.summary != null else 1.0 - night_run.left(), night_run.is_running(), seconds)
 
 
 ## Scales the interface by whole numbers and fills the window; Godot's own

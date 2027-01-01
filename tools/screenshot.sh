@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Usage: tools/screenshot.sh <absolute path.png> [frames to wait] [option]...
 # Options run in order: `sample` fills the lot with every item, `previews` adds
-# some of those, `market` builds a likelier one instead. `first` and `dark` buy a
+# some of those, `market` builds a likelier one instead, and
+# `unlit` takes its lanterns away. `first` and `dark` buy a
 # sensible and a poor first market. `night=60` opens it and stops that many
 # seconds in (put `seed=7` before it for other people, or `crowd=120` for more),
 # and `evenings=2` plays that many, up to the summary of the last. `zoom=2` shows

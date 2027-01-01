@@ -25,8 +25,9 @@ func add_item(id: StringName, cell: Vector2i, facing := 0, preview := ItemView.P
 	return view
 
 
-## Makes the pictures match a layout, changing only what differs.
+## Makes the pictures and the light match a layout, changing only what differs.
 func show_layout(layout: MarketLayout) -> void:
+	EveningLight.show_layout(layout)
 	for id: int in _placed.keys():
 		if layout.find(id) == null:
 			_placed[id].free()
@@ -38,6 +39,19 @@ func show_layout(layout: MarketLayout) -> void:
 		var view := _placed[item.id]
 		if view.cell != item.cell or view.facing != item.facing:
 			view.show_item(item.type.id, item.cell, item.facing)
+
+
+## Shows how late it is, `evening` going from 0 to 1, and whether the stalls are
+## at work. `seconds` have passed since the last time.
+func show_evening(evening: float, is_open: bool, seconds: float) -> void:
+	EveningLight.show_sky(evening)
+	for view: ItemView in _placed.values():
+		if view.smoke != null:
+			view.smoke.is_on = is_open
+			view.smoke.pass_time(seconds)
+			# A new evening begins with clear air, however soon it comes.
+			if evening == 0.0 and not is_open:
+				view.smoke.clear()
 
 
 ## The picture of a placed item, or null.
