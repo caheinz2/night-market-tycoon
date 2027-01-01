@@ -2,6 +2,7 @@
 
 Newest first. Each entry: date, what was decided, why, who decided, and how hard it is to undo.
 
+- **2027-01-01 · People go home one by one around closing** (Claude). Everyone has a moment of their own between 20:45 and 21:15, spread evenly rather than by chance so they don't bunch up. Food is finished first, and a queue after closing is served as far as people's time allows; closing never costs mood. The last one is gone about 25 s after closing. The clock runs on meanwhile, because a stopped one looks like a hang. Easy to change: the times are in `CrowdTuning`.
 - **2026-12-31 · The crowd can grow to about twice the usual** (PM guess). It builds up over several happy evenings and stops when the market can't keep that many people happy. #19 measures whether the lot can hold them. Easy to change.
 - **2026-12-31 · The next stalls are taiyaki, a shooting gallery, and toys and masks** (PM guess). Each asks something else of the layout: no benches needed, noticed from far off, or bought on the way out. Easy to change.
 - **2026-12-31 · The summary covers the lot until you go on** (Claude). It says what the night was like, so it shouldn't be missed or go stale while you build. Rearranging goes on in the next evening. Easy to change.

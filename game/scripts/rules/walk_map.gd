@@ -87,6 +87,11 @@ func way_out(from: Vector2i) -> Route:
 	return _out if leads_out(from) else _squeeze_out
 
 
+## How far the gate feels, in cells of path. Huge from somewhere walled in.
+func distance_out(from: Vector2i) -> float:
+	return way_out(from).distance[_index(from)]
+
+
 func next_on(route: Route, from: Vector2i) -> Vector2i:
 	var next := route.next[_index(from)]
 	return Visitor.NOWHERE if next == -1 else _cell(next)

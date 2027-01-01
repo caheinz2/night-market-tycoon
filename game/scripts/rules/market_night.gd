@@ -160,12 +160,12 @@ func _act(visitor: Visitor) -> bool:
 
 ## Whether it is too late for someone. Whoever is served or eats finishes first.
 func _calls_it_a_night(visitor: Visitor) -> bool:
-	match visitor.doing:
-		Doing.STROLLING, Doing.GOING_TO_STALL:
-			return time() >= visitor.home_by
-		Doing.QUEUEING:
-			return time() >= visitor.queue_until
-	return false
+	if not visitor.doing in [Doing.STROLLING, Doing.GOING_TO_STALL, Doing.QUEUEING]:
+		return false
+	var late := visitor.queue_until if visitor.doing == Doing.QUEUEING else visitor.home_by
+	if not is_open():
+		late = minf(late, CrowdTuning.GONE_BY - _map.distance_out(visitor.cell()) / visitor.speed)
+	return time() >= late
 
 
 # --- Noticing and choosing ---
@@ -211,7 +211,9 @@ func _worth(visitor: Visitor, stall: AttendedItem) -> float:
 # --- Strolling ---
 
 func _stroll(visitor: Visitor) -> void:
-	if time() >= minf(visitor.leave_at, visitor.bored_at):
+	# After closing only the hour counts. With several reasons to go at once,
+	# people would bunch up at the gate.
+	if is_open() and time() >= minf(visitor.leave_at, visitor.bored_at):
 		_go_home(visitor)
 		return
 	if time() < visitor.busy_until:
