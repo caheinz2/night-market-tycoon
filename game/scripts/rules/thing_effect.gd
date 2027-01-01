@@ -10,6 +10,9 @@ const CLEARLY_LIGHTER := 0.05
 ## would walk to it.
 const MOST_WOULD_WALK := 0.5
 
+## Why nobody can buy or sit down at a thing.
+enum Blocked { NO, FACES_OUT, IN_FRONT, NO_WAY }
+
 ## The middle of the thing, in cells.
 var middle: Vector2
 ## How far from there it gives light and can be smelled, in cells, or 0.
@@ -20,6 +23,9 @@ var lights_up: Array[int] = []
 ## For a bench, the ids of the food stalls it is near enough to; for a food
 ## stall, those of the benches near enough to it.
 var seats_for: Array[int] = []
+var blocked := Blocked.NO
+## For something blocked, whether another way to face would fit and help.
+var turning_helps := false
 
 
 ## The effect of a placed thing. Null if it isn't there.
@@ -46,8 +52,14 @@ func _init(layout: MarketLayout, id: int) -> void:
 	smell_reach = MarketSenses.smell_reach(item.type)
 	if light_reach > 0.0:
 		_find_lit_stalls(layout, id)
+	if not item.type.has_front():
+		return
+	var map := WalkMap.new(layout)
+	blocked = _why_blocked(layout, map, item)
+	if blocked != Blocked.NO:
+		turning_helps = _would_turning_help(layout, item)
 	if item.type.kind == ItemType.Kind.SEAT or item.type.kind == ItemType.Kind.FOOD_STALL:
-		_find_seats(layout, item)
+		_find_seats(layout, map, item)
 
 
 func _find_lit_stalls(layout: MarketLayout, id: int) -> void:
@@ -61,8 +73,26 @@ func _find_lit_stalls(layout: MarketLayout, id: int) -> void:
 			lights_up.append(stall.id)
 
 
-func _find_seats(layout: MarketLayout, item: PlacedItem) -> void:
-	var map := WalkMap.new(layout)
+static func _why_blocked(layout: MarketLayout, map: WalkMap, item: PlacedItem) -> Blocked:
+	if layout.front_cells(item.id).is_empty():
+		return Blocked.FACES_OUT
+	var front := _front(layout, map, item)
+	if front == Visitor.NOWHERE:
+		return Blocked.IN_FRONT
+	return Blocked.NO if map.leads_out(front) else Blocked.NO_WAY
+
+
+static func _would_turning_help(layout: MarketLayout, item: PlacedItem) -> bool:
+	for quarters: int in [1, 2, 3]:
+		var trial := layout.copy()
+		if trial.move(item.id, item.cell, item.facing + quarters) != "":
+			continue
+		if _why_blocked(trial, WalkMap.new(trial), trial.find(item.id)) == Blocked.NO:
+			return true
+	return false
+
+
+func _find_seats(layout: MarketLayout, map: WalkMap, item: PlacedItem) -> void:
 	var here := _front(layout, map, item)
 	var wanted := ItemType.Kind.FOOD_STALL if item.type.kind == ItemType.Kind.SEAT else ItemType.Kind.SEAT
 	for other in layout.items():

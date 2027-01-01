@@ -164,3 +164,49 @@ func _market() -> MarketLayout:
 	SampleMarket.fill_market(layout, lot)
 	lot.free()
 	return layout
+
+
+## By each reason why nobody can get to a front.
+func test_a_blocked_front_is_told_apart() -> String:
+	var facing := Facing.DOWN_LEFT
+	for id: StringName in [&"bench", &"yakitori"]:
+		var cell := Vector2i(5, 5)
+		var layout := MarketLayout.new()
+		if _blocked(layout, id, cell, facing) != [ThingEffect.Blocked.NO, false]:
+			return "%s is blocked in an empty lot" % id
+		if _blocked(layout, id, Vector2i(5, 11), facing) != [ThingEffect.Blocked.FACES_OUT, true]:
+			return "%s facing out isn't noticed" % id
+		for x in Catalogue.find(id).width:
+			layout.place(&"path", cell + Vector2i(x, 1))
+		if _blocked(layout, id, cell, facing) != [ThingEffect.Blocked.NO, false]:
+			return "a path in front blocks %s" % id
+		for x in Catalogue.find(id).width:
+			if _blocked(layout, id, cell, facing) != [ThingEffect.Blocked.NO, false]:
+				return "%s is blocked with part of its front free" % id
+			layout.place(&"lantern", cell + Vector2i(x, 1))
+		if _blocked(layout, id, cell, facing) != [ThingEffect.Blocked.IN_FRONT, true]:
+			return "something in front of %s isn't noticed" % id
+		# A wall across the lot, beyond which nobody can get.
+		layout = MarketLayout.new()
+		for y in 12:
+			layout.place(&"lantern", Vector2i(3, y))
+		if _blocked(layout, id, cell, facing) != [ThingEffect.Blocked.NO_WAY, false]:
+			return "a wall between %s and the gate isn't noticed" % id
+	var open := MarketLayout.new()
+	for id: StringName in [&"lantern", &"path"]:
+		if _blocked(open, id, Vector2i(5, 11), 0) != [ThingEffect.Blocked.NO, false]:
+			return "%s has no front to block" % id
+	return ""
+
+
+func _blocked(layout: MarketLayout, id: StringName, cell: Vector2i, facing: int) -> Array:
+	var effect := ThingEffect.if_put(layout, Catalogue.find(id), cell, facing)
+	return [effect.blocked, effect.turning_helps]
+
+
+func test_turning_is_only_advised_if_it_helps() -> String:
+	var layout := MarketLayout.new()
+	var cell := Vector2i(5, 5)
+	for side: Vector2i in Facing.STEPS:
+		layout.place(&"lantern", cell + side)
+	return "" if _blocked(layout, &"bench", cell, 0) == [ThingEffect.Blocked.IN_FRONT, false] else "a bench shut in on all sides"

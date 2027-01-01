@@ -8,6 +8,8 @@ const KEYPAD: Array[Key] = [KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5, KE
 
 var builder: Builder
 var lot: LotView
+## What the number keys pick from.
+var shelf := ToolShelf.new()
 ## Where the mouse is in the window, in the interface's units.
 var pointer: Vector2
 
@@ -75,10 +77,14 @@ func _unhandled_input(event: InputEvent) -> void:
 func _press_key(key: InputEventKey) -> void:
 	# By place on the keyboard: some layouts need Shift to type digits.
 	var number := maxi(NUMBER_KEYS.find(key.physical_keycode), KEYPAD.find(key.physical_keycode))
-	if number >= 0 and number < Catalogue.all().size():
-		builder.pick_up(Catalogue.all()[number].id)
+	if number >= 0:
+		if shelf.numbered(number + 1) != null:
+			builder.pick_up(shelf.numbered(number + 1).id)
 		return
 	match key.keycode:
+		KEY_TAB:
+			if shelf.groups.size() > 1:
+				shelf.show_next()
 		KEY_R:
 			builder.turn()
 		KEY_M:
@@ -87,6 +93,14 @@ func _press_key(key: InputEventKey) -> void:
 			builder.remove_selected()
 		KEY_ESCAPE:
 			builder.cancel()
+
+
+## Tells the interface where the mouse is, for when something has changed under it.
+func repeat_pointer() -> void:
+	if _in_window:
+		var motion := InputEventMouseMotion.new()
+		motion.position = pointer
+		get_viewport().push_input(motion, true)
 
 
 func _point() -> void:

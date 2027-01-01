@@ -27,6 +27,7 @@ func _ready() -> void:
 	window.size_changed.connect(_fit_window)
 	_fit_window()
 	camera.lot_size = LOT_SIZE
+	camera.covered_below = BuildUi.BAR_HEIGHT + BuildUi.MARGIN
 	add_child(Surroundings.new(false, LOT_SIZE))
 	add_child(lot)
 	EveningLight.show_layout(layout)

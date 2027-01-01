@@ -185,6 +185,27 @@ func reason() -> String:
 	return layout.why_not(type.id, _cell, preview_facing(), selected if moving else 0)
 
 
+## Why nobody could use the thing in hand where the pointer is, or the selected
+## one where it stands, and what to do about it; "" if they can. It may be there
+## all the same: the player may be about to clear the way.
+func warning() -> String:
+	var shown := effect()
+	if shown == null or shown.blocked == ThingEffect.Blocked.NO:
+		return ""
+	var type := preview_type() if preview_type() != null else layout.find(selected).type
+	var text := "Nobody can %s here: " % ("buy" if type.is_stall() else "sit")
+	match shown.blocked:
+		ThingEffect.Blocked.FACES_OUT:
+			text += "it faces out of the lot."
+		ThingEffect.Blocked.IN_FRONT:
+			text += "something is in front."
+		ThingEffect.Blocked.NO_WAY:
+			text += "there is no way to its front."
+	if shown.turning_helps:
+		return text + " R turns it"
+	return text + (" Clear a way to it" if shown.blocked == ThingEffect.Blocked.NO_WAY else " Make room around it")
+
+
 ## What the thing in hand would do where the pointer is, or what the selected one
 ## does; null if there is neither, or it doesn't fit there. A lack of money doesn't
 ## matter: it is worth seeing what to save for.
