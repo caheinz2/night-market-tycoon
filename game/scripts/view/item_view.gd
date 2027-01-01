@@ -12,17 +12,26 @@ const BLOCKED_COLOR := Color("ff4a4a")
 const SELECTED_COLOR := Color("fff0a0")
 ## Recolours the outermost solid pixels. The edge of the picture counts as empty.
 const OUTLINE_SHADER := "
-shader_type canvas_item;
 uniform vec4 line : source_color;
 // A macro, because TEXTURE can't be passed to a function.
 #define SOLID(uv) (all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0))) && textureLod(TEXTURE, uv, 0.0).a > 0.99)
+varying vec2 spot;
+void vertex() {
+	spot = on_map(vec2((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).x, MODEL_MATRIX[3].y));
+}
 void fragment() {
 	vec2 p = TEXTURE_PIXEL_SIZE;
 	vec2 across = vec2(p.x, 0.0);
 	vec2 down = vec2(0.0, p.y);
 	bool inner = SOLID(UV + across) && SOLID(UV - across) && SOLID(UV + down) && SOLID(UV - down);
-	COLOR = SOLID(UV) && !inner ? line : texture(TEXTURE, UV);
+	vec4 texel = texture(TEXTURE, UV);
+	vec3 lit = glows(texel.a) ? texel.rgb : in_light(texel.rgb, spot);
+	COLOR = SOLID(UV) && !inner ? line : vec4(lit, texel.a);
 }"
+## What the stalls that cook give off.
+const SMOKE: Dictionary[StringName, Color] = {
+	&"yakitori": Color(0.74, 0.72, 0.78, 0.7), &"ramen": Color(0.95, 0.95, 1.0, 0.75),
+}
 const PREVIEW_SHADER := "
 shader_type canvas_item;
 uniform vec4 tint : source_color;
@@ -42,9 +51,13 @@ var highlight := Highlight.NONE:
 			_apply_highlight()
 ## Shows who is behind a placed stall. Null for anything else.
 var hidden_people: HiddenPeople
+## Rises from a placed stall that cooks. Null for anything else.
+var smoke: Smoke
+## The air around the paper of a placed lantern. Null for anything else.
+var glow: Sprite2D
 
 static var _shader: Shader
-static var _outline: ShaderMaterial
+static var _adding: CanvasItemMaterial
 var _picture := Sprite2D.new()
 var _marks := Node2D.new()
 
@@ -70,12 +83,26 @@ func show_item(id: StringName, at: Vector2i, new_facing := 0, new_preview := Pre
 	position = Vector2(_middle(cells).x, sort_y(cells))
 	var art := ItemArt.picture(id, facing)
 	_picture.texture = art.texture
-	_picture.position = IsoGrid.cell_to_screen(cell) - position + art.offset
+	_picture.offset = IsoGrid.cell_to_screen(cell) - position + art.offset
 	if type.is_stall() and preview == Preview.NONE:
 		if hidden_people == null:
 			hidden_people = HiddenPeople.new()
 			_picture.add_sibling(hidden_people)
-		hidden_people.set_cover(art.texture, _picture.position)
+		hidden_people.set_cover(art.texture, _picture.offset)
+	if SMOKE.has(id) and preview == Preview.NONE:
+		if smoke == null:
+			smoke = Smoke.new()
+			smoke.material = EveningLight.standing()
+			add_child(smoke)
+		smoke.color = SMOKE[id]
+		smoke.from = IsoGrid.cell_to_screen(cell) - position + art.vent
+	if type.kind == ItemType.Kind.LIGHT and preview == Preview.NONE:
+		if glow == null:
+			glow = Sprite2D.new()
+			glow.texture = ItemArt.glow()
+			glow.material = _adding_material()
+			add_child(glow)
+		glow.position = ItemArt.LANTERN_PAPER
 	_apply_highlight()
 	# What's in the way would otherwise hide the preview just when it matters.
 	z_index = 1 if preview != Preview.NONE else 0
@@ -84,27 +111,31 @@ func show_item(id: StringName, at: Vector2i, new_facing := 0, new_preview := Pre
 
 ## Where the picture is, in the parent's coordinates.
 func picture_rect() -> Rect2:
-	return Rect2(position + _picture.position, _picture.texture.get_size())
+	return Rect2(position + _picture.offset, _picture.texture.get_size())
 
 
 ## Whether a point, in the parent's coordinates, is on a solid part of the
-## picture. The glow around a lantern doesn't count.
+## picture.
 func covers(point: Vector2) -> bool:
-	var image := ItemArt.picture(type.id, facing).image
-	var pixel := Vector2i((point - position - _picture.position).floor())
-	return Rect2i(Vector2i.ZERO, image.get_size()).has_point(pixel) and image.get_pixelv(pixel).a == 1.0
+	return ItemArt.picture(type.id, facing).is_solid(Vector2i((point - position - _picture.offset).floor()))
 
 
 func _apply_highlight() -> void:
 	if preview != Preview.NONE:
 		_picture.material = _preview_material()
+	elif highlight == Highlight.SELECTED:
+		_picture.material = _outline_material()
+	elif type.is_ground():
+		_picture.material = EveningLight.lying()
 	else:
-		_picture.material = _outline_material() if highlight == Highlight.SELECTED else null
+		_picture.material = EveningLight.swaying() if type.kind == ItemType.Kind.LIGHT else EveningLight.standing()
 	_picture.modulate = Color.WHITE
 	if highlight == Highlight.HOVERED:
 		_picture.modulate = Color(1.3, 1.3, 1.3)
 	elif highlight == Highlight.LIFTED:
 		_picture.modulate = Color(1, 1, 1, 0.35)
+	if glow != null:
+		glow.visible = highlight != Highlight.LIFTED
 	_marks.queue_redraw()
 
 
@@ -158,10 +189,14 @@ func _preview_material() -> ShaderMaterial:
 	return tinted
 
 
+static func _adding_material() -> CanvasItemMaterial:
+	if _adding == null:
+		_adding = CanvasItemMaterial.new()
+		_adding.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	return _adding
+
+
 static func _outline_material() -> ShaderMaterial:
-	if _outline == null:
-		_outline = ShaderMaterial.new()
-		_outline.shader = Shader.new()
-		_outline.shader.code = OUTLINE_SHADER
-		_outline.set_shader_parameter("line", SELECTED_COLOR)
-	return _outline
+	var outline := EveningLight.material(&"outline", OUTLINE_SHADER)
+	outline.set_shader_parameter("line", SELECTED_COLOR)
+	return outline

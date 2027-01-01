@@ -17,6 +17,11 @@ func _init() -> void:
 			SampleMarket.fill(main.layout, main.lot)
 		elif arg == "market":
 			SampleMarket.fill_market(main.layout, main.lot)
+		elif arg == "unlit":
+			for item in main.layout.items():
+				if item.type.kind == ItemType.Kind.LIGHT:
+					main.layout.remove(item.id)
+			main.lot.show_layout(main.layout)
 		elif arg == "first":
 			_buy(main, SampleNights.first_market())
 		elif arg == "dark":

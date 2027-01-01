@@ -89,7 +89,7 @@ func test_an_item_stays_on_whole_pixels() -> String:
 	for type in Catalogue.all():
 		for facing in 4:
 			view.show_item(type.id, Vector2i(7, 3), facing)
-			var corner: Vector2 = view.position + (view.get_child(0) as Node2D).position
+			var corner: Vector2 = view.position + (view.get_child(0) as Sprite2D).offset
 			if not corner.is_equal_approx(corner.round()):
 				view.free()
 				return "%s facing %d starts at %s" % [type.id, facing, corner]
@@ -243,7 +243,7 @@ func _mean_x(image: Image, fits: Callable) -> float:
 	for y in image.get_height():
 		for x in image.get_width():
 			var color := image.get_pixel(x, y)
-			if color.a == 1.0 and fits.call(color):
+			if color.a > 0.5 and fits.call(color):
 				total += x
 				count += 1
 	return total / count if count > 0 else -1.0
@@ -283,5 +283,4 @@ func _shared_outline(a: SolidModel.Picture, b: SolidModel.Picture) -> float:
 
 
 func _is_solid(art: SolidModel.Picture, x: int, y: int) -> bool:
-	var at := Vector2i(x, y) - Vector2i(art.offset)
-	return Rect2i(Vector2i.ZERO, art.image.get_size()).has_point(at) and art.image.get_pixelv(at).a == 1.0
+	return art.is_solid(Vector2i(x, y) - Vector2i(art.offset))
