@@ -179,6 +179,7 @@ func _act(visitor: Visitor) -> bool:
 			_approach_seat(visitor)
 		Doing.SITTING:
 			if time() >= visitor.busy_until:
+				visitor.tired_at = time() + CrowdTuning.TIRED_AFTER * visitor.patience
 				var gain := CrowdTuning.MOOD_RESTED if visitor.resting else CrowdTuning.MOOD_SAT
 				_let_go(visitor)
 				_change_mood(visitor, gain)
@@ -381,15 +382,20 @@ func _look_for_seat(visitor: Visitor) -> void:
 
 ## Only takes a bench nobody is on, so that whoever eats still finds a seat.
 func _rest_nearby(visitor: Visitor) -> void:
+	var best: AttendedItem = null
+	var best_distance := CrowdTuning.REST_WALK
 	for bench: AttendedItem in _benches.values():
 		if bench.line.is_empty() or not bench.people.is_empty() or not _map.can_walk(visitor.cell(), bench.line[0]):
 			continue
-		if _map.distance(visitor.cell(), bench.line[0]) <= CrowdTuning.REST_WALK:
-			bench.people.append(visitor)
-			visitor.doing = Doing.GOING_TO_SEAT
-			visitor.resting = true
-			visitor.item_id = bench.id
-			return
+		var distance := _map.distance(visitor.cell(), bench.line[0])
+		if distance <= best_distance:
+			best = bench
+			best_distance = distance
+	if best != null:
+		best.people.append(visitor)
+		visitor.doing = Doing.GOING_TO_SEAT
+		visitor.resting = true
+		visitor.item_id = best.id
 
 
 func _chance_to_walk_to_seat(distance: float) -> float:
@@ -402,7 +408,6 @@ func _approach_seat(visitor: Visitor) -> void:
 		return
 	if _walk(visitor, Vector2(_benches[visitor.item_id].line[0])):
 		visitor.doing = Doing.SITTING
-		visitor.tired_at = time() + CrowdTuning.TIRED_AFTER * visitor.patience
 		if visitor.resting:
 			visitor.busy_until = time() + CrowdTuning.REST_FOR
 			visitor.leave_at += CrowdTuning.REST_FOR

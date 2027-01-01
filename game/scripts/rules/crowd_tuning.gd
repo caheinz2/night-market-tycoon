@@ -49,7 +49,9 @@ const STAY: Array[float] = [50.0, 90.0]
 # Strolling
 const STROLL_REACH := 6
 const STROLL_CHOICES := 24
-## Right at a lantern. Only the stronger of this and PULL_PATH counts.
+## For a full glow; a cell beside a lantern has 0.75. Only the stronger of this
+## and PULL_PATH counts. That is always the path up to about 2.6, and above it
+## lanterns also pull people along the paths.
 const PULL_LIGHT := 2.5
 const PULL_SMELL := 0.8
 const PULL_PATH := 2.0
@@ -59,7 +61,8 @@ const BEEN_THERE := 1.3
 const BEEN_THERE_REACH := 2.5
 const PLACES_REMEMBERED := 4
 const PAUSE: Array[float] = [0.3, 1.5]
-## How many times longer again they stand still right at a lantern.
+## How much longer they stand still in a full glow. Beside a lantern, where the
+## glow is 0.75, that makes four times as long.
 const LINGER_IN_LIGHT := 4.0
 ## Someone of average patience goes home after this long without anything new.
 const BORED_AFTER := 35.0

@@ -10,6 +10,8 @@ extends RefCounted
 
 const CELL := 32.0
 const OUTLINE := Color("120f22")
+## Marks glowing pixels, which EveningLight leaves alone. Otherwise as good as 1.
+const GLOW_ALPHA := 254.0 / 255.0
 ## What dusk does to daylight colours. Glowing parts ignore it.
 const DUSK := Color(0.74, 0.70, 0.92)
 const FRONT := Vector3(0, 1, 0)
@@ -21,6 +23,8 @@ const HOLE := "_"
 
 ## Width (x) and depth (y) of the ground the model stands on.
 var size: Vector2
+## Where smoke leaves the model, if it has any.
+var vent: Vector3
 ## Art pixels in one unit of the numbers passed in.
 var _unit := 1.0
 var _solids: Array[Solid] = []
@@ -93,11 +97,17 @@ class Picture:
 	var image: Image
 	var texture: Texture2D
 	var offset: Vector2
+	## Where smoke leaves it, relative to the same centre.
+	var vent: Vector2
 
 	func _init(p_image: Image, p_offset: Vector2) -> void:
 		image = p_image
 		texture = ImageTexture.create_from_image(image)
 		offset = p_offset
+
+	## Whether there is anything at a pixel.
+	func is_solid(pixel: Vector2i) -> bool:
+		return Rect2i(Vector2i.ZERO, image.get_size()).has_point(pixel) and image.get_pixelv(pixel).a > 0.5
 
 
 func _init(ground: Vector2) -> void:
@@ -166,12 +176,13 @@ func _turn_clockwise() -> void:
 			if band.axis < 2:
 				band.axis = 1 - band.axis
 		solid.drawn_on = Vector3(-solid.drawn_on.y, solid.drawn_on.x, 0)
+	vent = Vector3(size.y - vent.y, vent.x, vent.z)
 	size = Vector2(size.y, size.x)
 
 
-## Paints the model. `halo` is how far glowing parts light the air around them.
-func paint(halo := 0.0) -> Picture:
-	var bounds := _bounds(halo)
+## Paints the model, with `margin` empty pixels around it.
+func paint(margin := 0) -> Picture:
+	var bounds := _bounds().grow(margin)
 	var width := bounds.size.x
 	var colors := PackedColorArray()
 	colors.resize(width * bounds.size.y)
@@ -189,20 +200,19 @@ func paint(halo := 0.0) -> Picture:
 		if color.a == 0.0:
 			if _touches_solid(i, width, colors):
 				color = OUTLINE
-			elif halo > 0.0:
-				color = _halo_at(Vector2(bounds.position + Vector2i(i % width, i / width)) + Vector2(0.5, 0.5), halo)
 			else:
 				continue
 		bytes.encode_u32(i * 4, color.to_abgr32())
 	var image := Image.create_from_data(width, bounds.size.y, false, Image.FORMAT_RGBA8, bytes)
-	return Picture.new(image, Vector2(bounds.position) - Vector2(0, CELL / 2.0))
+	var picture := Picture.new(image, Vector2(bounds.position) - Vector2(0, CELL / 2.0))
+	picture.vent = Vector2(vent.x - vent.y, (vent.x + vent.y) / 2.0 - vent.z - CELL / 2.0)
+	return picture
 
 
-func _bounds(halo: float) -> Rect2i:
+func _bounds() -> Rect2i:
 	var bounds := _solid_rect(_solids[0])
 	for solid in _solids:
-		var reach := ceili(halo) if solid.glows else 0
-		bounds = bounds.merge(_solid_rect(solid).grow(reach))
+		bounds = bounds.merge(_solid_rect(solid))
 	return bounds.grow(1)
 
 
@@ -327,7 +337,7 @@ func _shade(solid: Solid, color: Color, normal: Vector3) -> Color:
 	# The last light comes from above and the left.
 	var light := 0.70 + 0.30 * n.z + 0.10 * n.y - 0.12 * n.x
 	if solid.glows:
-		return color.darkened(clampf((1.0 - light) * 0.4, 0.0, 1.0))
+		return Color(color.darkened(clampf((1.0 - light) * 0.4, 0.0, 1.0)), GLOW_ALPHA)
 	var lit := (color * light * DUSK).clamp()
 	lit.a = 1.0
 	return lit
@@ -339,14 +349,3 @@ func _touches_solid(i: int, width: int, colors: PackedColorArray) -> bool:
 			or (column < width - 1 and colors[i + 1].a > 0.0) \
 			or (i >= width and colors[i - width].a > 0.0) \
 			or (i + width < colors.size() and colors[i + width].a > 0.0)
-
-
-## Light in the air around glowing parts, in flat bands to suit the pixel art.
-func _halo_at(pixel: Vector2, reach: float) -> Color:
-	var strength := 0.0
-	for solid in _solids:
-		if solid.glows:
-			var middle := (solid.low + solid.high) / 2.0
-			var on_screen := Vector2(middle.x - middle.y, (middle.x + middle.y) / 2.0 - middle.z)
-			strength = maxf(strength, 1.0 - pixel.distance_to(on_screen) / reach)
-	return Color(1.0, 0.78, 0.42, ceilf(strength * 4.0) / 4.0 * 0.28)

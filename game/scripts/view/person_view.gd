@@ -58,6 +58,8 @@ func _init(visitor: Visitor) -> void:
 	_shown_at = visitor.pos - Vector2(_outside, 0)
 	_body.centered = false
 	_held.centered = false
+	_body.material = EveningLight.standing()
+	_held.material = EveningLight.standing()
 	add_child(_body)
 	_body.add_child(_held)
 
@@ -124,7 +126,7 @@ func show_at(between: float, seconds: float, layout: MarketLayout) -> void:
 	_body.texture = art.picture(pose, _looks_front)
 	_body.flip_h = not _looks_right
 	var size := _body.texture.get_size()
-	_body.position = Vector2(
+	_body.offset = Vector2(
 			-PersonArt.MIDDLE, on_screen.y - sort - sat * SEAT_HEIGHT - size.y + 3.0)
 	_show_held(size.y)
 
@@ -143,7 +145,7 @@ func _show_held(height: float) -> void:
 	var hand := Vector2(13, 9 if is_biting else (height - 15.0))
 	if not _looks_right:
 		hand.x = 2 * PersonArt.MIDDLE - hand.x
-	_held.position = (hand - Vector2(size.x / 2.0, 2.0)).floor()
+	_held.offset = _body.offset + (hand - Vector2(size.x / 2.0, 2.0)).floor()
 
 
 func _look(way: Vector2) -> void:
@@ -161,12 +163,12 @@ func is_shown() -> bool:
 
 ## Where their picture is, in the coordinates of LotView.
 func rect() -> Rect2:
-	return Rect2(position + _body.position, _body.texture.get_size())
+	return Rect2(position + _body.offset, _body.texture.get_size())
 
 
 ## Where a symbol above their head points at.
 func above_head() -> Vector2:
-	return position + _body.position + Vector2(PersonArt.MIDDLE, 0)
+	return position + _body.offset + Vector2(PersonArt.MIDDLE, 0)
 
 
 ## Draws just their body on another node, for showing them through something.

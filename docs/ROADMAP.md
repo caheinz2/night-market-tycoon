@@ -35,19 +35,21 @@ paths, lanterns and decorations, higher resolution graphics, and a scene that
 screams "Japan in the 1960s". So this comes before finer balancing.
 
 First half, ending in an extra **pre-release** (0.2.0) with before and after pictures:
-- Twice the detail (#27). Before all other art, as everything is redrawn for it.
 - Paths and lanterns clearly steer people (#28), and you see what a thing will do while placing it (#29).
 - Evening light (#31), then stalls and things on the lot (#32) and visitors (#33) of the time.
+- Room in the toolbar (#21), moved here from the second half: at 1080p the front of the lot starts hidden under it.
 - Play through everything and fix what is wrong (#34), last before publishing. The stage's own pre-release and the playtest build each need one too.
 
 Second half, ending in the stage's pre-release:
-- Buy land, up to about 20×20 (#30, moved here from stage C). It may start earlier if a builder is free.
-- Room in the toolbar (#21), then three more stalls (#23).
+- Buy land, up to about 20×20 (#30, moved here from stage C). After 0.2.0, so that build isn't held up.
+- Three more stalls (#23).
 - To be written: four or so decorations, each with an effect of its own that you can notice and a reason to pick it over a lantern; nothing that is only pretty.
 - To be written after #30, as that moves the surroundings: the neighbourhood. Wooden houses with laundry poles and TV aerials, a bathhouse chimney, a tobacco shop, a red post box, a three-wheeled truck, a commuter train going by.
 - To be written: the player can see why a spot does well or badly. On good nights the summary's remark says little ("Nearly everyone noticed your stalls").
 
-Done: #16 quicker checks (72 s to under 30 s on an idle machine) and #19 mood brings people. #20 closing time is being built.
+Done: #16 quicker checks (72 s to under 30 s on an idle machine), #19 mood brings people, #20 people go home one by one, and #27 twice the detail.
+
+Order now: #31 and #33 can start, #28 is being built. Then #29 after #28, #32 after #31, #21 after #29, and #34 last.
 
 Measured on 2027-01-01, after #19 (12 markets, ten evenings):
 
@@ -65,7 +67,8 @@ Measured on 2027-01-01, after #19 (12 markets, ten evenings):
 
 For the project manager:
 - Don't publish 0.2.0 while #34 is open or a bug it found is unfixed. Say in the release notes what couldn't be checked.
-- When #27 closes, look at its pictures at all three window sizes before letting the art issues go on.
+- #27's pictures were checked and approved on 2027-01-01. In #32, look closely at the lettering: it was too thin to read in #27.
+- After publishing 0.2.0, remove `blocked` from #30 and #23.
 - Milestone row for EXPERIMENT.md: the owner stepped in once so far (#26). What to change: show the owner pictures earlier, as numbers went well while the look and the sense of purpose fell short.
 
 ### C. A reason to come back tomorrow

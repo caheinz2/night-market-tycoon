@@ -38,6 +38,11 @@ const YAKITORI_CLOTH: Array[String] = [
 	"__....____....____....____....____....____....____....____....__",
 ]
 
+## The middle of a lantern's paper, from the middle of its cell.
+const LANTERN_PAPER := Vector2(0, -40)
+const GLOW_REACH := 30
+
+static var _glow: Texture2D
 static var _pictures: Dictionary[String, SolidModel.Picture] = {}
 
 
@@ -52,6 +57,19 @@ static func picture(id: StringName, facing: int) -> SolidModel.Picture:
 	return _pictures[key]
 
 
+## Light in the air around a lantern, to be added to what is behind it. The
+## light on the ground is up to EveningLight.
+static func glow() -> Texture2D:
+	if _glow == null:
+		var image := Image.create_empty(GLOW_REACH * 2, GLOW_REACH * 2, false, Image.FORMAT_RGBA8)
+		for y in GLOW_REACH * 2:
+			for x in GLOW_REACH * 2:
+				var away := Vector2(x + 0.5 - GLOW_REACH, y + 0.5 - GLOW_REACH).length() / GLOW_REACH
+				image.set_pixel(x, y, Color(1.0, 0.66, 0.28, 0.42 * pow(maxf(0.0, 1.0 - away), 2.0)))
+		_glow = ImageTexture.create_from_image(image)
+	return _glow
+
+
 static func _paint(id: StringName, facing: int) -> SolidModel.Picture:
 	match id:
 		&"yakitori":
@@ -61,7 +79,7 @@ static func _paint(id: StringName, facing: int) -> SolidModel.Picture:
 		&"goldfish":
 			return _goldfish().face(facing).paint()
 		&"lantern":
-			return _lantern().paint(40.0)
+			return _lantern().paint(2) # Room to sway.
 		&"bench":
 			return _bench().face(facing).paint()
 		&"path":
@@ -108,10 +126,12 @@ static func _yakitori() -> SolidModel:
 	m.box(Vector3(55, 30, 37), Vector3(4, 4, 2), SolidModel.OUTLINE)
 	m.ball(Vector3(57, 32, 30), Vector3(5, 5, 7), Color("ff5a3a")).glow().lined(Color("d23a26"), 2, 3)
 	m.box(Vector3(55, 30, 22), Vector3(4, 4, 2), SolidModel.OUTLINE)
+	# Out from under the front of the awning, above the grill.
+	m.vent = Vector3(25, 32, 48)
 	return m
 
 
-## A tall wooden cart on wheels, with a tiled roof and a steaming chimney.
+## A tall wooden cart on wheels, with a tiled roof and a chimney.
 static func _ramen() -> SolidModel:
 	var m := SolidModel.small(Vector2(32, 16))
 	for x: float in [2, 28]:
@@ -131,8 +151,7 @@ static func _ramen() -> SolidModel:
 	m.gable(Vector3(1, 0, 27), Vector3(30, 16, 8), Color("4f6f6a")).striped(Color("456059"), 0, 2)
 	m.box(Vector3(4, 14, 20), Vector3(24, 1, 7), NAVY).striped(NAVY.lightened(0.35), 0, 4)
 	m.box(Vector3(24, 3, 30), Vector3(2, 2, 10), IRON)
-	m.ball(Vector3(25, 4, 43), Vector3(2.5, 2.5, 2), Color("e4e6f2"))
-	m.ball(Vector3(23, 4, 47), Vector3(2, 2, 1.5), Color("cfd2e6"))
+	m.vent = Vector3(50, 8, 80)
 	return m
 
 

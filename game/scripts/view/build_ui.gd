@@ -173,7 +173,7 @@ func _tool_button(type: ItemType, number: int) -> Button:
 
 	var picture := TextureRect.new()
 	var art := ItemArt.picture(type.id, Facing.DOWN_LEFT)
-	# Without the empty edge that a glow leaves around it.
+	# Without the empty edge around it.
 	var drawn := AtlasTexture.new()
 	drawn.atlas = art.texture
 	drawn.region = art.image.get_used_rect()

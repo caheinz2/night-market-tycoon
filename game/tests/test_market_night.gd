@@ -178,9 +178,25 @@ func test_strollers_stay_on_a_path_that_others_leave() -> String:
 		layout.place(&"path", cell)
 	var night := _night(layout)
 	var to := Vector2i(6, 2)
-	var walk := night._map.next_on(night._map.route_to(to), Vector2i(2, 2))
-	var stroll := night._stroll_map.next_on(night._stroll_map.route_to(to), Vector2i(2, 2))
-	return _same([walk, stroll], [Vector2i(3, 2), Vector2i(2, 3)])
+	var left_path := []
+	for strolls: bool in [true, false]:
+		var visitor := Visitor.new(1, 1, 0.0)
+		visitor.pos = Vector2(2, 2)
+		visitor.lane = Vector2.ZERO
+		visitor.stroll_to = to
+		var off := false
+		for i in 100:
+			if strolls:
+				night._stroll(visitor)
+			else:
+				night._walk(visitor, Vector2(to))
+			off = off or layout.ground_at(visitor.cell()) == null
+			if visitor.cell() == to:
+				break
+		if visitor.cell() != to:
+			return "never got there"
+		left_path.append(off)
+	return _same(left_path, [false, true])
 
 
 func test_people_drift_to_the_light() -> String:
@@ -510,6 +526,18 @@ func test_a_rest_lifts_the_mood_a_little_and_takes_no_food() -> String:
 	return _same(visitor.mood, before + CrowdTuning.MOOD_RESTED)
 
 
+func test_a_rest_is_on_the_nearest_bench() -> String:
+	var layout := MarketLayout.new()
+	layout.place(&"bench", Vector2i(6, 2), Facing.DOWN_LEFT)
+	var near := layout.place(&"bench", Vector2i(4, 2), Facing.DOWN_LEFT)
+	layout.place(&"bench", Vector2i(2, 2), Facing.DOWN_LEFT)
+	var night := _night(layout)
+	var visitor := Visitor.new(1, 1, 0.0)
+	visitor.pos = Vector2(4, 4)
+	night._rest_nearby(visitor)
+	return _same(visitor.item_id, near)
+
+
 # --- Walking ---
 
 func test_routes_go_around_things_and_prefer_paths() -> String:
@@ -604,7 +632,7 @@ func test_whoever_eats_at_closing_finishes() -> String:
 		while night.is_open():
 			night.step()
 		for visitor in night.visitors:
-			if visitor.doing == Doing.SITTING:
+			if visitor.doing == Doing.SITTING and not visitor.resting:
 				ate += 1
 				var until := visitor.busy_until
 				while visitor.doing == Doing.SITTING:
@@ -792,8 +820,8 @@ func random_changes(nights: int, first_seed := 0) -> String:
 			_change_something(layout, rng, most_items)
 		var night := _night(layout, random_seed)
 		var still: Dictionary[int, int] = {}
-		# People on a stroll stop longest right at a lantern.
-		var longest_stop := CrowdTuning.PAUSE[1] * (1.0 + CrowdTuning.LINGER_IN_LIGHT) + 1.0
+		# People on a stroll stop longest beside a lantern, where the glow is 0.75.
+		var longest_stop := CrowdTuning.PAUSE[1] * (1.0 + CrowdTuning.LINGER_IN_LIGHT * 0.75) + 1.0
 		var before: Dictionary[int, Vector2] = {}
 		while not night.is_over():
 			var changed := rng.randf() < chance
