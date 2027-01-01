@@ -93,7 +93,7 @@ func test_events_and_tallies_agree() -> String:
 			takings += tally.takings
 			if tally.bought == 0:
 				return "nobody bought from %s" % tally.type.name
-			if tally.queued != tally.bought + tally.gave_up + tally.turned_away:
+			if tally.queued != tally.bought + tally.gave_up + tally.turned_away + tally.went_home:
 				return "%s: those who queued don't add up" % tally.type.name
 			if tally.takings != tally.bought * tally.type.sells_at:
 				return "%s: takings are wrong" % tally.type.name
@@ -469,6 +469,136 @@ func test_routes_do_not_cut_corners() -> String:
 	return _same(_route(layout, Vector2i(4, 5), Vector2i(5, 4)), [Vector2i(4, 5), Vector2i(4, 4), Vector2i(5, 4)])
 
 
+# --- Closing time ---
+
+func test_people_go_home_one_by_one_around_closing() -> String:
+	# Someone who finishes eating may happen to leave along with others, so one
+	# night in twelve may have a few more at once.
+	var bunched := 0
+	for random_seed in 12:
+		var night := _night(_market(), random_seed)
+		while night.time() < CrowdTuning.HEAD_HOME[0]:
+			night.step()
+		var before := night.visitors.size()
+		# Stop just short of closing, or whoever turns right then isn't counted.
+		while night.time() < CrowdTuning.OPEN_FOR - 1.5 * CrowdTuning.STEP:
+			night.step()
+		var at_closing := night.visitors.size()
+		if at_closing < 5 or at_closing > before * 0.75:
+			return "seed %d: %d of %d were left at closing" % [random_seed, at_closing, before]
+		var staying := night.visitors.filter(func(visitor: Visitor) -> bool: return visitor.doing != Doing.LEAVING)
+		var turned: Array[float] = []
+		while not night.is_over():
+			night.step()
+			for visitor: Visitor in staying.duplicate():
+				if visitor.doing == Doing.LEAVING:
+					turned.append(night.time())
+					staying.erase(visitor)
+		var most := 0
+		for from in turned:
+			most = maxi(most, turned.filter(func(at: float) -> bool: return at >= from and at < from + 0.99).size())
+		if most > at_closing / 3.0:
+			return "seed %d: %d of %d turned for home within a second" % [random_seed, most, at_closing]
+		bunched += int(most > at_closing / 4.0)
+	return "" if bunched <= 1 else "more than a quarter turned for home within a second in %d nights" % bunched
+
+
+func test_closing_ends_queues_without_hard_feelings() -> String:
+	var went_home := 0
+	var served := 0
+	for random_seed in 8:
+		var night := _night(_one_stall(&"ramen", true), random_seed)
+		while night.time() < CrowdTuning.OPEN_FOR - 1.0:
+			night.step()
+		_send_to_queue(night, 12)
+		while night.is_open():
+			night.step()
+		var tally := night.tallies[1]
+		var queued := tally.queued
+		var bought := tally.bought
+		while not night.is_over():
+			var waiting := night.visitors.filter(func(visitor: Visitor) -> bool: return visitor.doing == Doing.QUEUEING)
+			var moods := waiting.map(func(visitor: Visitor) -> float: return visitor.mood)
+			night.step()
+			for i in waiting.size():
+				if waiting[i].doing == Doing.LEAVING and waiting[i].mood < moods[i]:
+					return "seed %d: someone minded that it closed" % random_seed
+		if tally.queued != queued:
+			return "seed %d: someone joined the queue after closing" % random_seed
+		if tally.turned_away != 0:
+			return "seed %d: %d were turned away" % [random_seed, tally.turned_away]
+		if night.time() > CrowdTuning.OPEN_FOR + 26.0:
+			return "seed %d: still there at %.1f s" % [random_seed, night.time()]
+		went_home += tally.went_home
+		served += tally.bought - bought
+	return "" if went_home > 0 and served > 0 else "%d went home and %d were served" % [went_home, served]
+
+
+func test_whoever_eats_at_closing_finishes() -> String:
+	var ate := 0
+	for random_seed in 12:
+		var night := _night(_market(), random_seed)
+		while night.is_open():
+			night.step()
+		for visitor in night.visitors:
+			if visitor.doing == Doing.SITTING:
+				ate += 1
+				var until := visitor.busy_until
+				while visitor.doing == Doing.SITTING:
+					night.step()
+				if night.time() < until:
+					return "seed %d: got up at %.1f s, not %.1f" % [random_seed, night.time(), until]
+				break
+	return "" if ate > 0 else "nobody was eating at closing"
+
+
+func test_food_carried_to_a_bench_at_closing_is_only_finished() -> String:
+	var layout := _one_stall(&"yakitori", true)
+	var bench := layout.place(&"bench", Vector2i(7, 6), Facing.UP_LEFT)
+	var night := _night(layout)
+	var visitor := _stroller_at_closing(night, Vector2(5, 6))
+	if visitor == null:
+		return "nobody was strolling"
+	visitor.doing = Doing.GOING_TO_SEAT
+	visitor.item_id = bench
+	visitor.food = &"yakitori"
+	visitor.food_until = CrowdTuning.OPEN_FOR + 6.0
+	night._benches[bench].people.append(visitor)
+	while visitor.doing == Doing.GOING_TO_SEAT:
+		night.step()
+	if visitor.doing != Doing.SITTING:
+		return "they didn't sit down"
+	return _same(visitor.busy_until, CrowdTuning.OPEN_FOR + 6.0)
+
+
+func test_people_far_from_the_gate_start_for_home_in_time() -> String:
+	var night := _night(_market())
+	var visitor := _stroller_at_closing(night, Vector2(11, 11))
+	if visitor == null:
+		return "nobody was strolling"
+	visitor.speed = CrowdTuning.SPEED[0]
+	visitor.home_by = CrowdTuning.HEAD_HOME[1]
+	visitor.busy_until = INF # So that they stay where they are.
+	while visitor in night.visitors:
+		night.step()
+	return "" if night.time() < CrowdTuning.GONE_BY + 1.0 else "gone at %.1f s" % night.time()
+
+
+func test_people_walled_in_at_closing_are_gone_soon() -> String:
+	for random_seed in 6:
+		var layout := _market()
+		var night := _night(layout, random_seed)
+		while night.time() < CrowdTuning.OPEN_FOR - 1.0:
+			night.step()
+		for y in 12:
+			for x in [1, 2]:
+				layout.place(&"lantern", Vector2i(x, y))
+		night.play_out()
+		if night.time() > CrowdTuning.OPEN_FOR + 26.0:
+			return "seed %d: still there at %.1f s" % [random_seed, night.time()]
+	return ""
+
+
 # --- Changes during the night ---
 
 func test_removing_a_stall_ends_its_queue_but_keeps_its_tally() -> String:
@@ -483,7 +613,7 @@ func test_removing_a_stall_ends_its_queue_but_keeps_its_tally() -> String:
 		if visitor.item_id == 1 or visitor.known.has(1):
 			return "someone still thinks it is there"
 	var tally := night.tallies[1]
-	if tally.turned_away != queueing or tally.queued != tally.bought + tally.gave_up + tally.turned_away:
+	if tally.turned_away != queueing or tally.queued != tally.bought + tally.gave_up + tally.turned_away + tally.went_home:
 		return "%d were queueing, %d turned away" % [queueing, tally.turned_away]
 	night.play_out()
 	return _same(night.tallies[1].type.id, &"yakitori")
@@ -627,7 +757,7 @@ func random_changes(nights: int, first_seed := 0) -> String:
 					return where + "someone stood still at %s, doing %d" % [visitor.pos, visitor.doing]
 				before[visitor.id] = visitor.pos
 		for tally: StallTally in night.tallies.values():
-			if tally.queued != tally.bought + tally.gave_up + tally.turned_away or tally.noticed > night.arrived:
+			if tally.queued != tally.bought + tally.gave_up + tally.turned_away + tally.went_home or tally.noticed > night.arrived:
 				return "seed %d: the tally of a %s doesn't add up" % [random_seed, tally.type.name]
 	# A single quiet night being replayed is fine; a whole run of them proves little.
 	return "" if nights < 8 or changes > nights * 20 else "only %d changes" % changes
@@ -764,6 +894,30 @@ func _problem_with_places(night: MarketNight) -> String:
 		if visitor.item_id != 0 and visitor.doing != Doing.GOING_TO_STALL:
 			holders += 1
 	return "" if held == holders else "%d people should hold a place, but %d do" % [holders, held]
+
+
+## Runs the night until it has closed, and puts someone still strolling there.
+func _stroller_at_closing(night: MarketNight, pos: Vector2) -> Visitor:
+	while night.is_open():
+		night.step()
+	for visitor in night.visitors:
+		if visitor.doing == Doing.STROLLING:
+			night._let_go(visitor)
+			visitor.pos = pos
+			return visitor
+	return null
+
+
+## Puts people who are strolling in the queue of the only stall, up to that many.
+func _send_to_queue(night: MarketNight, most: int) -> void:
+	var stall := night._stalls[1]
+	for visitor in night.visitors:
+		if visitor.doing == Doing.STROLLING and stall.people.size() < most:
+			visitor.doing = Doing.QUEUEING
+			visitor.item_id = 1
+			visitor.waited = 0.0
+			stall.people.append(visitor)
+			night.tallies[1].queued += 1
 
 
 func _run_until_queue(night: MarketNight, length: int) -> bool:
