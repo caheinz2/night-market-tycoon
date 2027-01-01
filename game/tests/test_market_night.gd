@@ -67,7 +67,7 @@ func test_events_and_tallies_agree() -> String:
 			takings += tally.takings
 			if tally.bought == 0:
 				return "nobody bought from %s" % tally.type.name
-			if tally.queued != tally.bought + tally.gave_up + tally.turned_away:
+			if tally.queued != tally.bought + tally.gave_up + tally.turned_away + tally.went_home:
 				return "%s: those who queued don't add up" % tally.type.name
 			if tally.takings != tally.bought * tally.type.sells_at:
 				return "%s: takings are wrong" % tally.type.name
@@ -457,7 +457,7 @@ func test_removing_a_stall_ends_its_queue_but_keeps_its_tally() -> String:
 		if visitor.item_id == 1 or visitor.known.has(1):
 			return "someone still thinks it is there"
 	var tally := night.tallies[1]
-	if tally.turned_away != queueing or tally.queued != tally.bought + tally.gave_up + tally.turned_away:
+	if tally.turned_away != queueing or tally.queued != tally.bought + tally.gave_up + tally.turned_away + tally.went_home:
 		return "%d were queueing, %d turned away" % [queueing, tally.turned_away]
 	night.play_out()
 	return _same(night.tallies[1].type.id, &"yakitori")
@@ -601,7 +601,7 @@ func random_changes(nights: int, first_seed := 0) -> String:
 					return where + "someone stood still at %s, doing %d" % [visitor.pos, visitor.doing]
 				before[visitor.id] = visitor.pos
 		for tally: StallTally in night.tallies.values():
-			if tally.queued != tally.bought + tally.gave_up + tally.turned_away or tally.noticed > night.arrived:
+			if tally.queued != tally.bought + tally.gave_up + tally.turned_away + tally.went_home or tally.noticed > night.arrived:
 				return "seed %d: the tally of a %s doesn't add up" % [random_seed, tally.type.name]
 	# A single quiet night being replayed is fine; a whole run of them proves little.
 	return "" if nights < 8 or changes > nights * 20 else "only %d changes" % changes

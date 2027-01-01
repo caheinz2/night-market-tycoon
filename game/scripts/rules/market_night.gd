@@ -131,10 +131,11 @@ func _arrive() -> void:
 func _act(visitor: Visitor) -> bool:
 	if visitor.food != &"" and time() >= visitor.food_until:
 		visitor.food = &""
-	# Whoever is being served may finish; it takes only moments.
-	if not is_open() and visitor.doing != Doing.LEAVING and visitor.doing != Doing.BUYING:
+	if not is_open() and visitor.doing == Doing.GOING_TO_STALL:
+		_let_go(visitor)
+	if _calls_it_a_night(visitor):
 		_go_home(visitor)
-	if visitor.doing != Doing.LEAVING and (_steps + visitor.id) % roundi(CrowdTuning.LOOK_EVERY / CrowdTuning.STEP) == 0:
+	if is_open() and visitor.doing != Doing.LEAVING and (_steps + visitor.id) % roundi(CrowdTuning.LOOK_EVERY / CrowdTuning.STEP) == 0:
 		_look_around(visitor)
 	match visitor.doing:
 		Doing.STROLLING:
@@ -154,6 +155,16 @@ func _act(visitor: Visitor) -> bool:
 				_change_mood(visitor, CrowdTuning.MOOD_SAT)
 		Doing.LEAVING:
 			return _walk_out(visitor)
+	return false
+
+
+## Whether it is too late for someone. Whoever is served or eats finishes first.
+func _calls_it_a_night(visitor: Visitor) -> bool:
+	match visitor.doing:
+		Doing.STROLLING, Doing.GOING_TO_STALL:
+			return time() >= visitor.home_by
+		Doing.QUEUEING:
+			return time() >= visitor.queue_until
 	return false
 
 
@@ -338,10 +349,15 @@ func _chance_to_walk_to_seat(distance: float) -> float:
 
 
 func _approach_seat(visitor: Visitor) -> void:
+	if not is_open() and visitor.food == &"":
+		_let_go(visitor)
+		return
 	if _walk(visitor, Vector2(_benches[visitor.item_id].line[0])):
 		visitor.doing = Doing.SITTING
-		visitor.busy_until = time() + CrowdTuning.EAT_FOR
-		visitor.food_until = visitor.busy_until
+		# After closing they only finish what is left, so that the night ends.
+		if is_open():
+			visitor.food_until = time() + CrowdTuning.EAT_FOR
+		visitor.busy_until = visitor.food_until
 		visitor.leave_at += CrowdTuning.EAT_FOR
 		visitor.bored_at += CrowdTuning.EAT_FOR
 		seats_used += 1
@@ -351,12 +367,14 @@ func _approach_seat(visitor: Visitor) -> void:
 # --- Leaving ---
 
 func _go_home(visitor: Visitor) -> void:
-	if visitor.doing == Doing.QUEUEING:
-		_turn_away(visitor)
-	else:
-		_let_go(visitor)
+	var queued := visitor.doing == Doing.QUEUEING
+	if queued:
+		tallies[visitor.item_id].went_home += 1
+	_let_go(visitor)
 	visitor.doing = Doing.LEAVING
-	if not visitor.has_bought:
+	# Whoever was still in a queue might have bought something, so closing
+	# isn't held against the market.
+	if not visitor.has_bought and not queued:
 		_change_mood(visitor, CrowdTuning.MOOD_NOTHING_BOUGHT)
 
 
