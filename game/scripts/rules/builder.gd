@@ -30,6 +30,9 @@ var _painting := false
 var _painted_to: Vector2i
 # Without this, every item placed would at once be reported as in the way.
 var _just_placed := false
+# The last effect worked out, and what it was worked out for.
+var _effect: ThingEffect
+var _effect_for := []
 
 
 func _init(p_layout: MarketLayout, p_purse := Purse.new()) -> void:
@@ -180,6 +183,26 @@ func reason() -> String:
 	if not moving and not purse.can_afford(type.cost):
 		return "Costs %s, you have %s" % [Purse.yen(type.cost), Purse.yen(purse.money)]
 	return layout.why_not(type.id, _cell, preview_facing(), selected if moving else 0)
+
+
+## What the thing in hand would do where the pointer is, or what the selected one
+## does; null if there is neither, or it doesn't fit there. A lack of money doesn't
+## matter: it is worth seeing what to save for.
+func effect() -> ThingEffect:
+	var type := preview_type()
+	var wanted := []
+	if type != null:
+		wanted = [layout.version, type.id, _cell, preview_facing(), selected]
+	elif selected != 0 and not moving:
+		wanted = [layout.version, selected]
+	# The pointer often moves within a cell, and this takes some work.
+	if wanted != _effect_for:
+		_effect_for = wanted
+		if type != null:
+			_effect = ThingEffect.if_put(layout, type, _cell, preview_facing(), selected)
+		else:
+			_effect = ThingEffect.of_placed(layout, selected) if wanted else null
+	return _effect
 
 
 ## The item a click would select, or 0. Not one hidden by the selected item:

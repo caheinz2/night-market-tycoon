@@ -1,0 +1,82 @@
+class_name ThingEffect
+extends RefCounted
+## What one thing does where it stands, or would do if it were put there. Found
+## by trying it on a copy of the layout and asking what the crowd goes by.
+
+## A stall counts as easier to notice when it gets at least this much more
+## light. Less would be true as well, but nobody could see the difference.
+const CLEARLY_LIGHTER := 0.05
+## A bench is near enough when at least this part of those who want a seat
+## would walk to it.
+const MOST_WOULD_WALK := 0.5
+
+## The middle of the thing, in cells.
+var middle: Vector2
+## How far from there it gives light and can be smelled, in cells, or 0.
+var light_reach: float
+var smell_reach: float
+## The ids of other stalls that it makes easier to notice.
+var lights_up: Array[int] = []
+## For a bench, the ids of the food stalls it is near enough to; for a food
+## stall, those of the benches near enough to it.
+var seats_for: Array[int] = []
+
+
+## The effect of a placed thing. Null if it isn't there.
+static func of_placed(layout: MarketLayout, id: int) -> ThingEffect:
+	return ThingEffect.new(layout, id) if layout.find(id) != null else null
+
+
+## The effect something would have here. When moving a placed thing, pass its
+## id. Null if it doesn't fit.
+static func if_put(layout: MarketLayout, type: ItemType, cell: Vector2i, facing: int, moving_id := 0) -> ThingEffect:
+	if layout.why_not(type.id, cell, facing, moving_id) != "":
+		return null
+	var trial := layout.copy()
+	if moving_id == 0:
+		return ThingEffect.new(trial, trial.place(type.id, cell, facing))
+	trial.move(moving_id, cell, facing)
+	return ThingEffect.new(trial, moving_id)
+
+
+func _init(layout: MarketLayout, id: int) -> void:
+	var item := layout.find(id)
+	middle = item.middle()
+	light_reach = MarketSenses.light_reach(item.type)
+	smell_reach = MarketSenses.smell_reach(item.type)
+	if light_reach > 0.0:
+		_find_lit_stalls(layout, id)
+	if item.type.kind == ItemType.Kind.SEAT or item.type.kind == ItemType.Kind.FOOD_STALL:
+		_find_seats(layout, item)
+
+
+func _find_lit_stalls(layout: MarketLayout, id: int) -> void:
+	var without := layout.copy()
+	without.remove(id)
+	var before: Dictionary[int, float] = {}
+	for stall in MarketSenses.new(without).stalls:
+		before[stall.id] = stall.brightness
+	for stall in MarketSenses.new(layout).stalls:
+		if stall.id != id and stall.brightness - before[stall.id] >= CLEARLY_LIGHTER:
+			lights_up.append(stall.id)
+
+
+func _find_seats(layout: MarketLayout, item: PlacedItem) -> void:
+	var map := WalkMap.new(layout)
+	var here := _front(layout, map, item)
+	var wanted := ItemType.Kind.FOOD_STALL if item.type.kind == ItemType.Kind.SEAT else ItemType.Kind.SEAT
+	for other in layout.items():
+		if other.type.kind != wanted:
+			continue
+		var there := _front(layout, map, other)
+		if here == Visitor.NOWHERE or there == Visitor.NOWHERE or not map.can_walk(here, there):
+			continue
+		if MarketNight.chance_to_walk_to_seat(map.distance(there, here)) >= MOST_WOULD_WALK:
+			seats_for.append(other.id)
+
+
+## Where people stand to buy or sit down, or NOWHERE if it is blocked off.
+static func _front(layout: MarketLayout, map: WalkMap, item: PlacedItem) -> Vector2i:
+	var attended := AttendedItem.new(item)
+	attended.lay_line(layout, map)
+	return Visitor.NOWHERE if attended.line.is_empty() else attended.line[0]

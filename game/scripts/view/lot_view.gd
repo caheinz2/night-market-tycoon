@@ -4,6 +4,8 @@ extends Node2D
 
 ## Paths go here, under everything that stands.
 var ground := Node2D.new()
+## What the thing in hand or selected does: on the paths, under what stands.
+var effect := EffectView.new()
 ## Items and people: children are drawn from the back to the front by
 ## their y position, which is where they touch the ground.
 var things := Node2D.new()
@@ -14,6 +16,7 @@ var _placed: Dictionary[int, ItemView] = {}
 func _init() -> void:
 	things.y_sort_enabled = true
 	add_child(ground)
+	add_child(effect)
 	add_child(things)
 
 

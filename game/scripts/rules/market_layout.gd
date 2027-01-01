@@ -131,6 +131,16 @@ func front_cells(id: int) -> Array[Vector2i]:
 	return front
 
 
+## The same things with the same ids, to try something out on.
+func copy() -> MarketLayout:
+	var twin := MarketLayout.new(size)
+	for item in items():
+		twin._next_id = item.id
+		twin.place(item.type.id, item.cell, item.facing)
+	twin._next_id = _next_id
+	return twin
+
+
 ## Only holds values that survive being written as JSON.
 func to_dict() -> Dictionary:
 	var saved: Array[Dictionary] = []

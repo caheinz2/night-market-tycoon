@@ -19,6 +19,9 @@ const SEAT_HEIGHT := 6.0
 ## Eating: a bite every so often.
 const BITE_EVERY := 2.4
 const BITE_TAKES := 0.7
+## How long their head stays turned to what caught their eye. In night time, or
+## at 4× it would still be turned long after they have walked past.
+const GLANCE_FOR := 1.5
 
 var art: PersonArt
 ## Which end of the bench they sit at, 0 or 1, or -1.
@@ -41,6 +44,8 @@ var _has_fish := false
 var _looks_right := true
 var _looks_front := true
 var _walked := 0.0
+var _glance_at: Vector2
+var _glance_left := 0.0
 var _seconds := 0.0
 var _shown_at: Vector2
 var _body := Sprite2D.new()
@@ -86,6 +91,12 @@ func take_step(visitor: Visitor, layout: MarketLayout) -> void:
 		_look(-Vector2(Facing.ahead(item.facing)))
 
 
+## Turns their head to a point on the lot for a moment, whatever they are doing.
+func glance_at(point: Vector2) -> void:
+	_glance_at = point
+	_glance_left = GLANCE_FOR
+
+
 func win_fish() -> void:
 	_has_fish = true
 
@@ -123,7 +134,12 @@ func show_at(between: float, seconds: float, layout: MarketLayout) -> void:
 		pose = Pose.SIT
 	elif _from != _to or _outside > 0.0:
 		pose = WALKING[int(_walked / STRIDE) % WALKING.size()]
-	_body.texture = art.picture(pose, _looks_front)
+	_glance_left -= seconds
+	if _glance_left > 0.0 and pose != Pose.SIT:
+		var way := _glance_at - at
+		_body.texture = art.picture_looking(pose, _looks_front, _faces_front(way, _looks_front), _faces_right(way, _looks_right) != _looks_right)
+	else:
+		_body.texture = art.picture(pose, _looks_front)
 	_body.flip_h = not _looks_right
 	var size := _body.texture.get_size()
 	_body.offset = Vector2(
@@ -149,11 +165,17 @@ func _show_held(height: float) -> void:
 
 
 func _look(way: Vector2) -> void:
-	# Straight across or straight down leaves the other half as it was.
-	if absf(way.x - way.y) > 0.01:
-		_looks_right = way.x > way.y
-	if absf(way.x + way.y) > 0.01:
-		_looks_front = way.x + way.y > 0.0
+	_looks_right = _faces_right(way, _looks_right)
+	_looks_front = _faces_front(way, _looks_front)
+
+
+## Straight up or down on screen leaves this as it was, and straight across the other.
+static func _faces_right(way: Vector2, before: bool) -> bool:
+	return way.x > way.y if absf(way.x - way.y) > 0.01 else before
+
+
+static func _faces_front(way: Vector2, before: bool) -> bool:
+	return way.x + way.y > 0.0 if absf(way.x + way.y) > 0.01 else before
 
 
 ## Whether they have been drawn yet, and so have a place on screen.

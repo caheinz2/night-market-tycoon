@@ -33,6 +33,8 @@ var _stroll_map: WalkMap
 var _senses: MarketSenses
 var _stalls: Dictionary[int, AttendedItem] = {}
 var _benches: Dictionary[int, AttendedItem] = {}
+# Where each lantern stands, to tell when one is new or has been moved.
+var _lanterns: Dictionary[int, Vector2i] = {}
 var _steps := 0
 # Who will come, in order of arrival. With their own random numbers the same
 # people come at the same times whatever the layout, so two layouts can be
@@ -370,7 +372,7 @@ func _look_for_seat(visitor: Visitor) -> void:
 			best_distance = distance
 	# They only weigh up the nearest one. With a chance for each, a pile of
 	# benches far away would be as good as one nearby.
-	if visitor.rng.randf() >= _chance_to_walk_to_seat(best_distance):
+	if visitor.rng.randf() >= chance_to_walk_to_seat(best_distance):
 		_change_mood(visitor, CrowdTuning.MOOD_NO_SEAT)
 		_report(CrowdEvent.Kind.NO_SEAT, visitor)
 		visitor.missed_seat = true
@@ -398,7 +400,8 @@ func _rest_nearby(visitor: Visitor) -> void:
 		visitor.item_id = best.id
 
 
-func _chance_to_walk_to_seat(distance: float) -> float:
+## For someone with food who wants a seat, and the nearest free one is this far.
+static func chance_to_walk_to_seat(distance: float) -> float:
 	return pow(0.5, (distance / CrowdTuning.SEAT_HALF_WALK) ** 2)
 
 
@@ -505,6 +508,7 @@ func _take_in_changes() -> void:
 			visitor.stroll_to = Visitor.NOWHERE
 	_update_attended(_stalls)
 	_update_attended(_benches)
+	_show_new_lanterns()
 	for item in _layout.items():
 		if item.type.is_stall() and not _stalls.has(item.id):
 			_stalls[item.id] = AttendedItem.new(item)
@@ -515,6 +519,22 @@ func _take_in_changes() -> void:
 		elif item.type.kind == ItemType.Kind.SEAT and not _benches.has(item.id):
 			_benches[item.id] = AttendedItem.new(item)
 			_benches[item.id].lay_line(_layout, _map)
+
+
+## People look up at a lantern that appears near them. Only for the screen: what
+## it does to where they go is decided when they next choose a place.
+func _show_new_lanterns() -> void:
+	var before := _lanterns
+	_lanterns = {}
+	for item in _layout.items():
+		if item.type.kind != ItemType.Kind.LIGHT:
+			continue
+		_lanterns[item.id] = item.cell
+		if before.get(item.id, Visitor.NOWHERE) == item.cell:
+			continue
+		for visitor in visitors:
+			if visitor.doing != Doing.LEAVING and visitor.pos.distance_to(item.middle()) < MarketSenses.light_reach(item.type):
+				_report(CrowdEvent.Kind.SAW_LIGHT, visitor, item.id)
 
 
 ## Drops what was moved or removed, and sends away whoever can't use it now.

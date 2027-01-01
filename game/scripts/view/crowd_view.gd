@@ -53,6 +53,10 @@ func take_step(night: MarketNight) -> void:
 			continue
 		if event.kind == CrowdEvent.Kind.BOUGHT and night.tallies[event.item_id].type.kind == ItemType.Kind.GAME_STALL:
 			person.win_fish()
+		if event.kind in [CrowdEvent.Kind.NOTICED, CrowdEvent.Kind.SAW_LIGHT]:
+			var item := _layout.find(event.item_id)
+			if item != null:
+				person.glance_at(item.middle())
 		if person.is_shown():
 			board.add(event.kind, event.visitor_id, person.above_head())
 	for id: int in _people.keys():
