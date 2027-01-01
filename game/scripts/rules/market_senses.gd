@@ -42,7 +42,8 @@ func light_at(cell: Vector2i) -> float:
 
 
 ## How much the strongest light here draws people. It would be 1 in a lantern's
-## own cell, where nobody can stand, and stalls glow less. Lights don't add up, or a lone lantern would always lose to a lit street.
+## own cell, where nobody can stand, and stalls glow less. Lights don't add up,
+## or a lone lantern would always lose to a lit street.
 func glow_at(cell: Vector2i) -> float:
 	return _glow[cell.y * _size.x + cell.x]
 
