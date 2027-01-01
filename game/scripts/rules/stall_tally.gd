@@ -1,7 +1,8 @@
 class_name StallTally
 extends RefCounted
 ## How one stall did in a night. Kept even if the stall is removed.
-## Everyone who queued ends up in exactly one of bought, gave_up and turned_away.
+## Everyone who queued ends up in exactly one of bought, gave_up,
+## turned_away and went_home.
 
 var type: ItemType
 ## Different people, however often each of them noticed it.
@@ -11,8 +12,10 @@ var noticed := 0
 var queued := 0
 var bought := 0
 var gave_up := 0
-## The market closed, or the stall was moved or cut off, while they queued.
+## The stall was moved or cut off while they queued.
 var turned_away := 0
+## It was after closing and got too late for them while they queued.
+var went_home := 0
 var takings := 0
 ## The market's part of the takings.
 var share := 0

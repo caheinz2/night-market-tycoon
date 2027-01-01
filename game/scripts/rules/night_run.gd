@@ -84,8 +84,10 @@ func left() -> float:
 	return clampf(1.0 - night.time() / CrowdTuning.OPEN_FOR, 0.0, 1.0) if is_running() else 1.0
 
 
-## The time on the market's clock, such as "19:24".
+## The time on the market's clock, such as "19:24". It runs on after closing,
+## until the last people are gone.
 func clock() -> String:
-	var minutes := int(lerpf(CLOSES_AT, OPENS_AT, left()) + 0.001)
+	var passed := night.time() / CrowdTuning.OPEN_FOR if is_running() else 0.0
+	var minutes := int(lerpf(OPENS_AT, CLOSES_AT, passed) + 0.001)
 	@warning_ignore("integer_division")
 	return "%d:%02d" % [minutes / 60, minutes % 60]

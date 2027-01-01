@@ -41,6 +41,10 @@ var busy_until := 0.0
 var food_until := 0.0
 var leave_at: float
 var bored_at: float
+## When it gets too late for them, whatever they still fancy.
+var home_by: float
+## The same for when they are in a queue: always some time after closing.
+var queue_until: float
 var waited := 0.0
 var has_bought := false
 var has_sat := false
@@ -56,6 +60,12 @@ func _init(p_id: int, random_seed: int, now: float) -> void:
 	patience = between(CrowdTuning.PATIENCE)
 	speed = between(CrowdTuning.SPEED)
 	leave_at = now + between(CrowdTuning.STAY)
+	# Steps of the golden ratio keep people with numbers close together well apart.
+	# Drawn by chance, some would turn for home together after all.
+	var turn := fmod(id * 0.618034, 1.0)
+	home_by = lerpf(CrowdTuning.HEAD_HOME[0], CrowdTuning.HEAD_HOME[1], turn)
+	home_by = maxf(home_by, now + CrowdTuning.LOOK_AROUND_FIRST)
+	queue_until = lerpf(CrowdTuning.OPEN_FOR, CrowdTuning.HEAD_HOME[1], turn)
 	lane = Vector2(rng.randf_range(-0.25, 0.25), rng.randf_range(-0.25, 0.25))
 	for type in Catalogue.all():
 		if type.is_stall():

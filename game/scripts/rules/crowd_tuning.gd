@@ -10,6 +10,14 @@ const VISITORS := 60
 const VISITORS_SPREAD := 5
 ## Nobody arrives after this: there would be no time to look around.
 const LAST_ARRIVAL := 160.0
+## When people start for home as the evening ends, each at a moment of their
+## own: [earliest, latest].
+const HEAD_HOME: Array[float] = [165.0, 195.0]
+## After closing, people far from the gate start early enough to be gone by
+## about then, unless the way out is a very long one.
+const GONE_BY := 205.0
+## Nobody starts for home because it is late this soon after coming.
+const LOOK_AROUND_FIRST := 20.0
 ## How many come at any time rather than around the busy middle.
 const ARRIVE_ANY_TIME := 0.2
 

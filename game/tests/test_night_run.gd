@@ -64,6 +64,9 @@ func test_the_night_ends_and_can_be_opened_again() -> String:
 	_pass_time(night_run, 180.0 / 4)
 	if night_run.is_running() and (night_run.left() > 0.01 or night_run.clock() != "21:00"):
 		return "after closing time the clock says %s" % night_run.clock()
+	_pass_time(night_run, 2.0)
+	if night_run.is_running() and (night_run.left() != 0.0 or night_run.clock() != "21:08"):
+		return "eight seconds after closing the clock says %s" % night_run.clock()
 	_pass_time(night_run, 60.0)
 	if night_run.is_running() or not first.is_over():
 		return "it never ended"
