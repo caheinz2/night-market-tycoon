@@ -5,9 +5,9 @@ owner has played the build.
 
 ## Milestone 1: a small market worth a few evenings
 
-The owner asked for a big first milestone, so it has three stages. Finish and check each stage
-before starting the next. At the end of A and B, publish a **pre-release** build
-and carry on without waiting; only the end of C is the playtest. If a later
+The owner asked for a big first milestone. Finish and check each stage
+before starting the next. 0.1.0 and 0.2.0 are **pre-releases**: publish and carry on
+without waiting. **0.3.0 is the playtest** (owner, 2027-01-01) and ends this milestone; stage C comes after it. If a later
 stage isn't working out, cut from it rather than weakening an earlier one.
 
 A summer evening in the early 1960s, one lot, simple placeholder art throughout.
@@ -38,18 +38,21 @@ First half, ending in an extra **pre-release** (0.2.0) with before and after pic
 - Paths and lanterns clearly steer people (#28), and you see what a thing will do while placing it (#29).
 - Evening light (#31), then stalls and things on the lot (#32) and visitors (#33) of the time.
 - Room in the toolbar (#21), moved here from the second half: at 1080p the front of the lot starts hidden under it.
-- Play through everything and fix what is wrong (#34), last before publishing. The stage's own pre-release and the playtest build each need one too.
+- Play through everything and fix what is wrong (#34), last before publishing. 0.3.0 needs one too.
 
-Second half, ending in the stage's pre-release:
+Second half, ending in **0.3.0, the build the owner reviews**. They want more content in it, and another go at the art:
+- Art trial (#41), then the redraw (#42): sharper, more detailed, no writing except on the gate and each stall's main sign. The trial can run now. Show its pictures to the owner, then choose; if they don't answer, go with the best guess. Visitors and houses may need issues of their own.
 - Buy land, up to about 20×20 (#30, moved here from stage C). After 0.2.0, so that build isn't held up.
-- Three more stalls (#23).
+- Three more stalls (#23), after the redraw. Then, to be written, two more to make eight.
 - To be written: four or so decorations, each with an effect of its own that you can notice and a reason to pick it over a lantern; nothing that is only pretty.
 - To be written after #30, as that moves the surroundings: the neighbourhood. Wooden houses with laundry poles and TV aerials, a bathhouse chimney, a tobacco shop, a red post box, a three-wheeled truck, a commuter train going by.
+- To be written: save and carry on (moved here from stage C), as there will be enough to do for more than one sitting.
+- To be written: another play through everything, like #34, last before 0.3.0.
 - To be written: the player can see why a spot does well or badly. On good nights the summary's remark says little ("Nearly everyone noticed your stalls").
 
 Done: #16 quicker checks (72 s to under 30 s on an idle machine), #19 mood brings people, #20 people go home one by one, #27 twice the detail, #28 paths and lanterns steer people, #29 see what a thing will do, #31 evening light, and #32 stalls and things of the time.
 
-Order now: #21 and #33 are both ready and can be built side by side. Then #34, last.
+Order now: #21, #33 and #41 are ready and can be built side by side. #34 comes last in 0.2.0. Then #30 and #42.
 
 Measured on 2027-01-01, after #19 (12 markets, ten evenings):
 
@@ -73,13 +76,12 @@ For the project manager:
 - From #32: the signs can be read at 2×, and a reviewer who knew only the repo's name said Japan, 1950s-60s. People showing through a stall cover its vendor and sign, so #33 now includes that: look at it when checking #33. Vendors stand still; moving them can wait until after the playtest.
 - #29 was checked and approved on 2027-01-01. A bench or stall whose front is blocked shows no signs and doesn't say why; #21 now includes that. Look at it when checking #21.
 - `tools/check.sh` is at 37 s, over the 30 s goal. #34 settles it.
-- After publishing 0.2.0, remove `blocked` from #30 and #23.
-- Milestone row for EXPERIMENT.md: the owner stepped in once so far (#26). What to change: show the owner pictures earlier, as numbers went well while the look and the sense of purpose fell short.
+- After publishing 0.2.0, remove `blocked` from #30, and from #42 once the style is chosen and written into it. #23 waits for #42.
+- Milestone row for EXPERIMENT.md: the owner stepped in twice so far (#26, and on 2027-01-01 about the art after seeing pictures, with the PM having approved #27 and #32). What to change: show the owner pictures earlier, as numbers went well while the look and the sense of purpose fell short.
 
-### C. A reason to come back tomorrow
+### C. A reason to come back tomorrow (after the 0.3.0 review)
 - The player is the organiser: vendors rent pitches and run their own stalls. Keep this side light.
 - Queues and narrow lanes matter (#22, moved here from stage B).
-- Save and carry on.
 - A first pass at sound.
 
 Left out: named vendors with personalities, reputation, special nights, final art, the changing decade.
@@ -89,7 +91,6 @@ Left out: named vendors with personalities, reputation, special nights, final ar
 Ideas, not promises. What the owner says about milestone 1 decides what comes next.
 
 - Neighbouring stalls that help or compete (cut from stage B)
-- Two more stalls, to make eight (cut from stage B)
 - Reputation, and vendors who only join a well-known market
 - Special nights: rain, a festival, a food critic
 - Final art (who makes it is the owner's decision) and a lofi soundtrack
