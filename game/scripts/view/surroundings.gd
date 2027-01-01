@@ -20,11 +20,6 @@ void fragment() {
 	vec4 texel = texture(TEXTURE, UV);
 	COLOR = vec4(mix(night, texel.rgb, nearness), texel.a);
 }"
-const LIT := Color("ffcf73")
-const UNLIT := Color("4c4a5e")
-
-const ROOFS: Array[Color] = [Color("59627d"), Color("6b5a55"), Color("4f6a72"), Color("7a5548")]
-const WALLS: Array[Color] = [Color("c9b590"), Color("a5825d"), Color("b9b4a4"), Color("8f6f52")]
 
 
 class Piece:
@@ -69,7 +64,7 @@ func _draw() -> void:
 ## itself, so that people can walk through between the posts.
 static func add_gate(things: Node2D) -> void:
 	for half in MarketLayout.GATE.size():
-		var m := SolidModel.new(Vector2(16, 16))
+		var m := SolidModel.small(Vector2(16, 16))
 		m.box(Vector3(7, 0, 24), Vector3(2, 16, 3), ItemArt.RED)
 		m.box(Vector3(7, 0, 19), Vector3(1, 16, 3), ItemArt.CREAM).striped(ItemArt.RED, 1, 4)
 		m.box(Vector3(7, 0 if half == 0 else 14, 0), Vector3(2, 2, 29), ItemArt.RED.darkened(0.15))
@@ -156,11 +151,11 @@ func _add(art: SolidModel.Picture, cell: Vector2, size := Vector2.ONE) -> void:
 
 
 func _add_station() -> void:
-	var m := SolidModel.new(Vector2(112, 32))
+	var m := SolidModel.small(Vector2(112, 32))
 	m.box(Vector3(0, 4, 0), Vector3(112, 24, 18), Color("b39a72")).striped(Color("a68d67"), 0, 4)
 	m.box(Vector3(0, 27, 0), Vector3(112, 1.5, 6), ItemArt.DARK_WOOD)
 	for x: float in [6, 20, 82, 96]:
-		m.box(Vector3(x, 28, 8), Vector3(9, 0.5, 6), LIT).glow().striped(Color("c98f45"), 0, 3)
+		m.box(Vector3(x, 28, 8), Vector3(9, 0.5, 6), HomeArt.LIT).glow().striped(Color("c98f45"), 0, 3)
 	# A wide lit doorway facing the gate, under its own small roof.
 	m.box(Vector3(42, 28, 0), Vector3(28, 0.5, 13), Color("ffdf9a")).glow().striped(Color("e0ab5c"), 0, 7)
 	m.gable(Vector3(-3, 0, 18), Vector3(118, 32, 13), Color("5a6078")).striped(Color("535970"), 0, 3)
@@ -171,7 +166,7 @@ func _add_station() -> void:
 	m.ball(Vector3(56, 31, 28), Vector3(4, 2, 4), Color("fff3cf")).glow()
 	_add(m.face(Facing.DOWN_RIGHT).paint(), Vector2(-8, 2), Vector2(2, 7))
 
-	var p := SolidModel.new(Vector2(32, 16))
+	var p := SolidModel.small(Vector2(32, 16))
 	p.box(Vector3(0, 0, 0), Vector3(32, 14, 5), Color("9a959c"))
 	p.box(Vector3(15, 6, 5), Vector3(2, 2, 17), ItemArt.CREAM)
 	p.awning(Vector2(0, 0), Vector2(32, 14), 25, 22, Color("6d7f86"))
@@ -189,7 +184,7 @@ func _add_station() -> void:
 
 
 func _add_far_homes() -> void:
-	var homes := _homes(Facing.DOWN_LEFT)
+	var homes := HomeArt.pictures(Facing.DOWN_LEFT)
 	var tree := _tree()
 	for row in 5:
 		for column in 9:
@@ -201,8 +196,8 @@ func _add_far_homes() -> void:
 
 ## Homes nearer the viewer stand far enough away not to hide the lot.
 func _add_near_homes() -> void:
-	var below_left := _homes(Facing.DOWN_LEFT)
-	var below_right := _homes(Facing.DOWN_RIGHT)
+	var below_left := HomeArt.pictures(Facing.DOWN_LEFT)
+	var below_right := HomeArt.pictures(Facing.DOWN_RIGHT)
 	var tree := _tree()
 	for row in 5:
 		for column in 9:
@@ -219,7 +214,7 @@ func _add_near_homes() -> void:
 ## A low bamboo fence along the far edges, open at the gate.
 func _add_fence() -> void:
 	for facing: int in [Facing.DOWN_LEFT, Facing.DOWN_RIGHT]:
-		var m := SolidModel.new(Vector2(16, 16))
+		var m := SolidModel.small(Vector2(16, 16))
 		for x: float in [1, 6, 11]:
 			m.box(Vector3(x, 13, 0), Vector3(1, 1, 8), Color("a99a5e"))
 		m.box(Vector3(0, 14, 5), Vector3(16, 0.5, 1), Color("8f814d"))
@@ -231,23 +226,9 @@ func _add_fence() -> void:
 				_add(art, inside - Facing.ahead(facing))
 
 
-## One home of each style. Low, with tiled roofs and a few lit windows.
-func _homes(facing: int) -> Array[SolidModel.Picture]:
-	var homes: Array[SolidModel.Picture] = []
-	for style in ROOFS.size():
-		var m := SolidModel.new(Vector2(48, 32))
-		m.box(Vector3(3, 4, 0), Vector3(42, 24, 14), WALLS[style]).striped(WALLS[style].darkened(0.08), 2, 3)
-		m.gable(Vector3(0, 0, 14), Vector3(48, 32, 12), ROOFS[style]).striped(ROOFS[style].darkened(0.12), 0, 3)
-		m.box(Vector3(8, 28, 4), Vector3(10, 0.5, 7), UNLIT if style == 1 else LIT).glow()
-		m.box(Vector3(26, 28, 0), Vector3(8, 0.5, 11), Color("5a4436"))
-		m.box(Vector3(45, 12, 5), Vector3(0.5, 8, 6), LIT if style % 2 == 1 else UNLIT).glow()
-		homes.append(m.face(facing).paint())
-	return homes
-
-
 func _pole() -> SolidModel.Picture:
 	var wood := Color("6a5a50")
-	var m := SolidModel.new(Vector2(16, 16))
+	var m := SolidModel.small(Vector2(16, 16))
 	m.box(Vector3(7, 7, 0), Vector3(1.5, 1.5, 46), wood)
 	m.box(Vector3(2, 7, 40), Vector3(11, 1, 1.5), wood)
 	m.box(Vector3(4, 7, 36), Vector3(7, 1, 1.5), wood)
@@ -255,7 +236,7 @@ func _pole() -> SolidModel.Picture:
 
 
 func _tree() -> SolidModel.Picture:
-	var m := SolidModel.new(Vector2(16, 16))
+	var m := SolidModel.small(Vector2(16, 16))
 	m.box(Vector3(7, 7, 0), Vector3(2, 2, 8), ItemArt.DARK_WOOD)
 	m.ball(Vector3(8, 8, 14), Vector3(7, 7, 7), Color("466a45"))
 	m.ball(Vector3(6, 9, 19), Vector3(5, 5, 5), Color("547a4c"))

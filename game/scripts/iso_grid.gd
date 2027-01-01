@@ -2,7 +2,8 @@ class_name IsoGrid
 extends RefCounted
 ## Converts between lot cells and screen positions for the angled view.
 
-const TILE_SIZE := Vector2(32, 16)
+## In art pixels, like every size in the view scripts.
+const TILE_SIZE := Vector2(64, 32)
 
 
 ## The centre of a cell on screen, relative to the centre of cell (0, 0).
