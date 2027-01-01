@@ -18,6 +18,8 @@ var gone: Array[Visitor] = []
 var arrived := 0
 ## How many times someone sat down.
 var seats_used := 0
+## How many times someone sat down without food, just to rest.
+var rests := 0
 ## How each stall did, by item id, including stalls that have been removed.
 var tallies: Dictionary[int, StallTally] = {}
 ## Whether anything on the lot changed after opening.
@@ -26,6 +28,8 @@ var rearranged := false
 var _layout: MarketLayout
 var _seen_version := -1
 var _map: WalkMap
+# The same lot for people on a stroll, who keep to the paths even if it's longer.
+var _stroll_map: WalkMap
 var _senses: MarketSenses
 var _stalls: Dictionary[int, AttendedItem] = {}
 var _benches: Dictionary[int, AttendedItem] = {}
@@ -175,8 +179,10 @@ func _act(visitor: Visitor) -> bool:
 			_approach_seat(visitor)
 		Doing.SITTING:
 			if time() >= visitor.busy_until:
+				visitor.tired_at = time() + CrowdTuning.TIRED_AFTER * visitor.patience
+				var gain := CrowdTuning.MOOD_RESTED if visitor.resting else CrowdTuning.MOOD_SAT
 				_let_go(visitor)
-				_change_mood(visitor, CrowdTuning.MOOD_SAT)
+				_change_mood(visitor, gain)
 		Doing.LEAVING:
 			return _walk_out(visitor)
 	return false
@@ -248,12 +254,15 @@ func _stroll(visitor: Visitor) -> void:
 		return
 	if visitor.stroll_to == Visitor.NOWHERE:
 		visitor.stroll_to = _somewhere_to_stroll(visitor)
-	if _walk(visitor, Vector2(visitor.stroll_to) + visitor.lane):
+	if _walk(visitor, Vector2(visitor.stroll_to) + visitor.lane, _stroll_map):
 		visitor.been.append(visitor.stroll_to)
 		if visitor.been.size() > CrowdTuning.PLACES_REMEMBERED:
 			visitor.been.pop_front()
 		visitor.stroll_to = Visitor.NOWHERE
-		visitor.busy_until = time() + visitor.between(CrowdTuning.PAUSE)
+		var linger := 1.0 + CrowdTuning.LINGER_IN_LIGHT * _senses.glow_at(visitor.cell())
+		visitor.busy_until = time() + visitor.between(CrowdTuning.PAUSE) * linger
+		if is_open() and time() >= visitor.tired_at and visitor.food == &"":
+			_rest_nearby(visitor)
 
 
 ## Compares a few places nearby and drifts to the one that draws them most.
@@ -268,10 +277,11 @@ func _somewhere_to_stroll(visitor: Visitor) -> Vector2i:
 		var pull := visitor.rng.randf() * CrowdTuning.PULL_CHANCE
 		if cell == here or not _layout.is_inside(cell) or not _map.can_walk(here, cell):
 			continue
-		pull += _senses.light_at(cell) * CrowdTuning.PULL_LIGHT
+		# The stronger one, not both: otherwise a lit street holds on to everyone,
+		# and neither a dark lane nor a lantern on grass gets them to leave it.
+		var on_path := CrowdTuning.PULL_PATH if _layout.ground_at(cell) != null else 0.0
+		pull += maxf(on_path, _senses.glow_at(cell) * CrowdTuning.PULL_LIGHT)
 		pull += _senses.smell_at(cell) * visitor.hunger * CrowdTuning.PULL_SMELL
-		if _layout.ground_at(cell) != null:
-			pull += CrowdTuning.PULL_PATH
 		for place in visitor.been:
 			if Vector2(place).distance_to(Vector2(cell)) < CrowdTuning.BEEN_THERE_REACH:
 				pull -= CrowdTuning.BEEN_THERE
@@ -370,6 +380,24 @@ func _look_for_seat(visitor: Visitor) -> void:
 	visitor.item_id = best.id
 
 
+## Only takes a bench nobody is on, so that whoever eats still finds a seat.
+func _rest_nearby(visitor: Visitor) -> void:
+	var best: AttendedItem = null
+	var best_distance := CrowdTuning.REST_WALK
+	for bench: AttendedItem in _benches.values():
+		if bench.line.is_empty() or not bench.people.is_empty() or not _map.can_walk(visitor.cell(), bench.line[0]):
+			continue
+		var distance := _map.distance(visitor.cell(), bench.line[0])
+		if distance <= best_distance:
+			best = bench
+			best_distance = distance
+	if best != null:
+		best.people.append(visitor)
+		visitor.doing = Doing.GOING_TO_SEAT
+		visitor.resting = true
+		visitor.item_id = best.id
+
+
 func _chance_to_walk_to_seat(distance: float) -> float:
 	return pow(0.5, (distance / CrowdTuning.SEAT_HALF_WALK) ** 2)
 
@@ -380,6 +408,12 @@ func _approach_seat(visitor: Visitor) -> void:
 		return
 	if _walk(visitor, Vector2(_benches[visitor.item_id].line[0])):
 		visitor.doing = Doing.SITTING
+		if visitor.resting:
+			visitor.busy_until = time() + CrowdTuning.REST_FOR
+			visitor.leave_at += CrowdTuning.REST_FOR
+			visitor.bored_at += CrowdTuning.REST_FOR
+			rests += 1
+			return
 		# After closing they only finish what is left, so that the night ends.
 		if is_open():
 			visitor.food_until = time() + CrowdTuning.EAT_FOR
@@ -420,12 +454,12 @@ func _walk_out(visitor: Visitor) -> bool:
 # --- Walking ---
 
 ## Moves someone one step towards a place. Returns true once they are there.
-func _walk(visitor: Visitor, to: Vector2) -> bool:
+func _walk(visitor: Visitor, to: Vector2, map := _map) -> bool:
 	var goal := Vector2i(to.round())
 	if goal != visitor.goal_cell:
 		visitor.goal_cell = goal
 		visitor.next_cell = Visitor.NOWHERE
-	return _follow(visitor, _map.route_to(goal), to)
+	return _follow(visitor, map.route_to(goal), to)
 
 
 ## Goes from cell to cell, finishing each move before looking up the next. From
@@ -461,6 +495,7 @@ func _take_in_changes() -> void:
 	_seen_version = _layout.version
 	rearranged = _steps > 0
 	_map = WalkMap.new(_layout)
+	_stroll_map = WalkMap.new(_layout, CrowdTuning.STROLL_OFF_PATH)
 	_senses = MarketSenses.new(_layout)
 	for visitor in visitors:
 		visitor.next_cell = Visitor.NOWHERE
@@ -544,6 +579,7 @@ func _let_go(visitor: Visitor) -> void:
 		if attended.has(visitor.item_id):
 			attended[visitor.item_id].people.erase(visitor)
 	visitor.doing = Doing.STROLLING
+	visitor.resting = false
 	visitor.item_id = 0
 	visitor.busy_until = time()
 	visitor.stroll_to = Visitor.NOWHERE

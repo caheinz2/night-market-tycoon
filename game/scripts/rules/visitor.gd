@@ -46,6 +46,10 @@ var home_by: float
 ## The same for when they are in a queue: always some time after closing.
 var queue_until: float
 var waited := 0.0
+## When their legs next want a rest.
+var tired_at: float
+## On the way to a bench, or on it, without having bought food for it.
+var resting := false
 var has_bought := false
 var has_sat := false
 ## Looked for a seat and found none, at least once.
@@ -70,6 +74,7 @@ func _init(p_id: int, random_seed: int, now: float) -> void:
 	for type in Catalogue.all():
 		if type.is_stall():
 			taste[type.id] = between(CrowdTuning.TASTE)
+	tired_at = now + CrowdTuning.TIRED_AFTER * patience
 	stay_interested(now)
 
 

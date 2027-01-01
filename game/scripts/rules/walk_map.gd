@@ -30,7 +30,7 @@ var _out: Route
 var _squeeze_out: Route
 
 
-func _init(layout: MarketLayout) -> void:
+func _init(layout: MarketLayout, off_path := CrowdTuning.OFF_PATH) -> void:
 	_size = layout.size
 	var count := _size.x * _size.y
 	_effort.resize(count)
@@ -38,7 +38,7 @@ func _init(layout: MarketLayout) -> void:
 	_region.fill(-1)
 	for i in count:
 		var cell := _cell(i)
-		_effort[i] = 1.0 if layout.ground_at(cell) != null else CrowdTuning.OFF_PATH
+		_effort[i] = 1.0 if layout.ground_at(cell) != null else off_path
 		var near := PackedInt32Array()
 		if layout.is_walkable(cell):
 			# The four sides come first in AROUND, then the corner after each.

@@ -5,12 +5,17 @@ extends RefCounted
 var values: Dictionary[StringName, PackedFloat64Array] = {}
 
 
-func _init(layout: MarketLayout, seeds: int, first_seed := 1) -> void:
+## With an area, also measures what part of everyone's time was spent there, and
+## what part of their steps on a stroll was on paths, both in percent.
+func _init(layout: MarketLayout, seeds: int, first_seed := 1, area := Rect2i()) -> void:
 	for random_seed in range(first_seed, first_seed + seeds):
 		var rng := RandomNumberGenerator.new()
 		rng.seed = random_seed
 		var night := MarketNight.new(layout, rng)
-		night.play_out()
+		if area.has_area():
+			_watch(night, layout, area)
+		else:
+			night.play_out()
 		_add(&"takings", night.takings())
 		_add(&"mood", night.average_mood())
 		_add(&"seats", night.seats_used)
@@ -20,6 +25,24 @@ func _init(layout: MarketLayout, seeds: int, first_seed := 1) -> void:
 			_add(tally.type.id + &" noticed", tally.noticed)
 			_add(tally.type.id + &" queued", tally.queued)
 			_add(tally.type.id, tally.bought)
+
+
+func _watch(night: MarketNight, layout: MarketLayout, area: Rect2i) -> void:
+	var all := 0
+	var inside := 0
+	var steps := 0
+	var on_path := 0
+	while not night.is_over():
+		night.step()
+		for visitor in night.visitors:
+			all += 1
+			inside += int(area.has_point(visitor.cell()))
+			if visitor.doing == Visitor.Doing.STROLLING and visitor.stroll_to != Visitor.NOWHERE:
+				steps += 1
+				on_path += int(layout.ground_at(visitor.cell()) != null)
+	_add(&"time there", 100.0 * inside / all)
+	_add(&"on paths", 100.0 * on_path / maxi(1, steps))
+	_add(&"rests", night.rests)
 
 
 func average(measure: StringName) -> float:
