@@ -117,6 +117,9 @@ static func ramen() -> SolidModel:
 	m.box(Vector3(48, 3, 80), Vector3(6, 6, 2), IRON.lightened(0.15))
 	var cloth := SignArt.slit(SignArt.board("ラーメン", Vector2i(56, 15)), 4, 13)
 	m.box(Vector3(4, 21, 43), Vector3(56, 1, 15), NAVY).drawn(cloth, ON_DARK)
+	# A plain board for whoever comes from behind, where the curtain can't be read.
+	m.box(Vector3(6, 0, 40), Vector3(52, 1, 17), CREAM.lightened(0.3)) \
+			.drawn(SignArt.board("ラーメン", Vector2i(52, 17)), PRICE_INKS, SolidModel.BACK)
 	_paper_lantern(m, Vector3(61, 24, 37))
 	for x: float in [9, 24, 39]:
 		m.box(Vector3(x + 1, 28, 0), Vector3(1, 1, 8), DARK_WOOD)

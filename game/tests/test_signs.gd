@@ -2,7 +2,7 @@ extends RefCounted
 
 ## Every text on the lot. Add one here when it is added there, and have someone
 ## who reads Japanese, or a good dictionary, confirm it.
-const LARGE: Dictionary[String, int] = {"やきとり": 64, "ラーメン": 56, "金魚すくい": 64, "夜市": 54, "市": 32}
+const LARGE: Dictionary[String, int] = {"やきとり": 64, "ラーメン": 52, "金魚すくい": 64, "夜市": 54, "市": 32}
 const SMALL: Dictionary[String, int] = {"三十円": 27, "五十円": 27, "ラムネ": 30}
 
 
