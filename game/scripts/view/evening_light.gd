@@ -44,8 +44,9 @@ vec3 in_light(vec3 color, vec2 spot) {
 }
 "
 ## `slope` is how far down the foot of a picture goes for every pixel to the
-## right, for what is wider than its cell. `flat_ground` is for what lies on the ground instead of standing on it, and
-## `sway` how many pixels the top of a picture moves to each side.
+## right, for what is wider than its cell. `flat_ground` is for what lies on the
+## ground instead of standing on it, and `sway` how many pixels the top of a
+## picture moves to each side.
 const THINGS := "
 uniform bool flat_ground = false;
 uniform float sway = 0.0;
