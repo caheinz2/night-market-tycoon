@@ -110,8 +110,9 @@ func _watch_heads() -> String:
 				continue
 			if person._glance_at != _main.layout.find(fresh[-1]).middle():
 				return "someone noticed a stall and looked at %s" % person._glance_at
-			turned += int(person._body.texture != person.art.picture(PersonArt.Pose.STAND, person._looks_front) \
-					and person._glance_left > 0.0)
+			var ahead := PersonArt.Pose.values().map(func(pose: PersonArt.Pose) -> Texture2D:
+				return person.art.picture(pose, person._looks_front))
+			turned += int(not person._body.texture in ahead)
 	if turned < 10:
 		return "only %d people looked" % turned
 	for i in 60:

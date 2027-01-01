@@ -19,7 +19,8 @@ const SEAT_HEIGHT := 6.0
 ## Eating: a bite every so often.
 const BITE_EVERY := 2.4
 const BITE_TAKES := 0.7
-## How long their head stays turned to what caught their eye, in night time.
+## How long their head stays turned to what caught their eye. In night time, or
+## at 4× it would still be turned long after they have walked past.
 const GLANCE_FOR := 1.5
 
 var art: PersonArt

@@ -79,17 +79,16 @@ func _draw_reach(reach: float, color: Color, dash: float, every: float) -> void:
 
 
 func _draw_signs() -> void:
-	# Something may get both, so they stand side by side.
 	for view in _lit:
-		_draw_sign(SymbolArt.symbol(CrowdEvent.Kind.NOTICED), view, -1 if view in _seats else 0)
+		_draw_sign(SymbolArt.symbol(CrowdEvent.Kind.NOTICED), view)
 	for view in _seats:
-		_draw_sign(SymbolArt.seat(), view, 1 if view in _lit else 0)
+		_draw_sign(SymbolArt.seat(), view)
 
 
 ## A little board above it, so that it stands out from lanterns and awnings.
-func _draw_sign(texture: Texture2D, view: ItemView, side: int) -> void:
+func _draw_sign(texture: Texture2D, view: ItemView) -> void:
 	var picture := view.picture_rect()
-	var middle := picture.get_center().x + side * (BOARD.x / 2.0 + 1.0)
+	var middle := picture.get_center().x
 	var board := Rect2(Vector2(middle - BOARD.x / 2.0, picture.position.y - BOARD.y - 2.0).round(), BOARD)
 	_signs.draw_rect(board, LIGHT_COLOR)
 	_signs.draw_rect(board.grow(-1.0), BuildUi.PANEL)
