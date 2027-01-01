@@ -28,6 +28,7 @@ func _init() -> void:
 	_compare("5. Lanterns piled up or spread", SampleNights.piled_lanterns(), seeds, first_seed)
 	_compare("6. Three whole markets", SampleNights.whole_markets(), seeds, first_seed)
 	_compare("7. All the money on one idea", SampleNights.single_tricks(), seeds, first_seed)
+	_in_a_row("8. Five evenings in a row, left unchanged", SampleNights.to_repeat(), seeds, first_seed)
 	quit()
 
 
@@ -53,6 +54,45 @@ func _compare(title: String, samples: Array, seeds: int, first_seed: int) -> voi
 			measures.append(&"mood")
 		for measure in measures:
 			_print_change(sample.name, measure, replays[sample.against], replays[i])
+
+
+## Crowd, mood and takings of each evening, as word gets around.
+func _in_a_row(title: String, samples: Array, seeds: int, first_seed: int) -> void:
+	const EVENINGS := 5
+	print("\n%s" % title)
+	print("Visitors / mood / takings.")
+	var header := "%-18s" % ""
+	for i in EVENINGS:
+		header += "%-20s" % ("evening %d" % (i + 1))
+	print(header + "all takings")
+	var first_total := 0.0
+	for sample: SampleNights.Sample in samples:
+		var visitors := PackedFloat64Array()
+		var moods := PackedFloat64Array()
+		var takings := PackedFloat64Array()
+		for sums: PackedFloat64Array in [visitors, moods, takings]:
+			sums.resize(EVENINGS)
+		for market_seed in range(first_seed, first_seed + seeds):
+			var evenings := Evenings.new(Purse.new(), NightRun.new(sample.layout), market_seed)
+			for i in EVENINGS:
+				evenings.open()
+				var night := evenings.night_run.night
+				while evenings.night_run.is_running():
+					evenings.night_run.advance(NightRun.LONGEST_FRAME)
+				visitors[i] += night.arrived
+				moods[i] += night.average_mood()
+				takings[i] += night.takings()
+				evenings.go_on()
+		var row := "%-18s" % sample.name
+		var total := 0.0
+		for i in EVENINGS:
+			row += "%-20s" % ("%3.0f / %.2f / %4.0f" % [visitors[i] / seeds, moods[i] / seeds, takings[i] / seeds])
+			total += takings[i] / seeds
+		if first_total == 0.0:
+			first_total = total
+			print(row + "%5.0f" % total)
+		else:
+			print(row + "%5.0f, %s takes %+.0f%% more" % [total, samples[0].name, 100.0 * (first_total - total) / total])
 
 
 func _print_change(name: String, measure: StringName, before: Replay, after: Replay) -> void:
