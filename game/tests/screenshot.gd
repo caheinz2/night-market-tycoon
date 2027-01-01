@@ -17,6 +17,11 @@ func _init() -> void:
 			SampleMarket.fill(main.layout, main.lot)
 		elif arg == "market":
 			SampleMarket.fill_market(main.layout, main.lot)
+		elif arg == "plain":
+			for part in main.get_children():
+				if part is CanvasLayer:
+					part.visible = false
+			main.crowd.visible = false  # Only the symbols: people stand among the things.
 		elif arg == "unlit":
 			for item in main.layout.items():
 				if item.type.kind == ItemType.Kind.LIGHT:

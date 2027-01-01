@@ -6,8 +6,9 @@
 # sensible and a poor first market. `night=60` opens it and stops that many
 # seconds in (put `seed=7` before it for other people, or `crowd=120` for more),
 # and `evenings=2` plays that many, up to the summary of the last. `zoom=2` shows
-# an art pixel as 2×2 window pixels, `cell=x,y` centres the view, `key=R` presses
-# a key, `point=x,y` and `click=x,y` use the mouse at a cell.
+# an art pixel as 2×2 window pixels, `plain` leaves out the interface and symbols,
+# `cell=x,y` centres the view, `key=R` presses a key, `point=x,y` and `click=x,y`
+# use the mouse at a cell.
 # SIZE=1920x1080 before the command sets the window size. Needs xvfb.
 set -euo pipefail
 : "${1:?usage: tools/screenshot.sh <absolute path.png> [frames] [option]...}"
