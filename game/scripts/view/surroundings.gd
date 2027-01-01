@@ -6,7 +6,7 @@ extends Node2D
 ## The far half is drawn behind the lot and the near half in front of it.
 
 ## How far the ground reaches: enough for the largest view at the lot's edge.
-const REACH := Rect2i(-860, -480, 1720, 1160)
+const REACH := Rect2i(-1720, -960, 3440, 2320)
 const NIGHT := Color("1f1b3a")
 ## Sinks far things into the night. A plain tint would turn them black instead.
 const DISTANCE_SHADER := "
@@ -30,6 +30,7 @@ class Piece:
 	var nearness: float
 
 
+static var _painted: Dictionary[StringName, SolidModel.Picture] = {}
 var lot_size: Vector2i
 var _ground: ImageTexture
 var _pieces: Array[Piece] = []
@@ -122,19 +123,21 @@ func _paint_ground() -> void:
 				continue
 			var key := Vector3i(_kind_at(cell), rng.randi() % VARIANTS, level)
 			if not tiles.has(key):
-				tiles[key] = _darkened(GroundArt.tile(key.x as GroundArt.Kind, key.y).image, float(level) / LEVELS)
-			var corner := Vector2i(IsoGrid.cell_to_screen(cell)) - Vector2i(16, 8)
-			image.blend_rect(tiles[key], Rect2i(0, 0, 32, 16), corner - REACH.position)
+				var clear := Vector3i(key.x, key.y, 0)
+				if not tiles.has(clear):
+					tiles[clear] = GroundArt.tile(key.x as GroundArt.Kind, key.y).image
+				tiles[key] = _darkened(tiles[clear], float(level) / LEVELS)
+			var corner := Vector2i(IsoGrid.cell_to_screen(cell) + GroundArt.OFFSET)
+			image.blit_rect_mask(tiles[key], tiles[key], Rect2i(Vector2i.ZERO, GroundArt.SIZE), corner - REACH.position)
 	_ground = ImageTexture.create_from_image(image)
 
 
 func _darkened(image: Image, amount: float) -> Image:
-	for y in image.get_height():
-		for x in image.get_width():
-			var color := image.get_pixel(x, y)
-			if color.a > 0.0:
-				image.set_pixel(x, y, color.lerp(NIGHT, amount))
-	return image
+	var night := Image.create_empty(image.get_width(), image.get_height(), false, Image.FORMAT_RGBA8)
+	night.fill(Color(NIGHT, amount))
+	var dark: Image = image.duplicate()
+	dark.blend_rect_mask(night, image, Rect2i(Vector2i.ZERO, image.get_size()), Vector2i.ZERO)
+	return dark
 
 
 func _add(art: SolidModel.Picture, cell: Vector2, size := Vector2.ONE) -> void:
@@ -174,8 +177,8 @@ func _add_station() -> void:
 	for y in range(-6, 18, 2):
 		_add(platform, Vector2(-9, y), Vector2(1, 2))
 
-	var pole := _pole()
-	var tree := _tree()
+	var pole := _shared(&"pole", _paint_pole)
+	var tree := _shared(&"tree", _paint_tree)
 	for y in range(-12, 24, 6):
 		_add(pole, Vector2(-1, y + 2))
 		_add(pole, Vector2(-13, y))
@@ -185,7 +188,7 @@ func _add_station() -> void:
 
 func _add_far_homes() -> void:
 	var homes := HomeArt.pictures(Facing.DOWN_LEFT)
-	var tree := _tree()
+	var tree := _shared(&"tree", _paint_tree)
 	for row in 5:
 		for column in 9:
 			var cell := Vector2(column * 4 + row % 2, -4 - row * 4)
@@ -198,7 +201,7 @@ func _add_far_homes() -> void:
 func _add_near_homes() -> void:
 	var below_left := HomeArt.pictures(Facing.DOWN_LEFT)
 	var below_right := HomeArt.pictures(Facing.DOWN_RIGHT)
-	var tree := _tree()
+	var tree := _shared(&"tree", _paint_tree)
 	for row in 5:
 		for column in 9:
 			var along := column * 4 + row % 2
@@ -226,7 +229,14 @@ func _add_fence() -> void:
 				_add(art, inside - Facing.ahead(facing))
 
 
-func _pole() -> SolidModel.Picture:
+## Painted once, as both halves use it.
+static func _shared(key: StringName, paint: Callable) -> SolidModel.Picture:
+	if not _painted.has(key):
+		_painted[key] = paint.call()
+	return _painted[key]
+
+
+static func _paint_pole() -> SolidModel.Picture:
 	var wood := Color("6a5a50")
 	var m := SolidModel.small(Vector2(16, 16))
 	m.box(Vector3(7, 7, 0), Vector3(1.5, 1.5, 46), wood)
@@ -235,7 +245,7 @@ func _pole() -> SolidModel.Picture:
 	return m.paint()
 
 
-func _tree() -> SolidModel.Picture:
+static func _paint_tree() -> SolidModel.Picture:
 	var m := SolidModel.small(Vector2(16, 16))
 	m.box(Vector3(7, 7, 0), Vector3(2, 2, 8), ItemArt.DARK_WOOD)
 	m.ball(Vector3(8, 8, 14), Vector3(7, 7, 7), Color("466a45"))

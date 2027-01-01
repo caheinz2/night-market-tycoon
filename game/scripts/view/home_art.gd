@@ -11,6 +11,7 @@ const ROOFS: Array[Color] = [Color("59627d"), Color("6b5a55"), Color("4f6a72"), 
 const WALLS: Array[Color] = [Color("c9b590"), Color("a5825d"), Color("b9b4a4"), Color("8f6f52")]
 
 const BOARDS := Color("7d5c43")
+const WOOD_FLOOR := Color("a07b55")
 const PLASTER := Color("cdbf9f")
 const INKS: Dictionary[String, Color] = {
 	"k": Color("5b3b2c"), "l": Color("ffcf73"), "m": Color("fff0b8"), "d": Color("d99b4e"), "s": Color("8a6a4e"),
@@ -46,9 +47,17 @@ const SMALL_WINDOW: Array[String] = [
 	"klmmlkkllmllkk", "klmmlkkllmllkk", "kkkkkkkkkkkkkk", "kllllkklllllkk", "kllllkklllllkk", "kkkkkkkkkkkkkk",
 ]
 
+static var _pictures: Dictionary[int, Array] = {}
+
 
 ## One home of each style, 3×2 cells. Low, with tiled roofs and a few lit windows.
 static func pictures(facing: int) -> Array[SolidModel.Picture]:
+	if not _pictures.has(facing):
+		_pictures[facing] = _paint(facing)
+	return _pictures[facing]
+
+
+static func _paint(facing: int) -> Array[SolidModel.Picture]:
 	var homes: Array[SolidModel.Picture] = [_wooden_house().face(facing).paint()]
 	for style in range(1, STYLES):
 		homes.append(_plain_house(style).face(facing).paint())
@@ -87,9 +96,6 @@ static func _wooden_house() -> SolidModel:
 		m.box(Vector3(x, 29, 57), Vector3(3, 6, 8), tile.lightened(0.1))
 	_aerial(m, Vector3(22, 32, 63))
 	return m
-
-
-const WOOD_FLOOR := Color("a07b55")
 
 
 static func _tiles(roof: SolidModel.Solid) -> void:

@@ -11,6 +11,9 @@ const TEXT := ItemArt.CREAM
 const ACCENT := ItemView.SELECTED_COLOR
 const TOO_MUCH := Color("ff7a6a")
 const TOOL_SIZE := Vector2(92, 62)
+## The room for a picture in a tool button, and its middle.
+const PICTURE_ROOM := Vector2(50, 38)
+const PICTURE_MIDDLE := Vector2(46, 18.5)
 const ACTION_SIZE := Vector2(72, 20)
 
 var builder: Builder
@@ -30,6 +33,7 @@ var move_button := action_button("Move (M)")
 var turn_button := action_button("Turn (R)")
 var remove_button := action_button("Remove (Del)")
 
+var _pictures: Array[TextureRect] = []
 var _screen := Control.new()
 var _title := Label.new()
 var _hint := Label.new()
@@ -72,6 +76,11 @@ func _init(p_builder: Builder, p_input: BuildInput, p_evenings: Evenings) -> voi
 	remove_button.pressed.connect(builder.remove_selected)
 	builder.changed.connect(refresh)
 	refresh()
+
+
+func _ready() -> void:
+	get_viewport().size_changed.connect(_fit_pictures)
+	_fit_pictures()
 
 
 func _process(_delta: float) -> void:
@@ -162,18 +171,16 @@ func _tool_button(type: ItemType, number: int) -> Button:
 	button.focus_mode = Control.FOCUS_NONE
 	button.custom_minimum_size = TOOL_SIZE
 
-	var art := ItemArt.picture(type.id, Facing.DOWN_LEFT).texture
 	var picture := TextureRect.new()
-	picture.texture = art
+	var art := ItemArt.picture(type.id, Facing.DOWN_LEFT)
+	# Without the empty edge that a glow leaves around it.
+	var drawn := AtlasTexture.new()
+	drawn.atlas = art.texture
+	drawn.region = art.image.get_used_rect()
+	picture.texture = drawn
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_SCALE
-	# Tall art goes at half size, which is one window pixel each at 1280×720.
-	var shown := art.get_size()
-	if shown.y > 32:
-		shown /= 2.0
-		picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	picture.size = shown
-	picture.position = Vector2(floorf((TOOL_SIZE.x - shown.x) / 2.0), floorf(19.0 - shown.y / 2.0))
+	_pictures.append(picture)
 	button.add_child(picture)
 
 	button.add_child(_line(str(number), Rect2(5, 1, 20, 13), HORIZONTAL_ALIGNMENT_LEFT, ACCENT))
@@ -183,6 +190,22 @@ func _tool_button(type: ItemType, number: int) -> Button:
 	for child: Control in button.get_children():
 		child.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return button
+
+
+## Shows the tools with one or two whole window pixels for each art pixel. Tall
+## ones go at half size in a small window, and only the smallest shrinks them further.
+func _fit_pictures() -> void:
+	var window_pixels := get_viewport().get_final_transform().get_scale().x
+	for picture in _pictures:
+		var size := picture.texture.get_size()
+		var room := PICTURE_ROOM * window_pixels / size
+		var times := minf(room.x, room.y)
+		if times >= 0.5:
+			times = minf(2.0, floorf(times)) if times >= 1.0 else 0.5
+		picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if times >= 1.0 else CanvasItem.TEXTURE_FILTER_LINEAR
+		var shown := size * times
+		picture.size = shown / window_pixels
+		picture.position = (PICTURE_MIDDLE * window_pixels - shown / 2.0).floor() / window_pixels
 
 
 func _line(text: String, area: Rect2, alignment: HorizontalAlignment, color: Color) -> Label:

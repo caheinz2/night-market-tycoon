@@ -46,7 +46,7 @@ func _init() -> void:
 			var on_lot := IsoGrid.point_to_screen(Vector2(spot[0], spot[1]))
 			_mouse(main.lot.get_global_transform_with_canvas() * on_lot, arg.begins_with("click="))
 		elif arg.begins_with("zoom="):
-			main.camera.zoom_by(int(arg.trim_prefix("zoom=")) - 1, root.get_visible_rect().size / 2.0)
+			main.camera.zoom_by(int(arg.trim_prefix("zoom=")) - main.camera.pixel_size, root.get_visible_rect().size / 2.0)
 		elif arg.begins_with("cell="):
 			var at := arg.trim_prefix("cell=").split_floats(",")
 			main.camera.look_at_cell(Vector2(at[0], at[1]))

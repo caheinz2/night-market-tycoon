@@ -15,7 +15,7 @@ const WALKING: Array[Pose] = [Pose.STEP_LEFT, Pose.STAND, Pose.STEP_RIGHT, Pose.
 ## Where on a bench people sit: from its middle to each side, and forward.
 const SEAT_ASIDE := 0.22
 const SEAT_AHEAD := 0.06
-const SEAT_HEIGHT := 3.0
+const SEAT_HEIGHT := 6.0
 ## Eating: a bite every so often.
 const BITE_EVERY := 2.4
 const BITE_TAKES := 0.7
@@ -125,7 +125,7 @@ func show_at(between: float, seconds: float, layout: MarketLayout) -> void:
 	_body.flip_h = not _looks_right
 	var size := _body.texture.get_size()
 	_body.position = Vector2(
-			-PersonArt.MIDDLE, on_screen.y - sort - sat * SEAT_HEIGHT - size.y + 2.0)
+			-PersonArt.MIDDLE, on_screen.y - sort - sat * SEAT_HEIGHT - size.y + 3.0)
 	_show_held(size.y)
 
 
@@ -139,11 +139,11 @@ func _show_held(height: float) -> void:
 	_held.show_behind_parent = not _looks_front
 	var is_biting := _food != &"" and fposmod(_seconds, BITE_EVERY) < BITE_TAKES
 	var size := _held.texture.get_size()
-	# Hands are about seven pixels up, and mouths near the top.
-	var hand := Vector2(7, 5 if is_biting else (height - 8.0))
+	# Hands are about fifteen pixels up, and mouths near the top.
+	var hand := Vector2(13, 9 if is_biting else (height - 15.0))
 	if not _looks_right:
-		hand.x = 2 * PersonArt.MIDDLE + 1 - hand.x
-	_held.position = (hand - Vector2(size.x / 2.0, 1.0)).floor()
+		hand.x = 2 * PersonArt.MIDDLE - hand.x
+	_held.position = (hand - Vector2(size.x / 2.0, 2.0)).floor()
 
 
 func _look(way: Vector2) -> void:

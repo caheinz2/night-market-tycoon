@@ -233,8 +233,13 @@ func _paint_solid(solid: Solid, bounds: Rect2i, colors: PackedColorArray, depths
 	for letter in solid.letters:
 		inks[letter] = _shade(solid, solid.letters[letter], solid.drawn_on)
 	for py in range(rect.position.y, rect.end.y):
-		var i := (py - bounds.position.y) * bounds.size.x + rect.position.x - bounds.position.x - 1
-		for px in range(rect.position.x, rect.end.x):
+		# Where the line at least meets the box, worked out from the conditions below.
+		var v := py + 0.5
+		var left := maxf(maxf(low.x - v - high.z, (low.x - high.y) / 2.0), low.z + v - high.y)
+		var right := minf(minf(high.x - v - low.z, (high.x - low.y) / 2.0), high.z + v - low.y)
+		var start := maxi(rect.position.x, ceili(left * 2.0 - 0.5))
+		var i := (py - bounds.position.y) * bounds.size.x + start - bounds.position.x - 1
+		for px in range(start, mini(rect.end.x, floori(right * 2.0 - 0.5) + 1)):
 			i += 1
 			var x0 := py + 0.5 + (px + 0.5) / 2.0
 			var y0 := py + 0.5 - (px + 0.5) / 2.0

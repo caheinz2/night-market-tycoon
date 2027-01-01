@@ -39,9 +39,9 @@ func _watch_a_night() -> String:
 		for person in _main.crowd.people():
 			var feet := person.rect().position + Vector2(PersonArt.MIDDLE, person.rect().size.y)
 			here[person] = feet
-			# A cell is 18 pixels long; the fastest walk is 1.6 cells a second,
+			# A cell is 36 pixels long; the fastest walk is 1.6 cells a second,
 			# a little more on the way in, and sitting down is a short hop.
-			if before.has(person) and before[person].distance_to(feet) > 7.0:
+			if before.has(person) and before[person].distance_to(feet) > 14.0:
 				return "someone jumped %.1f pixels at %.2f s" % [before[person].distance_to(feet), night.time()]
 		before = here
 		var seats: Dictionary[Vector2i, bool] = {}
@@ -130,7 +130,7 @@ func test_every_picture_of_a_person_can_be_painted() -> String:
 		for pose: PersonArt.Pose in PersonArt.Pose.values():
 			for from_front: bool in [true, false]:
 				for row in art._rows(pose, 0 if from_front else 1):
-					if row.length() != 7:
+					if row.length() != 14:
 						return "a row of %d: %s" % [row.length(), row]
 				if art.picture(pose, from_front) == null:
 					return "no picture"

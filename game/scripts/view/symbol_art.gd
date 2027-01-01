@@ -39,5 +39,5 @@ static func carried(type_id: StringName) -> Texture2D:
 
 static func _picture(key: Variant, rows: Array) -> Texture2D:
 	if not _pictures.has(key):
-		_pictures[key] = PixelArt.paint(PackedStringArray(rows), COLORS)
+		_pictures[key] = PixelArt.paint(PixelArt.enlarged(PackedStringArray(rows)), COLORS)
 	return _pictures[key]

@@ -1,21 +1,29 @@
 class_name ViewCamera
 extends Camera2D
 ## Moves the view with the middle mouse button, WASD or the arrow keys, and
-## zooms in whole steps with the wheel, so that pixels stay square.
+## zooms with the wheel. An art pixel always covers a whole number of window
+## pixels, so that they all stay square and even.
 
-const MIN_ZOOM := 1
-const MAX_ZOOM := 4
-## Pixels a second, in the 640×360 base picture.
+## The picture the game is designed for, in art pixels.
+const BASE_SIZE := Vector2(1280, 720)
+## How much closer than the base picture the view can go.
+const CLOSEST := 4.0
+## A second, in units of the interface.
 const KEY_SPEED := 320.0
 
 var lot_size := Vector2i(12, 12)
+## How many window pixels an art pixel is wide and high.
+var pixel_size := 1
 ## Where the view is centred, before snapping to whole pixels.
 var _center: Vector2
+var _window: Vector2
 
 
 func _ready() -> void:
+	_window = _window_size()
+	pixel_size = first_pixel_size(_window)
 	look_at_cell(Vector2(lot_size - Vector2i.ONE) / 2.0)
-	get_viewport().size_changed.connect(func() -> void: _go_to(_center))
+	get_viewport().size_changed.connect(_fit_window)
 
 
 func _process(delta: float) -> void:
@@ -48,11 +56,51 @@ func look_at_cell(cell: Vector2) -> void:
 
 ## Zooms by whole steps, keeping what is under `pointer` where it is.
 func zoom_by(steps: int, pointer: Vector2) -> void:
-	var level := clampi(roundi(zoom.x) + steps, MIN_ZOOM, MAX_ZOOM)
 	var from_middle := pointer - get_viewport_rect().size / 2.0
 	var under := _center + from_middle / zoom.x
-	zoom = Vector2(level, level)
-	_go_to(under - from_middle / level)
+	pixel_size = _within_limits(pixel_size + steps)
+	_go_to(under)  # Sets the zoom, which the next line needs.
+	_go_to(under - from_middle / zoom.x)
+
+
+## Keeps the player's own zoom, as far as the new size allows.
+func _fit_window() -> void:
+	var steps := pixel_size - first_pixel_size(_window)
+	_window = _window_size()
+	pixel_size = _within_limits(first_pixel_size(_window) + steps)
+	_go_to(_center)
+
+
+func _within_limits(size: int) -> int:
+	return clampi(size, smallest_pixel_size(_window), largest_pixel_size(_window))
+
+
+func _window_size() -> Vector2:
+	return get_viewport_rect().size * _interface_scale()
+
+
+func _interface_scale() -> float:
+	return get_viewport().get_final_transform().get_scale().x
+
+
+## How many times the base picture fits in a window.
+static func _fit(window: Vector2) -> float:
+	return minf(window.x / BASE_SIZE.x, window.y / BASE_SIZE.y)
+
+
+## What the game starts with. Rounds up from a third, so that a 1080p screen
+## gets 2×, also when a title bar and a taskbar take some of its height.
+static func first_pixel_size(window: Vector2) -> int:
+	return maxi(1, floori(_fit(window) + 2.0 / 3.0))
+
+
+## Any smaller would show more around the lot than there is.
+static func smallest_pixel_size(window: Vector2) -> int:
+	return maxi(1, floori(_fit(window)))
+
+
+static func largest_pixel_size(window: Vector2) -> int:
+	return maxi(int(CLOSEST), roundi(_fit(window) * CLOSEST))
 
 
 ## The nearest point over the lot. Clamping by cell rather than by screen
@@ -70,8 +118,8 @@ static func snap(point: Vector2, window: Vector2, pixel_scale: float) -> Vector2
 
 func _go_to(point: Vector2) -> void:
 	_center = keep_on_lot(point, lot_size)
-	var stretch := get_viewport().get_final_transform().get_scale().x
-	position = snap(_center, get_viewport_rect().size * stretch, zoom.x * stretch)
+	zoom = Vector2.ONE * pixel_size / _interface_scale()
+	position = snap(_center, _window_size(), pixel_size)
 
 
 func _held(letter: Key, arrow: Key) -> float:

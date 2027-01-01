@@ -43,7 +43,9 @@ static var _pictures: Dictionary[String, SolidModel.Picture] = {}
 
 ## The picture of an item, painted the first time it is asked for.
 static func picture(id: StringName, facing: int) -> SolidModel.Picture:
-	var key := "%s %d" % [id, Facing.normalized(facing)]
+	# What has no front looks the same whichever way it is turned.
+	var turned := Facing.normalized(facing) if Catalogue.find(id).has_front() else 0
+	var key := "%s %d" % [id, turned]
 	if not _pictures.has(key):
 		_pictures[key] = _paint(id, facing)
 	return _pictures[key]

@@ -3,8 +3,10 @@ extends Node2D
 ## Shows the visitors of a night on the lot, and draws their reactions above
 ## everything that stands there. Belongs in a LotView.
 
-const RISES := 3.0
-const SIGN_SIZE := 8
+const RISES := 6.0
+## In art pixels. Never smaller than SIGN_LEAST, in units of the interface.
+const SIGN_SIZE := 16
+const SIGN_LEAST := 8
 const SIGN_COLOR := Color("ffe070")
 
 var board := SymbolBoard.new()
@@ -132,7 +134,7 @@ func _draw() -> void:
 		var size := texture.get_size()
 		var rise := minf(1.0, symbol.age / 0.15) * RISES
 		var fade := clampf((SymbolBoard.SHOWN_FOR - symbol.age) / 0.25, 0.0, 1.0)
-		var at := symbol.at - Vector2(floorf(size.x / 2.0), size.y + rise - 2.0)
+		var at := symbol.at - Vector2(floorf(size.x / 2.0), size.y + rise - 3.0)
 		draw_texture(texture, at, Color(1, 1, 1, fade))
 	for id in _sales:
 		_draw_sale(_sales[id], _lot.view_of(id))
@@ -142,12 +144,18 @@ func _draw() -> void:
 func _draw_sale(sale: Sale, stall: ItemView) -> void:
 	if stall == null:
 		return
+	# Drawn in units of the interface, so that the letters are sharp at any zoom.
+	var zoom := get_canvas_transform().get_scale().x
+	var letters := maxi(SIGN_LEAST, roundi(SIGN_SIZE * zoom))
 	var font := ThemeDB.fallback_font
 	var text := "+" + Purse.yen(sale.share)
 	var roof := stall.picture_rect()
-	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, SIGN_SIZE).x
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x
 	var progress := sale.age / SymbolBoard.SHOWN_FOR
-	var at := Vector2(roof.get_center().x - width / 2.0, roof.position.y + 4.0 - progress * 8.0).round()
+	var at := Vector2(roof.get_center().x, roof.position.y + 8.0 - progress * 16.0).round()
 	var fade := clampf((1.0 - progress) * 4.0, 0.0, 1.0)
-	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, SIGN_SIZE, 4, Color(BuildUi.PANEL, fade))
-	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, SIGN_SIZE, Color(SIGN_COLOR, fade))
+	draw_set_transform(at, 0.0, Vector2.ONE / zoom)
+	var start := Vector2(roundf(-width / 2.0), 0)
+	draw_string_outline(font, start, text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters, maxi(4, letters / 2), Color(BuildUi.PANEL, fade))
+	draw_string(font, start, text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters, Color(SIGN_COLOR, fade))
+	draw_set_transform(Vector2.ZERO)
