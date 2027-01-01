@@ -118,6 +118,30 @@ static func whole_markets() -> Array[Sample]:
 	]
 
 
+const EMPTY_CORNER := Rect2i(9, 8, 3, 4)
+
+
+## The street above, and something added to the corner it leaves empty.
+static func corner() -> Array[Sample]:
+	var street := []
+	for item in whole_markets()[0].layout.items():
+		street.append([item.type.id, item.cell.x, item.cell.y, item.facing])
+	var lane := []
+	for y in range(7, 12):
+		lane.append([&"path", 10, y])
+	var lantern := [[&"lantern", 11, 9]]
+	var bench := [[&"bench", 11, 10, Facing.UP_LEFT]]
+	return [
+		Sample.new("nothing", &"time there", street),
+		Sample.new("a path into it", &"time there", street + lane),
+		Sample.new("a lantern", &"time there", street + lantern),
+		Sample.new("a path and a lantern", &"time there", street + lane + lantern),
+		Sample.new("a path and three lanterns", &"time there", street + lane + lantern + [[&"lantern", 9, 8], [&"lantern", 9, 11]]),
+		Sample.new("a bench", &"time there", street + bench),
+		Sample.new("a path and a bench", &"time there", street + lane + bench),
+	]
+
+
 ## What someone might build first with 3000, and a poor first try.
 static func first_market() -> Sample:
 	return whole_markets()[0]

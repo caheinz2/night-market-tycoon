@@ -28,7 +28,8 @@ func _init() -> void:
 	_compare("5. Lanterns piled up or spread", SampleNights.piled_lanterns(), seeds, first_seed)
 	_compare("6. Three whole markets", SampleNights.whole_markets(), seeds, first_seed)
 	_compare("7. All the money on one idea", SampleNights.single_tricks(), seeds, first_seed)
-	_in_a_row("8. Five evenings in a row, left unchanged", SampleNights.to_repeat(), seeds, first_seed)
+	_corner("8. Something added to the empty corner of the street", SampleNights.corner(), seeds, first_seed)
+	_in_a_row("9. Five evenings in a row, left unchanged", SampleNights.to_repeat(), seeds, first_seed)
 	quit()
 
 
@@ -54,6 +55,22 @@ func _compare(title: String, samples: Array, seeds: int, first_seed: int) -> voi
 			measures.append(&"mood")
 		for measure in measures:
 			_print_change(sample.name, measure, replays[sample.against], replays[i])
+
+
+## What draws people into a part of the lot that has nothing to buy.
+func _corner(title: String, samples: Array, seeds: int, first_seed: int) -> void:
+	print("\n%s" % title)
+	print("%-31s %-24s %-20s %-10s %-10s %s" % ["", "part of all time there", "strolling on paths", "rests", "takings", "mood"])
+	var nothing := 0.0
+	for sample: SampleNights.Sample in samples:
+		var replay := Replay.new(sample.layout, seeds, first_seed, SampleNights.EMPTY_CORNER)
+		var there := replay.average(&"time there")
+		if nothing == 0.0:
+			nothing = there
+		print("%-31s %-24s %-20s %-10s %-10s %.2f" % [
+			sample.name, "%4.1f%%±%.1f, %.1f times" % [there, replay.spread(&"time there"), there / nothing],
+			"%.0f%%" % replay.average(&"on paths"), "%.0f" % replay.average(&"rests"),
+			"%.0f" % replay.average(&"takings"), replay.average(&"mood")])
 
 
 ## Crowd, mood and takings of each evening, as word gets around.

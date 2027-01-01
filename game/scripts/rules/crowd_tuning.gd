@@ -47,21 +47,29 @@ const SPEED: Array[float] = [1.1, 1.6]
 const STAY: Array[float] = [50.0, 90.0]
 
 # Strolling
-const STROLL_REACH := 4
-const STROLL_CHOICES := 10
-const PULL_LIGHT := 1.0
+const STROLL_REACH := 6
+const STROLL_CHOICES := 24
+## For a full glow; a cell beside a lantern has 0.75. Only the stronger of this
+## and PULL_PATH counts. That is always the path up to about 2.6, and above it
+## lanterns also pull people along the paths.
+const PULL_LIGHT := 2.5
 const PULL_SMELL := 0.8
-const PULL_PATH := 0.35
+const PULL_PATH := 2.0
 const PULL_CHANCE := 0.5
 ## Where someone has just been loses its pull.
-const BEEN_THERE := 0.6
+const BEEN_THERE := 1.3
 const BEEN_THERE_REACH := 2.5
 const PLACES_REMEMBERED := 4
 const PAUSE: Array[float] = [0.3, 1.5]
+## How much longer they stand still in a full glow. Beside a lantern, where the
+## glow is 0.75, that makes four times as long.
+const LINGER_IN_LIGHT := 4.0
 ## Someone of average patience goes home after this long without anything new.
 const BORED_AFTER := 35.0
 ## How much farther a cell without a path feels.
 const OFF_PATH := 1.4
+## The same on a stroll, when people have no reason to cut across.
+const STROLL_OFF_PATH := 5.0
 
 # Choosing a stall, and queueing
 const WORTH_IT := 0.3
@@ -84,11 +92,18 @@ const WANTS_SEAT := 0.75
 const SEAT_HALF_WALK := 6.0
 const SEATS_PER_BENCH := 2
 const STAY_LONGER := 10.0
+## Someone of average patience wants a rest after this long on their feet.
+const TIRED_AFTER := 30.0
+const REST_FOR := 8.0
+## Only a bench this near tempts them: a rest isn't worth a detour.
+const REST_WALK := 4.0
 
 # Mood
 const MOOD_START := 0.6
 const MOOD_BOUGHT := 0.15
 const MOOD_SAT := 0.1
+## Less than a seat for a meal, or benches alone would make a good market.
+const MOOD_RESTED := 0.03
 const MOOD_NO_SEAT := -0.1
 const MOOD_GAVE_UP := -0.15
 const MOOD_TURNED_AWAY := -0.05

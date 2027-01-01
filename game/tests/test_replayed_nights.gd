@@ -36,6 +36,15 @@ func test_spreading_lanterns_beats_piling_them_up() -> String:
 	return "" if takings[1] > takings[0] * 1.3 else "takings, piled up and spread: %s" % [takings]
 
 
+func test_a_lane_or_a_lantern_doubles_the_time_in_an_empty_corner() -> String:
+	var there: Array[float] = []
+	for sample in SampleNights.corner().slice(0, 4):
+		there.append(Replay.new(sample.layout, NIGHTS, 1, SampleNights.EMPTY_CORNER).average(&"time there"))
+	if there[1] > there[0] * 2.0 and there[2] > there[0] * 2.0 and there[3] > maxf(there[1], there[2]) * 1.15:
+		return ""
+	return "percent of all time there, with nothing, a lane, a lantern, both: %s" % [there]
+
+
 func _averages(samples: Array[SampleNights.Sample], measure: StringName, nights := NIGHTS) -> Array[float]:
 	var averages: Array[float] = []
 	for sample in samples:
