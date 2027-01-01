@@ -5,6 +5,10 @@
   classes with no nodes, so tests can run it without a screen. Nodes draw it and take input.
 - Sizes in the view scripts are art pixels: a tile is 64×32, a cell of a model 32×32.
   Models that start with `SolidModel.small` are older art at double size, to be redrawn.
+- Japanese text comes from `SignArt`, drawn by hand. Only real words that suit their
+  sign; list new ones in `test_signs.gd`. Look at each at 2×: slanted, thin strokes
+  run together, and a character that looks like another one has to go.
+- What stands behind a counter is easily hidden by a cloth in front of it. See `StallArt`.
 - Whatever is drawn on the lot gets its light from `EveningLight`: give it one of
   its materials, with the node where the thing stands and the picture moved by its
   `offset`. Pictures are painted for early dusk, and glowing pixels have an alpha of 254.

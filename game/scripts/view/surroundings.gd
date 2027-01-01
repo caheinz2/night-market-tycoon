@@ -70,23 +70,45 @@ func _draw() -> void:
 		draw_texture(piece.texture, piece.at, Color(piece.nearness, (piece.foot - REACH.position.y) / REACH.size.y, 1))
 
 
-## The gate, for LotView.things. It comes in two halves, each sorted by
+## The gate, for LotView.things. It is cut in two halves, each sorted by
 ## itself, so that people can walk through between the posts.
 static func add_gate(things: Node2D) -> void:
+	var art := _paint_gate()
+	# Where the two cells meet, which is the same column all the way up.
+	var seam := int(-SolidModel.CELL - art.offset.x) + 16
+	var width := art.image.get_width()
 	for half in MarketLayout.GATE.size():
-		var m := SolidModel.small(Vector2(16, 16))
-		m.box(Vector3(7, 0, 24), Vector3(2, 16, 3), ItemArt.RED)
-		m.box(Vector3(7, 0, 19), Vector3(1, 16, 3), ItemArt.CREAM).striped(ItemArt.RED, 1, 4)
-		m.box(Vector3(7, 0 if half == 0 else 14, 0), Vector3(2, 2, 29), ItemArt.RED.darkened(0.15))
-		m.ball(Vector3(9, 4 if half == 0 else 12, 15), Vector3(2.5, 2.5, 3.5), ItemArt.PAPER).glow()
-		var art := m.paint()
+		var part := Rect2i(seam, 0, width - seam, art.image.get_height()) if half == 0 \
+				else Rect2i(0, 0, seam, art.image.get_height())
 		var sprite := Sprite2D.new()
-		sprite.texture = art.texture
+		sprite.texture = ImageTexture.create_from_image(art.image.get_region(part))
 		sprite.centered = false
-		sprite.material = EveningLight.standing()
-		sprite.offset = art.offset
+		sprite.material = EveningLight.standing_along_y()
 		sprite.position = IsoGrid.point_to_screen(Vector2(MarketLayout.GATE[half]) - Vector2(0.5, 0))
+		sprite.offset = art.offset + Vector2(part.position) \
+				+ IsoGrid.point_to_screen(Vector2(MarketLayout.GATE[0]) - Vector2(0.5, 0)) - sprite.position
 		things.add_child(sprite)
+
+
+## Red posts and a tiled ridge, 夜市 on the board and a string of lanterns below it.
+static func _paint_gate() -> SolidModel.Picture:
+	var m := SolidModel.new(Vector2(32, 64))
+	var dark := NIGHT.lightened(0.1)
+	for y: float in [1, 59]:
+		m.box(Vector3(14, y, 4), Vector3(4, 4, 62), ItemArt.RED.darkened(0.1))
+		m.box(Vector3(13, y - 1.0, 0), Vector3(6, 6, 5), dark)
+	m.box(Vector3(14, 0, 43), Vector3(4, 64, 3), ItemArt.RED)
+	m.box(Vector3(13, -4, 65), Vector3(6, 72, 4), ItemArt.RED)
+	m.box(Vector3(12, -6, 69), Vector3(8, 76, 2), dark)
+	m.box(Vector3(15, 5, 46), Vector3(2, 54, 19), ItemArt.CREAM.lightened(0.3)) \
+			.drawn(SignArt.board("夜市", Vector2i(54, 19), SignArt.LARGE, 8), {SignArt.INK: NIGHT}, SolidModel.RIGHT)
+	for i in 6:
+		var at := Vector3(19, 9.5 + i * 9.0, 37)
+		var is_red := i % 2 == 0
+		m.box(at + Vector3(-1, -1, 4), Vector3(2, 2, 2), SolidModel.OUTLINE)
+		m.ball(at, Vector3(3.5, 3.5, 4.5), StallArt.LANTERN_RED if is_red else ItemArt.PAPER).glow() \
+				.lined(Color("d23a26") if is_red else Color("f5bd62"), 2, 3)
+	return m.paint()
 
 
 func _kind_at(cell: Vector2i) -> GroundArt.Kind:
