@@ -10,7 +10,11 @@ func _init() -> void:
 		printerr("needs at least 1 night")
 		quit(1)
 		return
-	var suite: Object = load("res://tests/test_market_night.gd").new()
+	var script: GDScript = load("res://tests/test_market_night.gd")
+	if script == null or not script.can_instantiate():
+		quit(1)
+		return
+	var suite: Object = script.new()
 	var problem: String = suite.random_changes(nights, first_seed)
-	print("%d nights from seed %d: %s" % [nights, first_seed, "nobody got stuck" if problem == "" else "FAILED, " + problem])
+	print("%d nights from seed %d: %s" % [nights, first_seed, "no problem reported" if problem == "" else "FAILED, " + problem])
 	quit(0 if problem == "" else 1)

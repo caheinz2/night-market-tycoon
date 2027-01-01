@@ -14,10 +14,9 @@ FNR == 1 { close_log(); log_name = FILENAME }
 	sub(/^@fail /, "")
 	if (test == "") loose = loose $0 "\n"
 	else { bad[test] = 1; sub(/^[^:]*: /, ""); why[test] = why[test] "  " $0 "\n" }
-	in_message = 1
 	next
 }
-/^@end / { took[$3 " " $4] = $2; ended++; last = test; test = ""; in_message = 0; next }
+/^@end / { took[$3 " " $4] = $2; ended++; last = test; test = ""; next }
 /^@finished / { finished = 1; complete++; if ($2 > found) found = $2; next }
 test != "" {
 	if (is_error($0)) bad[test] = 1
@@ -26,7 +25,10 @@ test != "" {
 }
 # Outside any test, such as a script that doesn't load. Every process says so, once is enough.
 {
-	if (is_error($0)) loose_errors = 1
+	if (is_error($0)) {
+		loose_errors = 1
+		if (!($0 in seen)) outside = outside "(outside any test, " (last == "" ? "before the first" : "after " last) ")\n"
+	}
 	if (!($0 in seen)) { seen[$0] = 1; outside = outside $0 "\n" }
 }
 END {

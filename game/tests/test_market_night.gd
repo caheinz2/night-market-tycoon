@@ -603,7 +603,8 @@ func random_changes(nights: int, first_seed := 0) -> String:
 		for tally: StallTally in night.tallies.values():
 			if tally.queued != tally.bought + tally.gave_up + tally.turned_away or tally.noticed > night.arrived:
 				return "seed %d: the tally of a %s doesn't add up" % [random_seed, tally.type.name]
-	return "" if changes > nights * 10 else "only %d changes" % changes
+	# A single quiet night being replayed is fine; a whole run of them proves little.
+	return "" if nights < 8 or changes > nights * 20 else "only %d changes" % changes
 
 
 # --- Helpers ---

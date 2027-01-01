@@ -7,7 +7,14 @@ set -euo pipefail
 cd "$(dirname "$0")/../game"
 godot="${GODOT:-godot}"
 log="$(mktemp)"; trap 'rm -f "$log"' EXIT
-# Godot can report a script error and still exit 0 or never stop, so look for errors too.
-"$godot" --headless --path . --import > /dev/null 2>&1
-timeout 900 "$godot" --headless --path . --script res://tests/fiddle_nights.gd -- "$@" 2>&1 | tee "$log"
-if grep -qE 'SCRIPT ERROR|Parse Error|^ERROR:' "$log"; then echo "FAILED: errors above"; exit 1; fi
+# Godot can report a script error and still exit 0, so look for errors too.
+run() {
+  local status=0
+  timeout 900 "$godot" --headless --path . "$@" > >(tee "$log") 2>&1 || status=$?
+  wait $! || true
+  if [ $status -ne 0 ] || grep -qE 'SCRIPT ERROR|Parse Error|^ERROR:' "$log"; then
+    echo "FAILED: see above (exit code $status)"; exit 1
+  fi
+}
+run --import >&2
+run --script res://tests/fiddle_nights.gd -- "$@"
