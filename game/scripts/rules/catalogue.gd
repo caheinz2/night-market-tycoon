@@ -4,7 +4,7 @@ extends RefCounted
 
 static var _all: Array[ItemType] = [
 	ItemType.new(&"yakitori", "Yakitori stall", ItemType.Kind.FOOD_STALL, 2, 600,
-			"Cheap to set up. Its smell draws hungry people, who like a seat nearby.", 30),
+			"Cheaper than ramen. Its smell draws hungry people, who like a seat too.", 30),
 	ItemType.new(&"ramen", "Ramen cart", ItemType.Kind.FOOD_STALL, 2, 1000,
 			"Earns more a meal. Its smell draws hungry people, who like a seat too.", 50),
 	ItemType.new(&"goldfish", "Goldfish scooping", ItemType.Kind.GAME_STALL, 2, 500,
