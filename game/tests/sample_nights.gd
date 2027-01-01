@@ -149,6 +149,12 @@ static func single_tricks() -> Array[Sample]:
 	]
 
 
+## Left as they are for several evenings, to see what word of mouth does.
+static func to_repeat() -> Array[Sample]:
+	var tricks := single_tricks()
+	return [tricks[0], tricks[1], tricks[2], dark_corner()]
+
+
 static func _paths(from: int, to: int, y: int) -> Array:
 	var paths := []
 	for x in range(from, to):

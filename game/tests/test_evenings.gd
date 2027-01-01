@@ -134,11 +134,17 @@ func test_several_evenings_add_up() -> String:
 			return "after evening %d there is %d, not %d" % [i + 1, _purse.money, expected]
 		if summary.happy + summary.content + summary.disappointed != summary.visitors:
 			return "the moods don't cover everyone"
+		if absi(summary.visitors - _evenings.crowd) > CrowdTuning.VISITORS_SPREAD:
+			return "%d came on evening %d, not about %d" % [summary.visitors, i + 1, _evenings.crowd]
+		if i == 0 and (_evenings.crowd != WordOfMouth.USUAL or summary.crowd_tomorrow <= WordOfMouth.USUAL or not summary.word.begins_with("Word gets around")):
+			return "after a good first evening %d are to come: '%s'" % [summary.crowd_tomorrow, summary.word]
 		_evenings.open()
 		if _evenings.night_run.is_running():
 			return "it opened again over the summary"
 		_evenings.go_on()
 		_evenings.go_on()
+		if _evenings.crowd != summary.crowd_tomorrow:
+			return "%d are expected, but the summary said %d" % [_evenings.crowd, summary.crowd_tomorrow]
 	if seeds.size() != 4:
 		return "evenings share a seed"
 	return "" if _layout.items().size() == sample.layout.items().size() else "the layout changed overnight"
@@ -150,6 +156,8 @@ func test_an_empty_lot_is_never_a_dead_end() -> String:
 	if summary.share != 0 or not summary.observation.begins_with("There was nothing to buy"):
 		return "it says '%s'" % summary.observation
 	_evenings.go_on()
+	if _evenings.crowd != WordOfMouth.USUAL:
+		return "an empty lot brings %d people" % _evenings.crowd
 	return "" if _evenings.is_arranging() and _purse.money == 3000 else "can't go on with %d" % _purse.money
 
 

@@ -33,6 +33,32 @@ func test_visitors_come_singly_then_mostly_in_the_middle() -> String:
 	return ""
 
 
+func test_extra_people_join_the_usual_ones() -> String:
+	var layout := MarketLayout.new()
+	var usual := _who_comes(layout, 0)
+	var more := _who_comes(layout, 60)
+	if more.size() != usual.size() + 60:
+		return "%d came instead of %d" % [more.size(), usual.size() + 60]
+	for id in usual:
+		if more.get(id) != usual[id]:
+			return "visitor %d is someone else, or comes at another time" % id
+	return ""
+
+
+## When each person arrives and who they are, by id.
+func _who_comes(layout: MarketLayout, extra: int) -> Dictionary[int, Array]:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var night := MarketNight.new(layout, rng, extra)
+	var people: Dictionary[int, Array] = {}
+	while night.time() < CrowdTuning.LAST_ARRIVAL + 1.0:
+		night.step()
+		for visitor in night.visitors:
+			if not people.has(visitor.id):
+				people[visitor.id] = [night.time(), visitor.rng.seed, visitor.hunger, visitor.speed]
+	return people
+
+
 func test_visitors_enter_and_leave_by_the_gate() -> String:
 	var night := _night(_market())
 	var here: Dictionary[int, bool] = {}

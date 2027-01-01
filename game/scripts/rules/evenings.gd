@@ -7,6 +7,9 @@ var purse: Purse
 var night_run: NightRun
 ## Which evening it is, from 1.
 var number := 1
+## How many people to expect this evening, give or take a few. While there is
+## a summary, that is still the evening it is about.
+var crowd := WordOfMouth.USUAL
 ## How the night went, until the player goes on to the next evening; else null.
 var summary: NightSummary
 
@@ -15,7 +18,8 @@ var _market_seed: int
 var _collected := 0
 
 
-## The same market seed brings the same crowds, evening by evening.
+## The same market seed brings the same usual people, evening by evening. How
+## many come on top of them depends on the evenings before.
 func _init(p_purse: Purse, p_night_run: NightRun, market_seed: int) -> void:
 	purse = p_purse
 	night_run = p_night_run
@@ -32,18 +36,24 @@ func seed_tonight() -> int:
 	return hash([_market_seed, number])
 
 
+## Those who come on top of the usual crowd.
+func extra_people() -> int:
+	return crowd - WordOfMouth.USUAL
+
+
 ## Opens the market, unless it is open or there is still a summary to read.
 func open() -> void:
 	if not is_arranging():
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_tonight()
-	night_run.open(rng)
+	night_run.open(rng, extra_people())
 
 
 ## Leaves the summary behind. The layout and the money stay as they are.
 func go_on() -> void:
 	if summary != null:
+		crowd = summary.crowd_tomorrow
 		summary = null
 		number += 1
 
@@ -57,4 +67,4 @@ func _collect(night: MarketNight) -> void:
 
 func _sum_up(night: MarketNight) -> void:
 	_collected = 0
-	summary = NightSummary.new(night, night_run.layout)
+	summary = NightSummary.new(night, night_run.layout, crowd)

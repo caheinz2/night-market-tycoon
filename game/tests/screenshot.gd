@@ -28,6 +28,8 @@ func _init() -> void:
 				_run_night(main, random_seed + i, 300.0)
 		elif arg.begins_with("seed="):
 			random_seed = int(arg.trim_prefix("seed="))
+		elif arg.begins_with("crowd="):
+			main.evenings.crowd = int(arg.trim_prefix("crowd="))
 		elif arg.begins_with("night="):
 			_run_night(main, random_seed, float(arg.trim_prefix("night=")))
 		elif arg == "previews":
@@ -74,7 +76,7 @@ func _run_night(main: Node, random_seed: int, seconds: float) -> void:
 	const FRAME := 0.05
 	var rng := RandomNumberGenerator.new()
 	rng.seed = random_seed
-	main.night_run.open(rng)
+	main.night_run.open(rng, main.evenings.extra_people())
 	for i in roundi(seconds / FRAME):
 		if main.evenings.summary == null:
 			main._process(FRAME)

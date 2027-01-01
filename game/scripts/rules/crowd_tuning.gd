@@ -89,3 +89,13 @@ const MOOD_NOTHING_BOUGHT := -0.15
 const MOOD_WAITING := -0.01
 const WAIT_FREELY := 6.0
 const HAPPY_FROM := 0.8
+
+# Word of mouth, from one evening to the next
+## The most people to expect. A few more can come, as on any evening.
+const MOST_VISITORS := 120
+## The average mood that keeps the crowd as it is.
+const MOOD_SPREADS_WORD := 0.72
+## How many more people come for each whole point of mood above that, and how
+## many fewer below it.
+const WORD_PER_MOOD := 200.0
+const MOST_CHANGE := 15.0

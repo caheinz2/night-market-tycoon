@@ -2,6 +2,7 @@
 
 Newest first. Each entry: date, what was decided, why, who decided, and how hard it is to undo.
 
+- **2027-01-01 · The average mood people leave with decides the next crowd** (Claude). At 0.72 it stays the same; above that up to 15 more people come, below it up to 15 fewer, always between 60 and 120. More people are harder to please, so a good street settles near 90 and only a better market gets further. 0.72 is about what three lit stalls without benches or paths reach, so light alone hardly makes the crowd grow. Easy to change: it is in `CrowdTuning` and `WordOfMouth`.
 - **2026-12-31 · The crowd can grow to about twice the usual** (PM guess). It builds up over several happy evenings and stops when the market can't keep that many people happy. #19 measures whether the lot can hold them. Easy to change.
 - **2026-12-31 · The next stalls are taiyaki, a shooting gallery, and toys and masks** (PM guess). Each asks something else of the layout: no benches needed, noticed from far off, or bought on the way out. Easy to change.
 - **2026-12-31 · The summary covers the lot until you go on** (Claude). It says what the night was like, so it shouldn't be missed or go stale while you build. Rearranging goes on in the next evening. Easy to change.

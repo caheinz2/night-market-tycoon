@@ -98,7 +98,7 @@ func _add_choice(button: Button) -> void:
 func open() -> void:
 	if evenings.is_arranging():
 		# So that an odd night can be looked at again.
-		print("Evening %d with seed %d" % [evenings.number, evenings.seed_tonight()])
+		print("Evening %d with seed %d, about %d people" % [evenings.number, evenings.seed_tonight(), evenings.crowd])
 		evenings.open()
 
 
