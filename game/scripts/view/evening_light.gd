@@ -43,18 +43,20 @@ vec3 in_light(vec3 color, vec2 spot) {
 	return color * mix(sky, lamp, textureLod(light_map, spot, 0.0).r);
 }
 "
-## `flat_ground` is for what lies on the ground instead of standing on it, and
+## `slope` is how far down the foot of a picture goes for every pixel to the
+## right, for what is wider than its cell. `flat_ground` is for what lies on the ground instead of standing on it, and
 ## `sway` how many pixels the top of a picture moves to each side.
 const THINGS := "
 uniform bool flat_ground = false;
 uniform float sway = 0.0;
+uniform float slope = 0.0;
 varying vec2 spot;
 varying vec4 tint;
 varying float own_time;
 void vertex() {
 	vec2 foot = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xy;
 	vec2 here = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
-	spot = on_map(vec2(here.x, flat_ground ? here.y : foot.y));
+	spot = on_map(vec2(here.x, flat_ground ? here.y : foot.y + (here.x - foot.x) * slope));
 	tint = COLOR;
 	// Neighbours shouldn't move as one.
 	own_time = TIME + foot.x * 0.37 + foot.y * 0.73;
@@ -91,6 +93,14 @@ static func standing() -> ShaderMaterial:
 static func lying() -> ShaderMaterial:
 	var lit := material(&"lying", THINGS)
 	lit.set_shader_parameter("flat_ground", true)
+	return lit
+
+
+## For something long that runs along the y of the lot. In parts, the light
+## goes on from one into the next.
+static func standing_along_y() -> ShaderMaterial:
+	var lit := material(&"standing along y", THINGS)
+	lit.set_shader_parameter("slope", -IsoGrid.TILE_SIZE.y / IsoGrid.TILE_SIZE.x)
 	return lit
 
 

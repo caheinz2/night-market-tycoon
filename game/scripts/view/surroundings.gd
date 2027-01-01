@@ -83,7 +83,7 @@ static func add_gate(things: Node2D) -> void:
 		var sprite := Sprite2D.new()
 		sprite.texture = ImageTexture.create_from_image(art.image.get_region(part))
 		sprite.centered = false
-		sprite.material = EveningLight.standing()
+		sprite.material = EveningLight.standing_along_y()
 		sprite.position = IsoGrid.point_to_screen(Vector2(MarketLayout.GATE[half]) - Vector2(0.5, 0))
 		sprite.offset = art.offset + Vector2(part.position) \
 				+ IsoGrid.point_to_screen(Vector2(MarketLayout.GATE[0]) - Vector2(0.5, 0)) - sprite.position

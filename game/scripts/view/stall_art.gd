@@ -12,6 +12,8 @@ const RED := ItemArt.RED
 const NAVY := ItemArt.NAVY
 const IRON := ItemArt.IRON
 const LANTERN_RED := Color("ff5a3a")
+## What the price boards say, which has to be what the Catalogue asks.
+const PRICES: Dictionary[StringName, String] = {&"yakitori": "三十円", &"ramen": "五十円"}
 const PRICE_INKS: Dictionary[String, Color] = {SignArt.INK: Color("2b2130")}
 ## Brighter than white, as the dusk in every picture takes some away.
 const ON_DARK: Dictionary[String, Color] = {SignArt.INK: Color(1.4, 1.35, 1.1)}
@@ -56,7 +58,7 @@ static func yakitori() -> SolidModel:
 	# The counter, with what a skewer costs.
 	m.box(Vector3(4, 17, 0), Vector3(56, 12, 16), WOOD).lined(WOOD.darkened(0.25), 0, 7)
 	m.box(Vector3(4, 29, 0), Vector3(56, 0.5, 3), DARK_WOOD)
-	_price(m, "三十円", Vector3(8, 29, 4))
+	_price(m, PRICES[&"yakitori"], Vector3(8, 29, 2))
 	m.box(Vector3(3, 16, 16), Vector3(58, 15, 2), WOOD.lightened(0.22)).lined(WOOD, 1, 5)
 	# The grill, its coals, and skewers of meat with spring onion between.
 	m.box(Vector3(5, 19, 18), Vector3(33, 10, 3), IRON).lined(IRON.darkened(0.3), 0, 6)
@@ -94,7 +96,7 @@ static func ramen() -> SolidModel:
 	for x: float in [11, 24, 37, 50]:
 		m.box(Vector3(x, 11.5, 10), Vector3(3, 0.5, 1), IRON)
 		m.box(Vector3(x, 11.5, 16), Vector3(3, 0.5, 1), IRON)
-	_price(m, "五十円", Vector3(30, 26, 8))
+	_price(m, PRICES[&"ramen"], Vector3(30, 28, 8))
 	m.box(Vector3(4, 11, 20), Vector3(56, 17, 2), WOOD.lightened(0.25)).lined(WOOD, 1, 6)
 	for x: float in [4, 58]:
 		m.box(Vector3(x, 11, 22), Vector3(2, 2, 36), DARK_WOOD)
@@ -121,12 +123,12 @@ static func ramen() -> SolidModel:
 	m.box(Vector3(6, 0, 40), Vector3(52, 1, 17), CREAM.lightened(0.3)) \
 			.drawn(SignArt.board("ラーメン", Vector2i(52, 17)), PRICE_INKS, SolidModel.BACK)
 	_paper_lantern(m, Vector3(61, 24, 37))
-	for x: float in [9, 24, 39]:
-		m.box(Vector3(x + 1, 28, 0), Vector3(1, 1, 8), DARK_WOOD)
-		m.box(Vector3(x + 5, 28, 0), Vector3(1, 1, 8), DARK_WOOD)
-		m.box(Vector3(x + 1, 31, 0), Vector3(1, 1, 8), DARK_WOOD)
-		m.box(Vector3(x + 5, 31, 0), Vector3(1, 1, 8), DARK_WOOD)
-		m.box(Vector3(x, 27, 8), Vector3(7, 5, 2), RED.lightened(0.1))
+	for x: float in [8, 20]:  # Clear of the price.
+		m.box(Vector3(x + 1, 28, 0), Vector3(1, 1, 7), DARK_WOOD)
+		m.box(Vector3(x + 5, 28, 0), Vector3(1, 1, 7), DARK_WOOD)
+		m.box(Vector3(x + 1, 31, 0), Vector3(1, 1, 7), DARK_WOOD)
+		m.box(Vector3(x + 5, 31, 0), Vector3(1, 1, 7), DARK_WOOD)
+		m.box(Vector3(x, 27, 7), Vector3(7, 5, 2), RED.lightened(0.1))
 	m.vent = Vector3(51, 6, 82)
 	return m
 
@@ -202,7 +204,7 @@ static func _wheel(m: SolidModel, right: bool) -> void:
 
 
 static func _price(m: SolidModel, text: String, at: Vector3) -> void:
-	m.box(at, Vector3(27, 0.5, 11), CREAM.lightened(0.3)).drawn(SignArt.board(text, Vector2i(27, 11), SignArt.SMALL), PRICE_INKS)
+	m.box(at, Vector3(29, 0.5, 13), CREAM.lightened(0.3)).drawn(SignArt.board(text, Vector2i(29, 13), SignArt.SMALL), PRICE_INKS)
 
 
 ## Ramune, with a marble in the neck of every bottle.
