@@ -20,6 +20,12 @@ const COLORS: Dictionary[Kind, Color] = {
 	Kind.YARD: Color("6d6a55"),
 }
 
+## The stones of a path within its cell.
+const STONES: Array[Rect2] = [
+	Rect2(0, 0, 20, 12), Rect2(20, 0, 12, 20), Rect2(12, 20, 20, 12), Rect2(0, 12, 12, 20), Rect2(12, 12, 8, 8),
+]
+const MOSS := Color("6f7a58")
+
 static var _overlays: Dictionary[String, Texture2D] = {}
 
 
@@ -89,15 +95,16 @@ static func _color_at(kind: Kind, x: float, y: float, speckle: float) -> Color:
 	var color := COLORS[kind]
 	match kind:
 		Kind.PATH:
-			# Flagstones: two rows, with the joints staggered, each worn its own way.
-			var row := floori(y / 16.0)
-			var along := fposmod(x + 8.0 * (1 - row), 32.0)
-			if fposmod(along, 16.0) < 1.0 or fposmod(y, 16.0) < 1.0:
-				return color.darkened(0.38)
-			var stone := color.darkened([0.0, 0.05, 0.07, 0.02][row * 2 + floori(along / 16.0)])
-			if fposmod(along, 16.0) < 2.0 or fposmod(y, 16.0) < 2.0:
-				return stone.lightened(0.12)
-			return stone.darkened(0.08) if speckle < 0.12 else stone
+			# Cut stones of two sizes, four long ones around a small one, which
+			# go on into the next cell whichever way the path runs.
+			var stone := STONES.find_custom(func(area: Rect2) -> bool: return area.has_point(Vector2(x, y)))
+			var inside := Vector2(x, y) - STONES[stone].position
+			if inside.x < 1.0 or inside.y < 1.0:
+				return MOSS if speckle < 0.3 else color.darkened(0.42)
+			var worn := color.darkened([0.0, 0.07, 0.03, 0.09, 0.16][stone])
+			if inside.x < 2.0 or inside.y < 2.0:
+				return worn.lightened(0.16)
+			return worn.darkened(0.08) if speckle < 0.12 else worn
 		Kind.RAIL:
 			if absf(x - 9.0) < 1.5 or absf(x - 23.0) < 1.5:
 				return Color("b7b3c0") if fposmod(x, 2.0) < 1.0 else Color("8d8898")
