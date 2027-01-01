@@ -2,6 +2,7 @@ extends RefCounted
 ## Real mouse and key events through the whole main scene.
 
 const Main := preload("res://scripts/main.gd")
+const SampleCatalogue := preload("res://tests/sample_catalogue.gd")
 
 var _main: Main
 var _root: Window
@@ -177,7 +178,23 @@ func _overlap(with_note: bool) -> String:
 
 
 func test_toolbar_text_fits_its_button() -> String:
+	return await _with_few_and_many(_check_button_text)
+
+
+func _with_few_and_many(check: Callable) -> String:
+	var problem: String = await check.call()
+	SampleCatalogue.use()
+	var with_many: String = await check.call()
+	SampleCatalogue.put_back()
+	return problem if problem != "" else with_many
+
+
+func _check_button_text() -> String:
 	await _open()
+	_main.build_ui.input.shelf.show_next()
+	await _frames()
+	_main.build_ui.input.shelf.show_next()
+	await _frames()
 	var problem := ""
 	for button: Button in _main.build_ui.tools.values():
 		var labels := button.find_children("*", "Label", false, false)
@@ -186,11 +203,17 @@ func test_toolbar_text_fits_its_button() -> String:
 		for label: Label in labels:
 			if not button.get_global_rect().encloses(label.get_global_rect()):
 				problem = "'%s' at %s sticks out of its button at %s" % [label.text, label.get_global_rect(), button.get_global_rect()]
+			if label.get_minimum_size().x > button.size.x:
+				problem = "'%s' is too wide for its button" % label.text
 	_main.free()
 	return problem
 
 
 func test_toolbar_pictures_fit_at_any_window_size() -> String:
+	return await _with_few_and_many(_check_pictures)
+
+
+func _check_pictures() -> String:
 	await _open()
 	var before := _root.size
 	var problem := ""
@@ -199,8 +222,11 @@ func test_toolbar_pictures_fit_at_any_window_size() -> String:
 		await _frames()
 		for picture in _main.build_ui._pictures:
 			var button := (picture.get_parent() as Control).get_global_rect().grow(1.0)
-			if not button.encloses(picture.get_global_rect()) or picture.size.y > BuildUi.PICTURE_ROOM.y + 0.01:
+			if not button.encloses(picture.get_global_rect()) or picture.size.y > BuildUi.PICTURE_HEIGHT + 0.01:
 				problem = "at %s a picture at %s doesn't fit %s" % [size, picture.get_global_rect(), button]
+			var times := picture.size.x * _root.get_final_transform().get_scale().x / picture.texture.get_width()
+			if size.y >= 720 and not (is_equal_approx(times, 1.0) or is_equal_approx(times, 2.0)):
+				problem = "at %s a picture is shown at %.2f×" % [size, times]
 	_root.size = before
 	_main.free()
 	return problem
@@ -248,3 +274,150 @@ func _previews() -> Array:
 		if child is ItemView and child.preview != ItemView.Preview.NONE:
 			found.append([child.cell, child.preview])
 	return found
+
+
+func test_sixteen_things_with_mouse_or_keys_alone() -> String:
+	SampleCatalogue.use()
+	await _open()
+	var problem := await _use_groups()
+	_main.free()
+	SampleCatalogue.put_back()
+	return problem
+
+
+func _use_groups() -> String:
+	var ui := _main.build_ui
+	var builder := _main.builder
+	_key(KEY_8)
+	if builder.tool == null or builder.tool.id != &"candy":
+		return "8 didn't pick the last stall"
+	_key(KEY_TAB)
+	if ui.tools[&"candy"].visible or not ui.tools[&"lantern"].visible or builder.tool.id != &"candy":
+		return "Tab should show the other group and leave the thing in hand"
+	_key(KEY_1)
+	if builder.tool.id != &"lantern":
+		return "1 picked %s in the second group" % builder.tool.id
+	_key(KEY_ESCAPE)
+	await _frames()
+	_click((ui.tabs.get_child(0) as Control).get_global_rect().get_center())
+	await _frames()
+	_click(ui.tools[&"toys"].get_global_rect().get_center())
+	if builder.tool == null or builder.tool.id != &"toys":
+		return "the mouse couldn't pick a thing from the first group"
+	return "" if _main.layout.items().is_empty() else "a click on the toolbar reached the lot"
+
+
+func test_pointing_at_a_tool_says_what_it_is_for() -> String:
+	await _open()
+	var problem := await _point_at_tools()
+	_main.free()
+	return problem
+
+
+func _point_at_tools() -> String:
+	var ui := _main.build_ui
+	for type in Catalogue.all():
+		_move_mouse(ui.tools[type.id].get_global_rect().get_center())
+		await _frames()
+		if not ui.panel.visible or ui._about.text != type.about:
+			return "pointing at %s says '%s'" % [type.id, ui._about.text]
+		if type.is_stall() != ui._title.text.contains(Purse.yen(type.sells_at)):
+			return "pointing at %s is titled '%s'" % [type.id, ui._title.text]
+		if ui._about.get_line_count() > 2 or ui._title.get_line_count() > 1:
+			return "the words about %s take too many lines" % type.id
+	_key(KEY_2)
+	if ui._about.text != Catalogue.all()[-1].about:
+		return "what is pointed at should come before what is in hand"
+	_move_mouse(_at(Vector2(4, 4)))
+	await _frames()
+	if ui._about.text != Catalogue.all()[1].about:
+		return "with a ramen cart in hand it says '%s'" % ui._about.text
+	_key(KEY_ESCAPE)
+	return "" if not ui.panel.visible else "it still says something"
+
+
+func test_a_blocked_bench_says_so() -> String:
+	await _open()
+	var problem := await _block_bench()
+	_main.free()
+	return problem
+
+
+func _block_bench() -> String:
+	var ui := _main.build_ui
+	_main.layout.place(&"lantern", Vector2i(5, 6))
+	_key(KEY_5)
+	_move_mouse(_at(Vector2(5, 5)))
+	await _frames()
+	if not ui.note.visible or not ui._note_text.text.ends_with("something is in front. R turns it"):
+		return "the note says '%s'" % ui._note_text.text
+	if _previews() != [[Vector2i(5, 5), ItemView.Preview.FITS]]:
+		return "it should still look as if it fits"
+	_click(_at(Vector2(5, 5)))
+	_key(KEY_ESCAPE)
+	_click(_at(Vector2(5, 5)))
+	await _frames()
+	if not ui._warning.visible or ui.note.visible:
+		return "once selected, the panel should say so and not the note"
+	_key(KEY_R)
+	return "" if not ui._warning.visible else "it still says so after turning"
+
+
+## With nothing in hand or selected, and with the most to say about what is in hand.
+func test_the_whole_lot_can_be_seen_at_the_start() -> String:
+	return await _with_few_and_many(_check_the_lot_is_clear)
+
+
+func _check_the_lot_is_clear() -> String:
+	var before := (Engine.get_main_loop() as SceneTree).root.size
+	var problem := ""
+	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1920, 1017), Vector2i(1920, 1080), Vector2i(2560, 1440)]:
+		(Engine.get_main_loop() as SceneTree).root.size = size
+		await _open()
+		for state in 4:
+			if state == 1:
+				_main.layout.place(&"yakitori", Vector2i(2, 2))
+			elif state > 1:
+				_main.builder.pick_up([&"goldfish", &"path"][state - 2])
+			await _frames()
+			var hidden := _hidden_part_of_lot()
+			if hidden != "" and problem == "":
+				problem = "at %s, state %d: %s" % [size, state, hidden]
+		_main.free()
+	_root.size = before
+	return problem
+
+
+func _hidden_part_of_lot() -> String:
+	var ui := _main.build_ui
+	var window := _root.get_visible_rect()
+	var far := Vector2(_main.layout.size) - Vector2(0.5, 0.5)
+	var near := Vector2(-0.5, -0.5)
+	var lot := PackedVector2Array([_at(near), _at(Vector2(far.x, near.y)), _at(far), _at(Vector2(near.x, far.y))])
+	for corner in lot:
+		if not window.has_point(corner):
+			return "a corner at %s is outside %s" % [corner, window]
+	for part: Control in [ui.toolbar, ui.tabs, ui.panel, ui.advice, _main.night_ui.panel]:
+		if not part.is_visible_in_tree():
+			continue
+		var box := part.get_global_rect()
+		var outline := PackedVector2Array([box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)])
+		if not Geometry2D.intersect_polygons(lot, outline).is_empty():
+			return "%s covers part of it" % box
+	return ""
+
+
+func test_the_view_starts_over_when_the_window_grows_until_it_is_moved() -> String:
+	await _open()
+	var before := _root.size
+	_root.size = Vector2i(1920, 1080)
+	await _frames()
+	var problem := _hidden_part_of_lot()
+	_main.camera.look_at_cell(Vector2(2, 2))
+	_root.size = Vector2i(1280, 720)
+	await _frames()
+	if problem == "" and IsoGrid.screen_to_cell(_main.camera.position) != Vector2i(2, 2):
+		problem = "it forgot where the player was looking"
+	_root.size = before
+	_main.free()
+	return problem

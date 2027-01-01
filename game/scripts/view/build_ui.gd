@@ -1,7 +1,7 @@
 class_name BuildUi
 extends CanvasLayer
-## The toolbar, the panel for what is selected or in hand, and the note beside
-## the mouse that says why something doesn't fit.
+## The toolbar, the panel for what is pointed at, in hand or selected, and the
+## note beside the mouse that says why something doesn't fit or can't be used.
 
 const MARGIN := 6
 const FONT_SIZE := 9
@@ -10,10 +10,24 @@ const RAISED := Color("2c2850")
 const TEXT := ItemArt.CREAM
 const ACCENT := ItemView.SELECTED_COLOR
 const TOO_MUCH := Color("ff7a6a")
-const TOOL_SIZE := Vector2(92, 62)
-## The room for a picture in a tool button, and its middle.
-const PICTURE_ROOM := Vector2(50, 38)
-const PICTURE_MIDDLE := Vector2(46, 18.5)
+const BAR_WIDTH := 632.0
+## How far to the right the words may go in a wide window, as twice the way from
+## its middle. It keeps them clear of the lot, but not far from the bar.
+const WIDEST := 952.0
+const TOOL_HEIGHT := 58.0
+const TOOL_GAP := 2
+const BAR_PADDING := 3
+const BAR_HEIGHT := TOOL_HEIGHT + 2 * BAR_PADDING
+## Buttons are as wide as if there were at least this many, so that a few
+## don't stretch along the whole bar.
+const FEWEST_IN_ROW := 6
+## The room for a picture in a tool button, above the name.
+const PICTURE_HEIGHT := 46.0
+## A picture may lose this much of its height, at its foot, to be shown larger.
+const MAY_LOSE := 0.2
+## The lines of text in the corner. Any wider, and at 1080p the first hint would
+## reach the lot, whose near corner is in the middle just above the bar.
+const WORDS_WIDTH := 176.0
 const ACTION_SIZE := Vector2(72, 20)
 
 var builder: Builder
@@ -21,6 +35,8 @@ var input: BuildInput
 var evenings: Evenings
 
 var toolbar := PanelContainer.new()
+## Opens the groups of the shelf. Only there if it has more than one.
+var tabs := HBoxContainer.new()
 var panel := PanelContainer.new()
 var note := PanelContainer.new()
 ## What to do first. Lets the mouse through, as it only tells.
@@ -29,14 +45,21 @@ var advice := PanelContainer.new()
 var top_panel: Control
 var tools: Dictionary[StringName, Button] = {}
 var costs: Dictionary[StringName, Label] = {}
-var move_button := action_button("Move (M)")
-var turn_button := action_button("Turn (R)")
+var move_button := action_button("Move (M)", 52)
+var turn_button := action_button("Turn (R)", 52)
 var remove_button := action_button("Remove (Del)")
 
+# The tool button the mouse is over, or null.
+var _pointed: ItemType
 var _pictures: Array[TextureRect] = []
 var _screen := Control.new()
+var _stack := VBoxContainer.new()
+# Keeps the tabs over the left end of the bar.
+var _beside_tabs := MarginContainer.new()
 var _title := Label.new()
+var _about := Label.new()
 var _hint := Label.new()
+var _warning := Label.new()
 var _actions := HBoxContainer.new()
 var _note_text := Label.new()
 var _advice_text := Label.new()
@@ -51,21 +74,34 @@ func _init(p_builder: Builder, p_input: BuildInput, p_evenings: Evenings) -> voi
 	_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_screen)
 
-	# As wide as the toolbar, so that the panel lines up with its left end.
-	var stack := VBoxContainer.new()
-	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stack.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, MARGIN)
-	stack.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	stack.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_screen.add_child(stack)
+	_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stack.add_theme_constant_override("separation", 2)
+	_stack.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, MARGIN)
+	_stack.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_stack.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_screen.add_child(_stack)
+	# The lot's near corner comes down to the middle of the bar, so what stands on
+	# the bar keeps to its ends.
+	var ends := HBoxContainer.new()
+	ends.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stack.add_child(ends)
+	_fill_tabs()
+	_beside_tabs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_beside_tabs.add_child(tabs)
+	ends.add_child(_beside_tabs)
+	var words := VBoxContainer.new()
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
+	words.alignment = BoxContainer.ALIGNMENT_END
+	ends.add_child(words)
 	_fill_panel()
-	stack.add_child(panel)
+	words.add_child(panel)
+	_wrap(_advice_text)
 	advice.add_child(_advice_text)
 	advice.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	advice.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	stack.add_child(advice)
+	words.add_child(advice)
 	_fill_toolbar()
-	stack.add_child(toolbar)
+	_stack.add_child(toolbar)
 
 	note.add_child(_note_text)
 	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -75,11 +111,19 @@ func _init(p_builder: Builder, p_input: BuildInput, p_evenings: Evenings) -> voi
 	turn_button.pressed.connect(builder.turn)
 	remove_button.pressed.connect(builder.remove_selected)
 	builder.changed.connect(refresh)
+	input.shelf.changed.connect(_show_group)
+	_show_group()
 	refresh()
 
 
 func _ready() -> void:
-	get_viewport().size_changed.connect(_fit_pictures)
+	get_viewport().size_changed.connect(_fit_window)
+	_fit_window()
+
+
+func _fit_window() -> void:
+	_stack.custom_minimum_size.x = clampf(get_viewport().get_visible_rect().size.x - 2 * MARGIN, BAR_WIDTH, WIDEST)
+	_beside_tabs.add_theme_constant_override("margin_left", int((_stack.custom_minimum_size.x - BAR_WIDTH) / 2.0))
 	_fit_pictures()
 
 
@@ -95,29 +139,44 @@ func refresh() -> void:
 		costs[id].add_theme_color_override("font_color", ACCENT if affordable else TOO_MUCH)
 		tools[id].get_child(0).modulate = Color.WHITE if affordable else Color(1, 1, 1, 0.35)
 	var item := builder.layout.find(builder.selected)
-	panel.visible = builder.tool != null or item != null
-	_actions.visible = item != null and not builder.moving
-	_hint.visible = not _actions.visible
+	# What is pointed at comes first, so that things can be compared with one in hand.
+	var described := _pointed if _pointed != null else builder.tool
+	panel.visible = described != null or item != null
+	_actions.visible = described == null and item != null and not builder.moving
 	turn_button.disabled = not builder.can_turn()
-	if builder.tool != null:
-		_title.text = "Placing: %s  ·  %s" % [builder.tool.name, Purse.yen(builder.tool.cost)]
-		_hint.text = "Hold and drag to paint" if builder.tool.is_ground() else "Click to place"
-		if builder.tool.has_front():
-			_hint.text += "  ·  R turns it"
-		if not builder.purse.can_afford(builder.tool.cost):
-			_hint.text = "You can't afford it now. Removing something gives all its money back"
-		_hint.text += "\nRight click or Esc to stop"
+	_about.text = ""
+	_hint.text = ""
+	_warning.text = ""
+	if described != null:
+		_title.text = described.name
+		_title.text += "  ·  customers pay %s" % Purse.yen(described.sells_at) if described.is_stall() else ""
+		_about.text = described.about
+		if _pointed == null:
+			_hint.text = _how_to_place(described)
 	elif builder.moving:
 		_title.text = "Moving: %s" % item.type.name
 		_hint.text = "Click to put it down" + ("  ·  R turns it" if builder.can_turn() else "")
 		_hint.text += "\nRight click or Esc to leave it where it was"
 	elif item != null:
-		_title.text = "%s  ·  removing it gives %s back" % [item.type.name, Purse.yen(item.type.cost)]
+		_title.text = item.type.name
+		_hint.text = "Removing it gives %s back" % Purse.yen(item.type.cost)
 		if builder.behind():
-			_title.text += "  ·  click again for: %s" % builder.layout.find(builder.behind()).type.name
+			_hint.text += "\nClick again for: %s" % builder.layout.find(builder.behind()).type.name
+		_warning.text = builder.warning()
+	for label: Label in [_about, _hint, _warning]:
+		label.visible = label.text != ""
 	_note_text.text = builder.reason()
+	if _note_text.text == "" and builder.preview_type() != null:
+		_note_text.text = builder.warning()
 	note.visible = _note_text.text != ""
 	_place_note()
+
+
+func _how_to_place(type: ItemType) -> String:
+	if not builder.purse.can_afford(type.cost):
+		return "You can't afford it now. Removing something gives all its money back"
+	var how := "Drag to paint, %s each" if type.is_ground() else "Click to place for %s"
+	return how % Purse.yen(type.cost) + ("  ·  R turns it" if type.has_front() else "") + "\nRight click or Esc to stop"
 
 
 ## On the first evening, and whenever nothing on the lot could earn a thing.
@@ -127,7 +186,7 @@ func _show_advice() -> void:
 	if not has_stall:
 		_advice_text.text = "Pick a stall below and place it near the gate, where people come in.\nThe market gets %d%% of what it sells." % Purse.SHARE_PERCENT
 	else:
-		_advice_text.text = "Lanterns help people notice a stall, and benches let them sit down to eat.\nReady? Open the market, at the top right."
+		_advice_text.text = "Lanterns help people notice a stall, and benches let them sit down to eat.\nReady? Open the market, top right."
 
 
 ## Beside the mouse, but always in the window and clear of the panels.
@@ -135,41 +194,101 @@ func _place_note() -> void:
 	if not note.visible or not note.is_inside_tree():
 		return
 	note.reset_size()
-	var floor_y := (panel if panel.visible else toolbar).get_global_rect().position.y
-	var room := Vector2(_screen.size.x, floor_y) - note.size - Vector2(MARGIN, MARGIN)
+	var room := Vector2(_screen.size.x, toolbar.get_global_rect().position.y) - note.size - Vector2(MARGIN, MARGIN)
 	note.position = (input.pointer + Vector2(14, 10)).min(room).max(Vector2(MARGIN, MARGIN)).round()
+	for part: Control in [panel, tabs]:
+		if part.visible and part.get_global_rect().intersects(note.get_global_rect()):
+			note.position.y = part.get_global_rect().position.y - note.size.y - MARGIN
 	if top_panel and top_panel.get_global_rect().intersects(note.get_global_rect()):
 		note.position.y = top_panel.get_global_rect().end.y + MARGIN
 
 
 func _fill_panel() -> void:
-	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 0)
 	panel.add_child(rows)
 	_title.add_theme_color_override("font_color", ACCENT)
-	rows.add_child(_title)
-	rows.add_child(_hint)
+	_warning.add_theme_color_override("font_color", TOO_MUCH)
+	for label: Label in [_title, _about, _hint, _warning]:
+		_wrap(label)
+		rows.add_child(label)
 	for button: Button in [move_button, turn_button, remove_button]:
 		_actions.add_child(button)
 	rows.add_child(_actions)
 
 
+func _wrap(label: Label) -> void:
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = WORDS_WIDTH
+
+
+func _fill_tabs() -> void:
+	var groups := input.shelf.groups
+	tabs.visible = groups.size() > 1
+	tabs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tabs.size_flags_vertical = Control.SIZE_SHRINK_END
+	for i in groups.size():
+		var tab := action_button("", 92)
+		tab.toggle_mode = true
+		# An edge, as there is no bar behind them to stand out from.
+		tab.add_theme_stylebox_override("normal", _box(RAISED, 2, RAISED.lightened(0.15)))
+		tab.pressed.connect(input.shelf.show_group.bind(i))
+		tabs.add_child(tab)
+
+
 func _fill_toolbar() -> void:
+	toolbar.custom_minimum_size.x = BAR_WIDTH
+	toolbar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	toolbar.add_theme_stylebox_override("panel", _box(PANEL, BAR_PADDING, RAISED.lightened(0.15)))
 	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", TOOL_GAP)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	toolbar.add_child(row)
-	var types := Catalogue.all()
-	for i in types.size():
-		var button := _tool_button(types[i], i + 1)
-		button.pressed.connect(builder.pick_up.bind(types[i].id))
-		tools[types[i].id] = button
-		row.add_child(button)
+	var most := FEWEST_IN_ROW
+	for group in input.shelf.groups:
+		most = maxi(most, group.types.size())
+	var width := floorf((BAR_WIDTH - 2 * BAR_PADDING - TOOL_GAP * (most - 1)) / most)
+	for group in input.shelf.groups:
+		for i in group.types.size():
+			var type := group.types[i]
+			var button := _tool_button(type, i + 1, width)
+			button.pressed.connect(builder.pick_up.bind(type.id))
+			button.mouse_entered.connect(_point_at.bind(type))
+			button.mouse_exited.connect(_point_away_from.bind(type))
+			tools[type.id] = button
+			row.add_child(button)
 
 
-func _tool_button(type: ItemType, number: int) -> Button:
+func _show_group() -> void:
+	var shelf := input.shelf
+	for id in tools:
+		tools[id].visible = shelf.shown().any(func(type: ItemType) -> bool: return type.id == id)
+	for i in tabs.get_child_count():
+		var tab: Button = tabs.get_child(i)
+		tab.text = shelf.groups[i].name + (" (Tab)" if i == shelf.next() else "")
+		tab.set_pressed_no_signal(i == shelf.open)
+	# What the mouse was over may be gone; it will say so if it is over another.
+	_pointed = null
+	refresh()
+
+
+func _point_at(type: ItemType) -> void:
+	_pointed = type
+	refresh()
+
+
+## Another button may have been entered before this one is left.
+func _point_away_from(type: ItemType) -> void:
+	if _pointed == type:
+		_pointed = null
+		refresh()
+
+
+func _tool_button(type: ItemType, number: int, width: float) -> Button:
 	var button := Button.new()
 	button.toggle_mode = true
 	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size = TOOL_SIZE
+	button.custom_minimum_size = Vector2(width, TOOL_HEIGHT)
 
 	var picture := TextureRect.new()
 	var art := ItemArt.picture(type.id, Facing.DOWN_LEFT)
@@ -178,34 +297,42 @@ func _tool_button(type: ItemType, number: int) -> Button:
 	drawn.atlas = art.texture
 	drawn.region = art.image.get_used_rect()
 	picture.texture = drawn
+	picture.set_meta(&"whole", drawn.region)
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_SCALE
 	_pictures.append(picture)
 	button.add_child(picture)
 
-	button.add_child(_line(str(number), Rect2(5, 1, 20, 13), HORIZONTAL_ALIGNMENT_LEFT, ACCENT))
-	button.add_child(_line(type.name, Rect2(0, 35, TOOL_SIZE.x, 13), HORIZONTAL_ALIGNMENT_CENTER, TEXT))
-	costs[type.id] = _line(Purse.yen(type.cost), Rect2(0, 47, TOOL_SIZE.x, 13), HORIZONTAL_ALIGNMENT_CENTER, ACCENT)
+	button.add_child(_line(str(number), Rect2(4, 0, 20, 13), HORIZONTAL_ALIGNMENT_LEFT, ACCENT))
+	# The short name, as "Goldfish scooping" is wider than one of eight buttons.
+	var short := type.called.left(1).to_upper() + type.called.substr(1)
+	button.add_child(_line(short, Rect2(0, TOOL_HEIGHT - 13, width, 13), HORIZONTAL_ALIGNMENT_CENTER, TEXT))
+	costs[type.id] = _line(Purse.yen(type.cost), Rect2(0, 0, width - 3, 13), HORIZONTAL_ALIGNMENT_RIGHT, ACCENT)
 	button.add_child(costs[type.id])
 	for child: Control in button.get_children():
 		child.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return button
 
 
-## Shows the tools with one or two whole window pixels for each art pixel. Tall
-## ones go at half size in a small window, and only the smallest shrinks them further.
+## Shows the tools with one whole window pixel for each art pixel, two in a large
+## window, or at half size in the smallest. A tall one loses a little of its foot
+## rather than going down a size.
 func _fit_pictures() -> void:
 	var window_pixels := get_viewport().get_final_transform().get_scale().x
 	for picture in _pictures:
-		var size := picture.texture.get_size()
-		var room := PICTURE_ROOM * window_pixels / size
-		var times := minf(room.x, room.y)
+		var button: Button = picture.get_parent()
+		var whole: Rect2 = picture.get_meta(&"whole")
+		var room := Vector2(button.custom_minimum_size.x - 2, PICTURE_HEIGHT) * window_pixels
+		var times := minf(room.x / whole.size.x, room.y / (whole.size.y * (1.0 - MAY_LOSE)))
 		if times >= 0.5:
-			times = minf(2.0, floorf(times)) if times >= 1.0 else 0.5
+			# In a small window a bench at 2× would tower over the stalls.
+			times = clampf(floorf(times), 1.0, clampf(window_pixels - 1.0, 1.0, 2.0)) if times >= 1.0 else 0.5
 		picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if times >= 1.0 else CanvasItem.TEXTURE_FILTER_LINEAR
-		var shown := size * times
+		var seen := Vector2(whole.size.x, minf(whole.size.y, floorf(room.y / times)))
+		(picture.texture as AtlasTexture).region = Rect2(whole.position, seen)
+		var shown := seen * times
 		picture.size = shown / window_pixels
-		picture.position = (PICTURE_MIDDLE * window_pixels - shown / 2.0).floor() / window_pixels
+		picture.position = ((room - shown) / 2.0 + Vector2.ONE * window_pixels).floor() / window_pixels
 
 
 func _line(text: String, area: Rect2, alignment: HorizontalAlignment, color: Color) -> Label:
@@ -217,14 +344,17 @@ func _line(text: String, area: Rect2, alignment: HorizontalAlignment, color: Col
 	label.ready.connect(label.set_size.bind(area.size))
 	label.horizontal_alignment = alignment
 	label.add_theme_color_override("font_color", color)
+	# Some pictures reach behind the number or the cost.
+	label.add_theme_color_override("font_outline_color", PANEL)
+	label.add_theme_constant_override("outline_size", 4)
 	return label
 
 
-static func action_button(text: String) -> Button:
+static func action_button(text: String, width := ACTION_SIZE.x) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size = ACTION_SIZE
+	button.custom_minimum_size = Vector2(width, ACTION_SIZE.y)
 	return button
 
 

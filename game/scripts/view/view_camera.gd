@@ -10,10 +10,16 @@ const BASE_SIZE := Vector2(1280, 720)
 const CLOSEST := 4.0
 ## A second, in units of the interface.
 const KEY_SPEED := 320.0
+## How far above the toolbar the lot starts at least, in the same units.
+const START_GAP := 10.0
 
 var lot_size := Vector2i(12, 12)
 ## How many window pixels an art pixel is wide and high.
 var pixel_size := 1
+## The height of what covers the bottom of the window, in units of the interface.
+var covered_below := 0.0
+# Whether the player has left the view as the game set it.
+var _at_start := true
 ## Where the view is centred, before snapping to whole pixels.
 var _center: Vector2
 var _window: Vector2
@@ -22,7 +28,7 @@ var _window: Vector2
 func _ready() -> void:
 	_window = _window_size()
 	pixel_size = first_pixel_size(_window)
-	look_at_cell(Vector2(lot_size - Vector2i.ONE) / 2.0)
+	_show_lot()
 	get_viewport().size_changed.connect(_fit_window)
 
 
@@ -31,6 +37,7 @@ func _process(delta: float) -> void:
 		_held(KEY_D, KEY_RIGHT) - _held(KEY_A, KEY_LEFT),
 		_held(KEY_S, KEY_DOWN) - _held(KEY_W, KEY_UP))
 	if direction != Vector2.ZERO:
+		_at_start = false
 		_go_to(_center + direction.normalized() * KEY_SPEED * delta / zoom.x)
 
 
@@ -38,6 +45,7 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	var motion := event as InputEventMouseMotion
 	if motion and motion.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
+		_at_start = false
 		_go_to(_center - motion.relative / zoom.x)
 
 
@@ -51,11 +59,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func look_at_cell(cell: Vector2) -> void:
+	_at_start = false
 	_go_to(IsoGrid.point_to_screen(cell))
 
 
 ## Zooms by whole steps, keeping what is under `pointer` where it is.
 func zoom_by(steps: int, pointer: Vector2) -> void:
+	_at_start = false
 	var from_middle := pointer - get_viewport_rect().size / 2.0
 	var under := _center + from_middle / zoom.x
 	pixel_size = _within_limits(pixel_size + steps)
@@ -68,7 +78,16 @@ func _fit_window() -> void:
 	var steps := pixel_size - first_pixel_size(_window)
 	_window = _window_size()
 	pixel_size = _within_limits(first_pixel_size(_window) + steps)
-	_go_to(_center)
+	# A window is often made larger right after the game starts.
+	if _at_start:
+		_show_lot()
+	else:
+		_go_to(_center)
+
+
+func _show_lot() -> void:
+	var covered := (covered_below + START_GAP) * _interface_scale()
+	_go_to(first_center(_window, pixel_size, lot_size, covered))
 
 
 func _within_limits(size: int) -> int:
@@ -92,6 +111,17 @@ static func _fit(window: Vector2) -> float:
 ## gets 2×, also when a title bar and a taskbar take some of its height.
 static func first_pixel_size(window: Vector2) -> int:
 	return maxi(1, floori(_fit(window) + 2.0 / 3.0))
+
+
+## Where to centre the view so that the whole lot can be seen: in the middle, or
+## as much higher as it takes to clear the lowest `covered` window pixels. If
+## the lot doesn't fit above those, it only goes up as far as its top allows.
+static func first_center(window: Vector2, pixels: int, size: Vector2i, covered: float) -> Vector2:
+	var middle := IsoGrid.point_to_screen(Vector2(size - Vector2i.ONE) / 2.0)
+	var half_lot := (IsoGrid.point_to_screen(Vector2(size) - Vector2(0.5, 0.5)).y - middle.y) * pixels
+	var spare := maxf(0.0, window.y / 2.0 - half_lot)
+	var up := clampf(half_lot + covered - window.y / 2.0, 0.0, spare)
+	return middle + Vector2(0, up / pixels)
 
 
 ## Any smaller would show more around the lot than there is.
