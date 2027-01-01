@@ -94,6 +94,7 @@ func show_item(id: StringName, at: Vector2i, new_facing := 0, new_preview := Pre
 			smoke = Smoke.new()
 			smoke.material = EveningLight.standing()
 			add_child(smoke)
+		smoke.clear()
 		smoke.color = SMOKE[id]
 		smoke.from = IsoGrid.cell_to_screen(cell) - position + art.vent
 	if type.kind == ItemType.Kind.LIGHT and preview == Preview.NONE:
@@ -136,6 +137,8 @@ func _apply_highlight() -> void:
 		_picture.modulate = Color(1, 1, 1, 0.35)
 	if glow != null:
 		glow.visible = highlight != Highlight.LIFTED
+	if smoke != null:
+		smoke.visible = highlight != Highlight.LIFTED
 	_marks.queue_redraw()
 
 

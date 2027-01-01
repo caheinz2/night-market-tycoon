@@ -40,6 +40,13 @@ func pass_time(seconds: float) -> void:
 	queue_redraw()
 
 
+## Takes away what is in the air, which would otherwise move along with the stall.
+func clear() -> void:
+	_ages.clear()
+	_ways.clear()
+	queue_redraw()
+
+
 func count() -> int:
 	return _ages.size()
 

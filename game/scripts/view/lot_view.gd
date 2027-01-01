@@ -49,6 +49,9 @@ func show_evening(evening: float, is_open: bool, seconds: float) -> void:
 		if view.smoke != null:
 			view.smoke.is_on = is_open
 			view.smoke.pass_time(seconds)
+			# A new evening begins with clear air, however soon it comes.
+			if evening == 0.0 and not is_open:
+				view.smoke.clear()
 
 
 ## The picture of a placed item, or null.

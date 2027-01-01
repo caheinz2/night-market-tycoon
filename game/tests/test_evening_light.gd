@@ -82,6 +82,10 @@ func _watch_smoke(lot: LotView) -> String:
 	lot.show_evening(0.5, true, 0.0)
 	if _puffs(lot) != before:
 		return "smoke goes on in a pause"
+	lot.show_evening(0.0, false, 0.05)
+	if _puffs(lot) != [0, 0]:
+		return "smoke is left over from the evening before"
+	_pass_time(lot, true)
 	_pass_time(lot, false)
 	return "" if _puffs(lot) == [0, 0] else "there is smoke long after closing"
 
