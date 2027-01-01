@@ -2,6 +2,8 @@
 
 Newest first. Each entry: date, what was decided, why, who decided, and how hard it is to undo.
 
+- **2027-01-01 · Every stall has a vendor, and roofs end before counters do** (Claude). From this angle a cloth at the very front hides whoever is behind the counter. Vendors are part of the stall's picture, so they don't move yet. Easy to change.
+- **2027-01-01 · Signs say what is sold, in real Japanese** (Claude). The gate says 夜市, "night market", and lanterns 市, "market"; 祭, "festival", looked like another character at that size. Price boards show what customers really pay, so they must change along with the prices. Easy to change: the characters are in `SignArt`.
 - **2027-01-01 · The light on screen is the light in the rules** (Claude). One small map made from `MarketSenses.light_at` lights the ground, things and people, instead of Godot's own lamps, which add up differently and cost more with each one. Where the rules have no light there is none to see, so the lamps at the gate glow without lighting anything. Medium to undo.
 - **2027-01-01 · Dusk while building, dark blue at closing** (Claude). The sky's light goes from violet to dark blue between 18:00 and 21:00, stays dark under the summary, and starts again the next evening. Even at its darkest you can see what stands in a dark corner. Easy to change: the colours are in `EveningLight`.
 - **2027-01-01 · The toolbar comes before 0.2.0, buying land after it** (PM guess). At 1080p the front of the lot starts under the toolbar, which would spoil the first look at the new art. Land is a big change and would hold that build up. Easy to change.
