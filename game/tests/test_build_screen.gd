@@ -98,7 +98,7 @@ func _build() -> String:
 	_key(KEY_ESCAPE)
 
 	# The awning is drawn over the cell behind the stall.
-	var awning := _at(Vector2(4, 4), 20)
+	var awning := _at(Vector2(4, 4), 40)
 	if layout.standing_at(IsoGrid.screen_to_cell(_main.lot.get_global_transform_with_canvas().affine_inverse() * awning)) != null:
 		return "the test doesn't point past the stall's own cells"
 	_click(awning)
@@ -186,6 +186,22 @@ func test_toolbar_text_fits_its_button() -> String:
 		for label: Label in labels:
 			if not button.get_global_rect().encloses(label.get_global_rect()):
 				problem = "'%s' at %s sticks out of its button at %s" % [label.text, label.get_global_rect(), button.get_global_rect()]
+	_main.free()
+	return problem
+
+
+func test_toolbar_pictures_fit_at_any_window_size() -> String:
+	await _open()
+	var before := _root.size
+	var problem := ""
+	for size: Vector2i in [Vector2i(640, 360), Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(2560, 1440)]:
+		_root.size = size
+		await _frames()
+		for picture in _main.build_ui._pictures:
+			var button := (picture.get_parent() as Control).get_global_rect().grow(1.0)
+			if not button.encloses(picture.get_global_rect()) or picture.size.y > BuildUi.PICTURE_ROOM.y + 0.01:
+				problem = "at %s a picture at %s doesn't fit %s" % [size, picture.get_global_rect(), button]
+	_root.size = before
 	_main.free()
 	return problem
 

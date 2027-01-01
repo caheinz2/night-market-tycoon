@@ -31,7 +31,7 @@ func test_facings_go_clockwise_on_screen() -> String:
 		# Screen y points down, so a positive cross product is clockwise.
 		if now.cross(next) <= 0:
 			return "facing %d doesn't turn clockwise" % facing
-	return _same(IsoGrid.cell_to_screen(Facing.ahead(Facing.DOWN_RIGHT)), Vector2(16, 8))
+	return _same(IsoGrid.cell_to_screen(Facing.ahead(Facing.DOWN_RIGHT)), IsoGrid.TILE_SIZE / 2.0)
 
 
 func test_stall_covers_and_fronts_the_right_cells() -> String:

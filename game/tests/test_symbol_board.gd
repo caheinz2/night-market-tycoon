@@ -16,8 +16,8 @@ func test_one_symbol_each_and_the_more_important_wins() -> String:
 func test_symbols_do_not_overlap() -> String:
 	var board := SymbolBoard.new()
 	board.add(Kind.BOUGHT, 1, Vector2.ZERO)
-	board.add(Kind.BOUGHT, 2, Vector2(6, 3))
-	board.add(Kind.BOUGHT, 3, Vector2(20, 0))
+	board.add(Kind.BOUGHT, 2, Vector2(12, 6))
+	board.add(Kind.BOUGHT, 3, Vector2(40, 0))
 	return "" if board.shown.size() == 2 else "%d shown" % board.shown.size()
 
 

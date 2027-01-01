@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Main := preload("res://scripts/main.gd")
 const LOT := Vector2i(12, 12)
 
 
@@ -126,18 +127,19 @@ func test_the_camera_obeys_input_and_its_limits() -> String:
 
 
 func _drive(camera: ViewCamera) -> String:
-	for level: int in [2, 3, 4, 4]:
+	# The headless window is 1280×720, where an art pixel starts as one pixel.
+	for size: int in [2, 3, 4, 4]:
 		_turn_wheel(camera, MOUSE_BUTTON_WHEEL_UP)
-		if camera.zoom != Vector2(level, level):
-			return "zooming in gave %s, not %d" % [camera.zoom, level]
+		if camera.pixel_size != size:
+			return "zooming in gave %d, not %d" % [camera.pixel_size, size]
 	var before := camera.position
 	_drag(camera, Vector2(40, 0))
-	if not is_equal_approx(camera.position.x, before.x - 10.0):
+	if not is_equal_approx(camera.position.x, before.x - 40.0 / camera.zoom.x):
 		return "dragging right by 40 at zoom 4 moved the view from %s to %s" % [before, camera.position]
-	for level: int in [3, 2, 1, 1]:
+	for size: int in [3, 2, 1, 1]:
 		_turn_wheel(camera, MOUSE_BUTTON_WHEEL_DOWN)
-		if camera.zoom != Vector2(level, level):
-			return "zooming out gave %s, not %d" % [camera.zoom, level]
+		if camera.pixel_size != size:
+			return "zooming out gave %d, not %d" % [camera.pixel_size, size]
 	for far: Vector2 in [Vector2(9999, 0), Vector2(-9999, 0), Vector2(0, 9999), Vector2(0, -9999)]:
 		_drag(camera, far)
 		if not Rect2i(Vector2i.ZERO, LOT).has_point(IsoGrid.screen_to_cell(camera.position)):
@@ -173,16 +175,78 @@ func test_art_starts_on_whole_window_pixels() -> String:
 	return ""
 
 
-func test_the_window_scales_by_whole_numbers() -> String:
+func test_the_interface_scales_by_whole_numbers() -> String:
 	var expected := {
 		Vector2i(640, 360): 1, Vector2i(1279, 720): 1, Vector2i(1280, 720): 2,
 		Vector2i(1366, 768): 2, Vector2i(1920, 1080): 3, Vector2i(3440, 1440): 4, Vector2i(300, 200): 1,
 	}
-	var main := preload("res://scripts/main.gd")
 	for window: Vector2i in expected:
-		if main.window_scale(window) != expected[window]:
-			return "%s scales by %d" % [window, main.window_scale(window)]
+		if Main.interface_scale(window) != expected[window]:
+			return "%s scales by %d" % [window, Main.interface_scale(window)]
 	return ""
+
+
+func test_the_picture_starts_at_a_size_that_suits_the_window() -> String:
+	# The first, smallest and largest size of an art pixel.
+	var expected := {
+		Vector2(640, 360): [1, 1, 4], Vector2(1280, 720): [1, 1, 4], Vector2(1366, 768): [1, 1, 4],
+		Vector2(1920, 1010): [2, 1, 6], Vector2(1920, 1080): [2, 1, 6],
+		Vector2(2560, 1440): [2, 2, 8], Vector2(3840, 2160): [3, 3, 12],
+	}
+	for window: Vector2 in expected:
+		var got := [ViewCamera.first_pixel_size(window), ViewCamera.smallest_pixel_size(window), ViewCamera.largest_pixel_size(window)]
+		if got != expected[window]:
+			return "%s gives %s, not %s" % [window, got, expected[window]]
+	return ""
+
+
+func test_art_pixels_stay_even_when_the_window_changes() -> String:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var before := root.size
+	var main: Main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	root.add_child(main)
+	var problem := ""
+	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(2560, 1440), Vector2i(1000, 600)]:
+		root.size = size
+		for steps: int in [0, 1, -1]:
+			main.camera.zoom_by(steps, Vector2.ZERO)
+			var seen := main.camera.zoom.x * root.get_final_transform().get_scale().x
+			if not is_equal_approx(seen, main.camera.pixel_size):
+				problem = "an art pixel covers %s window pixels at %s, not %d" % [seen, size, main.camera.pixel_size]
+		if main.camera.pixel_size != ViewCamera.first_pixel_size(size) and problem == "":
+			problem = "at %s it shows %d×" % [size, main.camera.pixel_size]
+	main.free()
+	root.size = before
+	return problem
+
+
+## A drawing reads from left to right on both sides that can be seen, and isn't
+## on any other side.
+func test_drawings_are_on_the_front_and_not_mirrored() -> String:
+	var inks: Dictionary[String, Color] = {"r": Color.RED, "b": Color.BLUE}
+	for facing in 4:
+		var model := SolidModel.new(Vector2(32, 32))
+		model.box(Vector3(0, 0, 0), Vector3(32, 32, 16), Color.WHITE).glow().drawn(["r" + "b".repeat(31)], inks)
+		var image := model.face(facing).paint().image
+		var red := _mean_x(image, func(c: Color) -> bool: return c.r > 0.5 and c.b < 0.3)
+		var blue := _mean_x(image, func(c: Color) -> bool: return c.b > 0.5 and c.r < 0.3)
+		var is_seen := facing == Facing.DOWN_LEFT or facing == Facing.DOWN_RIGHT
+		if (red >= 0.0) != is_seen or (is_seen and red >= blue):
+			return "facing %d has red at %s and blue at %s" % [facing, red, blue]
+	return ""
+
+
+## The middle of the pixels that fit, or -1 if there are none.
+func _mean_x(image: Image, fits: Callable) -> float:
+	var total := 0.0
+	var count := 0
+	for y in image.get_height():
+		for x in image.get_width():
+			var color := image.get_pixel(x, y)
+			if color.a == 1.0 and fits.call(color):
+				total += x
+				count += 1
+	return total / count if count > 0 else -1.0
 
 
 ## 1 if b is in front of a, -1 if behind, 0 if they can't cover each other.
@@ -209,8 +273,8 @@ func _right(cells: Array[Vector2i]) -> int:
 func _shared_outline(a: SolidModel.Picture, b: SolidModel.Picture) -> float:
 	var both := 0
 	var either := 0
-	for x in range(-50, 50):
-		for y in range(-60, 40):
+	for x in range(-100, 100, 2):
+		for y in range(-120, 80, 2):
 			var in_a := _is_solid(a, x, y)
 			var in_b := _is_solid(b, x, y)
 			both += int(in_a and in_b)

@@ -17,60 +17,135 @@ const YUKATA: Array[Color] = [Color("5570b0"), Color("f0ead8"), Color("d8788a"),
 const SASHES: Array[Color] = [Color("e0b04a"), Color("c8402f"), Color("f2e3c2"), Color("3f4a78")]
 const HATS: Array[Color] = [Color("8a7a62"), Color("d8c89a"), Color("66687a")]
 
-# H hair, S skin, E eye, W hat, C top, c sleeve, I shirt front, O sash or tie,
-# T bottom, B shoes. The first list shows the face, the second the back.
+# H hair, h its shine, S skin, s skin in shade, k cheek, M mouth, E eye, W hat,
+# w its band, v its shine, C top, c top in shade, P pattern, I collar or socks,
+# O sash or tie, o sash in shade, T bottom, t bottom in shade, B shoes.
+# The first list shows the face, the second the back.
 const HEADS: Dictionary[Hair, Array] = {
-	Hair.SHORT: [
-		["..HHH..", ".HHHHH.", ".HHSSS.", ".HSSES.", "..SSS.."],
-		["..HHH..", ".HHHHH.", ".HHHHH.", ".HHHHS.", "..SSS.."]],
-	Hair.BOB: [
-		["..HHH..", ".HHHHH.", ".HHSSS.", ".HHSES.", ".HHSS.."],
-		["..HHH..", ".HHHHH.", ".HHHHH.", ".HHHHH.", ".HHHH.."]],
-	Hair.BUN: [
-		[".HH....", ".HHHH..", ".HHHHH.", ".HHSSS.", "..SSES.", "..SSS.."],
-		["..HH...", "..HHH..", ".HHHHH.", ".HHHHH.", ".HHHHS.", "..SSS.."]],
-	Hair.HAT: [
-		["..WWW..", ".WWWWW.", "WWWWWWW", ".HSSES.", "..SSS.."],
-		["..WWW..", ".WWWWW.", "WWWWWWW", ".HHHHS.", "..SSS.."]],
+	Hair.SHORT: [[
+		"....HHHHHH....", "...HHhhHHHH...", "..HHhHHHHHHH..", "..HHHHHHHHHH..", "..HHHHHSHSHS..",
+		"..HHHSSSSSSS..", "..HsSSSESSES..", "...sSSSESSES..", "...sSSSSSSSk..", "....sSSSMMS...",
+	], [
+		"....HHHHHH....", "...HHhhHHHH...", "..HHhHHHHHHH..", "..HHHHHHHHHH..", "..HHHHHHHHHH..",
+		"..HHHHHHHHHH..", "..HHHHHHHHHS..", "...HHHHHHHSS..", "...sHHHHHHSS..", "....ssSSSSS...",
+	]],
+	Hair.BOB: [[
+		"....HHHHHH....", "...HHhhHHHH...", "..HHhHHHHHHH..", "..HHHHHHHHHH..", "..HHHHHHHHHH..",
+		"..HHHSSSSSSH..", "..HHHSSESSES..", "..HHHSSESSES..", "..HHHkSSSSSk..", "..HHHsSSMMS...",
+	], [
+		"....HHHHHH....", "...HHhhHHHH...", "..HHhHHHHHHH..", "..HHHHHHHHHH..", "..HHHHHHHHHH..",
+		"..HHHHHHHHHH..", "..HHHHHHHHHH..", "..HHHHHHHHHH..", "..HHHHHHHHHH..", "...HHHHHHHH...",
+	]],
+	Hair.BUN: [[
+		"...HHH........", "..HhHHH.......", "..HHHHHO......", "...HHHHHHHH...", "..HHhhHHHHHH..",
+		"..HHHHHHHHHH..", "..HHHHHSSHSS..", "...HHSSSSSSS..", "...HsSSESSES..", "...ssSSESSES..",
+		"....kSSSSSSk..", "....sSSSMMS...",
+	], [
+		".....HHHH.....", "....HhHHHH....", "....HHHHHHO...", "...HHHHHHHH...", "..HHhhHHHHHH..",
+		"..HHHHHHHHHH..", "..HHHHHHHHHH..", "..HHHHHHHHHH..", "...HHHHHHHHS..", "...HHHHHHHSS..",
+		"....sHHHHSS...", "....ssSSSS....",
+	]],
+	Hair.HAT: [[
+		"....WWWWWW....", "...WWvvWWWW...", "...WvWWWWWW...", "...wwwwwwww...", ".WWWWWWWWWWWW.",
+		"..wwwwwwwwww..", "..HHSSSESSES..", "..HsSSSESSES..", "...sSSSSSSSk..", "....sSSSMMS...",
+	], [
+		"....WWWWWW....", "...WWvvWWWW...", "...WvWWWWWW...", "...wwwwwwww...", ".WWWWWWWWWWWW.",
+		"..wwwwwwwwww..", "..HHHHHHHHHS..", "...HHHHHHHSS..", "...sHHHHHHSS..", "....ssSSSSS...",
+	]],
 }
 const BODIES: Dictionary[Outfit, Array] = {
-	Outfit.SHIRT: [
-		["..CCC..", ".cCCCc.", ".cCCCc.", ".cCCCc.", ".SCCCS."],
-		["..CCC..", ".cCCCc.", ".cCCCc.", ".cCCCc.", ".SCCCS."]],
-	Outfit.SUIT: [
-		["..CII..", ".cCOIc.", ".cCOCc.", ".cCCCc.", ".SCCCS."],
-		["..CCC..", ".cCCCc.", ".cCCCc.", ".cCCCc.", ".SCCCS."]],
-	Outfit.SKIRT: [
-		["..CSC..", ".cCCCc.", ".cCCCc.", ".SCCCS.", "..TTT.."],
-		["..CCC..", ".cCCCc.", ".cCCCc.", ".SCCCS.", "..TTT.."]],
-	Outfit.YUKATA: [
-		["..CIC..", ".cCCCc.", ".cOOOc.", ".cOOOc.", ".SCCCS."],
-		["..CCC..", ".cCCCc.", ".cOOOc.", ".cOOOc.", ".SCCCS."]],
+	Outfit.SHIRT: [[
+		"......ss......", "....CCIICC....", "...CCCIICCC...", "..CCCCCcCCCC..", "..CcCCCcCCcC..",
+		"..CcCCCcCCcC..", "..S.cCCcCC.S..", "..S.cCCcCC.S..", "..S.cCCcCC.S..", "..S.CCCcCC.S..",
+	], [
+		"......ss......", "....CCCCCC....", "...CCCCCCCC...", "..CCCCCCCCCC..", "..CcCCCCCCcC..",
+		"..CcCCCCCCcC..", "..S.CCCCCc.S..", "..S.CCCCCc.S..", "..S.CCCCCc.S..", "..S.CCCCCC.S..",
+	]],
+	Outfit.SUIT: [[
+		"......II......", "....CCIICC....", "...CCcIOIcC...", "..CCCcIOIcCC..", "..CcCCcOcCcC..",
+		"..CcCCCcCCcC..", "..CcCCCcCCcC..", "..CcCCCcCCcC..", "..CcCCCcCCcC..", "..S.CCCcCC.S..",
+	], [
+		"......II......", "....CCCCCC....", "...CCCCCCCC...", "..CCCCCCCCCC..", "..CcCCCCCCcC..",
+		"..CcCCCCCCcC..", "..CcCCCcCCcC..", "..CcCCCcCCcC..", "..CcCCCcCCcC..", "..S.CCCcCC.S..",
+	]],
+	Outfit.SKIRT: [[
+		"......ss......", "....IISSII....", "...CCIIIICC...", "..CCCCCCCCCC..", "..CcCCCCCCcC..",
+		"..CcCCCCCCcC..", "..S.cCCCCc.S..", "..S.cCCCCc.S..", "..S.OOOOOO.S..", "..S.TTTTTT.S..",
+	], [
+		"......ss......", "....CCCCCC....", "...CCCCCCCC...", "..CCCCCCCCCC..", "..CcCCCCCCcC..",
+		"..CcCCCCCCcC..", "..S.cCCCCc.S..", "..S.cCCCCc.S..", "..S.OOOOOO.S..", "..S.TTTTTT.S..",
+	]],
+	Outfit.YUKATA: [[
+		"......ss......", "....CISSIC....", "...CCCIICCC...", "..CPCCCICCPC..", "..CCCCCCICCC..",
+		".CCcCPCCCcCCC.", ".CPcOOOOOOcPC.", ".CCcOOooOOcCC.", ".cCcOOOOOOcCc.", "..SSCCCcCCSS..",
+	], [
+		"......ss......", "....CIIIIC....", "...CCCCCCCC...", "..CPCCCCCCPC..", "..CCCCPCCCCC..",
+		".CCcOOOOOOcCC.", ".CPcOoOOoOcPC.", ".CCcOOooOOcCC.", ".cCcOoOOoOcCc.", "..SSOCCcCOSS..",
+	]],
 }
+# By Pose.
 const TROUSERS := [
-	["..TTT..", "..T.T..", "..T.T..", "..T.T..", "..B.B.."],
-	["..TTT..", "..TTT..", ".TT.T..", ".T..B..", ".B....."],
-	["..TTT..", "..TTT..", "..T.TT.", "..B..T.", ".....B."],
-	["..TTTT.", "..TTTT.", "....TT.", "....BB."],
+	[
+		"....TTTTTT....", "....TTTTTT....", "....TTTtTT....", "....TTTtTT....", "....TTt.TT....",
+		"....TTt.TT....", "....TTt.TT....", "....TTt.TT....", "....TTt.TT....", "....BBB.BBB...",
+	],
+	[
+		"....TTTTTT....", "....TTTTTT....", "....TTTTTT....", "....TTtTTT....", "...TTt.TTT....",
+		"...TTt..TTT...", "..TTt...TTT...", "..TTt...TTT...", "..tt....BBBB..", "..BBB.........",
+	],
+	[
+		"....TTTTTT....", "....TTTTTT....", "....TTTTTT....", "....TTTTTT....", "....TTTtTT....",
+		"....TTT.tTT...", "....TTT..tTT..", "....TTT..tTT..", "....BBBB..tt..", ".........BBB..",
+	],
+	[
+		"....TTTTTTT...", "....TTTTTTTT..", "....TTTTTTTT..", "....ttttTTTT..", "........tTTT..",
+		"........tTTT..", "........tTTT..", "........BBBB..",
+	],
 ]
 const LEGS: Dictionary[Outfit, Array] = {
 	Outfit.SHIRT: TROUSERS,
 	Outfit.SUIT: TROUSERS,
 	Outfit.SKIRT: [
-		[".TTTTT.", ".TTTTT.", "..S.S..", "..S.S..", "..B.B.."],
-		[".TTTTT.", ".TTTTT.", "..S.S..", ".S..B..", ".B....."],
-		[".TTTTT.", ".TTTTT.", "..S.S..", "..B..S.", ".....B."],
-		["..TTTT.", "..TTTT.", "....SS.", "....BB."],
+		[
+			"....TTTTTT....", "...TTTTTTTT...", "...TTtTTtTT...", "...TTtTTtTT...", "...tttttttt...",
+			"....SS..SS....", "....Ss..Ss....", "....Ss..Ss....", "....II..II....", "....BBB.BBB...",
+		],
+		[
+			"....TTTTTT....", "...TTTTTTTT...", "...TTtTTtTT...", "...TTtTTtTT...", "...tttttttt...",
+			"...Ss...SS....", "..Ss....SSS...", "..Ss.....SS...", "..II.....BBB..", "..BBB.........",
+		],
+		[
+			"....TTTTTT....", "...TTTTTTTT...", "...TTtTTtTT...", "...TTtTTtTT...", "...tttttttt...",
+			"....SS...Ss...", "....SS....Ss..", "....II....Ss..", "....BBB...II..", ".........BBB..",
+		],
+		[
+			"....TTTTTTT...", "....TTTTTTTT..", "....TTTTTTTT..", "....tttttttt..", ".........sSS..",
+			".........sSS..", ".........III..", ".........BBBB.",
+		],
 	],
 	Outfit.YUKATA: [
-		["..CCC..", "..CcC..", "..CcC..", "..CcC..", "..B.B.."],
-		["..CCC..", "..CcC..", ".CCcC..", ".CCcC..", ".B..B.."],
-		["..CCC..", "..CcC..", "..CcCC.", "..CcCC.", "..B..B."],
-		["..CCCC.", "..CCCC.", "....CC.", "....BB."],
+		[
+			"....CCCCCC....", "....CCCCcC....", "....CPCCcC....", "....CCCCcP....", "....CCCCcC....",
+			"....CCPCcC....", "....CCCCcC....", "....PCCCcC....", "....SS..SS....", "...BBBB.BBBB..",
+		],
+		[
+			"....CCCCCC....", "....CCCCcC....", "....CPCCcC....", "....CCCCcPC...", "...CCCCCcCC...",
+			"...CCPCCcCC...", "...CCCCCcCC...", "...SS...SS....", "..BBB...SS....", ".......BBBB...",
+		],
+		[
+			"....CCCCCC....", "....CCCCcC....", "....CPCCcC....", "....CCCCcPC...", "....CCCCcCC...",
+			"....CCPCcCCC..", "....CCCCcCCC..", "....SS...SS...", "....SS...BBB..", "...BBBB.......",
+		],
+		[
+			"....CCCCCCC...", "....CCPCCCCC..", "....CCCCCCPC..", "....ccccCCCC..", "........cCCC..",
+			"........cCPC..", ".........SSS..", "........BBBBB.",
+		],
 	],
 }
+## The rows a child's shorter body has.
+const CHILD_BODY: Array[int] = [0, 1, 3, 5, 7, 9]
 ## From the left of a picture to the middle of the person.
-const MIDDLE := 4
+const MIDDLE := 8
 
 var outfit: Outfit
 var hair: Hair
@@ -95,20 +170,34 @@ func _init(random_seed: int) -> void:
 		Outfit.YUKATA:
 			hair = _one_of(rng, [Hair.SHORT, Hair.BOB, Hair.BUN, Hair.BUN])
 	var is_old := not is_child and rng.randf() < 0.15
-	_color("H", GREY_HAIR if is_old else _one_of(rng, HAIR))
-	_color("S", _one_of(rng, SKIN))
-	_color("E", Color("4a3038"))
-	_color("W", _one_of(rng, HATS))
+	var hair_color: Color = GREY_HAIR if is_old else _one_of(rng, HAIR)
+	_color("H", hair_color)
+	_color("h", hair_color.lightened(0.18))
+	var skin: Color = _one_of(rng, SKIN)
+	_color("S", skin)
+	_color("s", skin.darkened(0.2))
+	_color("k", skin.lerp(Color("e8806a"), 0.4))
+	_color("M", skin.lerp(Color("a03a3a"), 0.6))
+	_color("E", Color("33212c"))
+	var hat: Color = _one_of(rng, HATS)
+	_color("W", hat)
+	_color("w", hat.darkened(0.35))
+	_color("v", hat.lightened(0.2))
 	_color("I", ItemArt.CREAM)
-	_color("O", _one_of(rng, SASHES))
+	var sash: Color = _one_of(rng, SASHES)
+	_color("O", sash)
+	_color("o", sash.darkened(0.25))
 	_color("B", Color("55443c"))
 	var top: Color = _one_of(rng, {Outfit.SUIT: SUITS, Outfit.YUKATA: YUKATA}.get(outfit, TOPS))
 	_color("C", top)
-	_color("c", top.darkened(0.18))
-	_color("T", top if outfit == Outfit.SUIT else _one_of(rng, BOTTOMS))
+	_color("c", top.darkened(0.22))
+	_color("P", top.lerp(ItemArt.CREAM if top.get_luminance() < 0.6 else ItemArt.NAVY, 0.7))
+	var bottom: Color = top if outfit == Outfit.SUIT else _one_of(rng, BOTTOMS)
+	_color("T", bottom)
+	_color("t", bottom.darkened(0.25))
 
 
-## The person from the front or the back. Their feet are on the last row but one.
+## The person from the front or the back. Their shoes are on the last row but one.
 func picture(pose: Pose, from_front: bool) -> Texture2D:
 	var key := pose * 2 + int(from_front)
 	if not _pictures.has(key):
@@ -120,8 +209,8 @@ func _rows(pose: Pose, side: int) -> PackedStringArray:
 	var body: Array = BODIES[outfit][side]
 	var legs: Array = LEGS[outfit][pose]
 	if is_child:
-		body = [body[0], body[2], body[4]]
-		legs = [legs[0], legs[-2], legs[-1]]
+		body = CHILD_BODY.map(func(row: int) -> String: return body[row])
+		legs = legs.slice(0, 2) + legs.slice(-4)
 	return PackedStringArray(HEADS[hair][side] + body + legs)
 
 

@@ -5,17 +5,33 @@ extends RefCounted
 ## Painting models rather than drawing each picture by hand keeps the four
 ## facings of an item consistent, and puts light and dusk in one place.
 ##
-## Units are pixels: a cell is 16×16, z is up. Models are written with their
+## Units are art pixels: a cell is 32×32, z is up. Models are written with their
 ## front at the +y side (Facing.DOWN_LEFT) and turned from there.
 
-const CELL := 16.0
+const CELL := 32.0
 const OUTLINE := Color("120f22")
 ## What dusk does to daylight colours. Glowing parts ignore it.
 const DUSK := Color(0.74, 0.70, 0.92)
+const FRONT := Vector3(0, 1, 0)
+const BACK := Vector3(0, -1, 0)
+const RIGHT := Vector3(1, 0, 0)
+const LEFT := Vector3(-1, 0, 0)
+## The letter in a drawing where the solid has a hole.
+const HOLE := "_"
 
 ## Width (x) and depth (y) of the ground the model stands on.
 var size: Vector2
+## Art pixels in one unit of the numbers passed in.
+var _unit := 1.0
 var _solids: Array[Solid] = []
+
+
+## Lines across a solid: `color` from `from` up to `every`, over and over.
+class Band:
+	var color: Color
+	var axis: int
+	var every: float
+	var from: float
 
 
 class Solid:
@@ -27,22 +43,47 @@ class Solid:
 	var cuts: Array[Plane] = []
 	## Rounded solids fill their box as an ellipsoid.
 	var rounded := false
-	var stripe: Color
-	var stripe_axis := 0
-	var stripe_width := 0.0
+	## The last one that applies to a spot wins.
+	var bands: Array[Band] = []
+	## Rows of letters drawn on one side, a pixel each, from its top left.
+	var rows: PackedStringArray
+	var letters: Dictionary[String, Color]
+	var drawn_on: Vector3
+	var repeats := false
+	var _unit: float
+
+	func _init(unit: float) -> void:
+		_unit = unit
 
 	func glow() -> Solid:
 		glows = true
 		return self
 
 	func cut(normal: Vector3, d: float) -> Solid:
-		cuts.append(Plane(normal, d))
+		cuts.append(Plane(normal, d * _unit))
 		return self
 
+	## Bands of `width` that take turns with the solid's own colour.
 	func striped(with: Color, axis: int, width: float) -> Solid:
-		stripe = with
-		stripe_axis = axis
-		stripe_width = width
+		return lined(with, axis, width * 2.0, width)
+
+	## A line of `width` at the end of every `every` along an axis.
+	func lined(with: Color, axis: int, every: float, width := 1.0) -> Solid:
+		var band := Band.new()
+		band.color = with
+		band.axis = axis
+		band.every = every * _unit
+		band.from = (every - width) * _unit
+		bands.append(band)
+		return self
+
+	## Draws rows of letters on the side that faces `side`. Letters without a
+	## colour leave the solid as it is, and HOLE lets you see through it.
+	func drawn(p_rows: Array, colors: Dictionary[String, Color], side := FRONT, repeat := false) -> Solid:
+		rows = PackedStringArray(p_rows)
+		letters = colors
+		drawn_on = side
+		repeats = repeat
 		return self
 
 
@@ -63,10 +104,17 @@ func _init(ground: Vector2) -> void:
 	size = ground
 
 
+## For a model still written for 32×16 tiles: each of its units is two pixels.
+static func small(ground: Vector2) -> SolidModel:
+	var model := SolidModel.new(ground * 2.0)
+	model._unit = 2.0
+	return model
+
+
 func box(at: Vector3, extent: Vector3, color: Color) -> Solid:
-	var solid := Solid.new()
-	solid.low = at
-	solid.high = at + extent
+	var solid := Solid.new(_unit)
+	solid.low = at * _unit
+	solid.high = (at + extent) * _unit
 	solid.color = color
 	_solids.append(solid)
 	return solid
@@ -114,8 +162,10 @@ func _turn_clockwise() -> void:
 			var normal := solid.cuts[c].normal
 			solid.cuts[c] = Plane(Vector3(-normal.y, normal.x, normal.z),
 					solid.cuts[c].d - normal.y * size.y)
-		if solid.stripe_axis < 2:
-			solid.stripe_axis = 1 - solid.stripe_axis
+		for band in solid.bands:
+			if band.axis < 2:
+				band.axis = 1 - band.axis
+		solid.drawn_on = Vector3(-solid.drawn_on.y, solid.drawn_on.x, 0)
 	size = Vector2(size.y, size.x)
 
 
@@ -131,17 +181,20 @@ func paint(halo := 0.0) -> Picture:
 	depths.fill(-INF)
 	for solid in _solids:
 		_paint_solid(solid, bounds, colors, depths)
-	var image := Image.create_empty(width, bounds.size.y, false, Image.FORMAT_RGBA8)
-	for y in bounds.size.y:
-		for x in width:
-			var i := y * width + x
-			if colors[i].a > 0.0:
-				image.set_pixel(x, y, colors[i])
-			elif _touches_solid(i, width, colors):
-				image.set_pixel(x, y, OUTLINE)
+	# Bytes rather than set_pixel, as this runs for every picture at the start.
+	var bytes := PackedByteArray()
+	bytes.resize(colors.size() * 4)
+	for i in colors.size():
+		var color := colors[i]
+		if color.a == 0.0:
+			if _touches_solid(i, width, colors):
+				color = OUTLINE
 			elif halo > 0.0:
-				var pixel := Vector2(bounds.position + Vector2i(x, y)) + Vector2(0.5, 0.5)
-				image.set_pixel(x, y, _halo_at(pixel, halo))
+				color = _halo_at(Vector2(bounds.position + Vector2i(i % width, i / width)) + Vector2(0.5, 0.5), halo)
+			else:
+				continue
+		bytes.encode_u32(i * 4, color.to_abgr32())
+	var image := Image.create_from_data(width, bounds.size.y, false, Image.FORMAT_RGBA8, bytes)
 	return Picture.new(image, Vector2(bounds.position) - Vector2(0, CELL / 2.0))
 
 
@@ -167,30 +220,53 @@ func _paint_solid(solid: Solid, bounds: Rect2i, colors: PackedColorArray, depths
 	var rect := _solid_rect(solid)
 	var low := solid.low
 	var high := solid.high
+	var normals: Array[Vector3] = [Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 1, 0)]
+	for plane in solid.cuts:
+		normals.append(plane.normal)
+	# Flat sides have one shade for each colour, so it is worked out only once.
+	var shades: Array[PackedColorArray] = [_shades(solid, solid.color, normals)]
+	for band in solid.bands:
+		shades.append(_shades(solid, band.color, normals))
+	var is_plain := solid.bands.is_empty() and solid.rows.is_empty()
+	var side := normals.find(solid.drawn_on) if not solid.rows.is_empty() else -1
+	var inks: Dictionary[String, Color] = {}
+	for letter in solid.letters:
+		inks[letter] = _shade(solid, solid.letters[letter], solid.drawn_on)
 	for py in range(rect.position.y, rect.end.y):
-		for px in range(rect.position.x, rect.end.x):
+		# Where the line at least meets the box, worked out from the conditions below.
+		var v := py + 0.5
+		var left := maxf(maxf(low.x - v - high.z, (low.x - high.y) / 2.0), low.z + v - high.y)
+		var right := minf(minf(high.x - v - low.z, (high.x - low.y) / 2.0), high.z + v - low.y)
+		var start := maxi(rect.position.x, ceili(left * 2.0 - 0.5))
+		var i := (py - bounds.position.y) * bounds.size.x + start - bounds.position.x - 1
+		for px in range(start, mini(rect.end.x, floori(right * 2.0 - 0.5) + 1)):
+			i += 1
 			var x0 := py + 0.5 + (px + 0.5) / 2.0
 			var y0 := py + 0.5 - (px + 0.5) / 2.0
 			var enter := maxf(maxf(low.x - x0, low.y - y0), low.z)
 			var leave := high.z
-			var normal := Vector3(0, 0, 1)
+			var face := 0
 			if high.x - x0 < leave:
 				leave = high.x - x0
-				normal = Vector3(1, 0, 0)
+				face = 1
 			if high.y - y0 < leave:
 				leave = high.y - y0
-				normal = Vector3(0, 1, 0)
-			for plane in solid.cuts:
+				face = 2
+			if leave <= enter or leave <= depths[i]:
+				continue
+			for c in solid.cuts.size():
+				var plane := solid.cuts[c]
 				var along := plane.normal.x + plane.normal.y + plane.normal.z
 				var room := plane.d - plane.normal.x * x0 - plane.normal.y * y0
 				if along > 0.0:
 					if room / along < leave:
 						leave = room / along
-						normal = plane.normal
+						face = 3 + c
 				elif along < 0.0:
 					enter = maxf(enter, room / along)
 				elif room < 0.0:
 					leave = -INF
+			var normal := Vector3.ZERO
 			if solid.rounded:
 				var radius := (high - low) / 2.0
 				var from := (Vector3(x0, y0, 0) - (low + high) / 2.0) / radius
@@ -203,19 +279,50 @@ func _paint_solid(solid: Solid, bounds: Rect2i, colors: PackedColorArray, depths
 				leave = (sqrt(inside) - b) / a
 				enter = -INF
 				normal = (from + step * leave) / radius
-			var i := (py - bounds.position.y) * bounds.size.x + px - bounds.position.x
 			if leave <= enter or leave <= depths[i]:
 				continue
+			var color := shades[0][face]
+			if not is_plain or solid.rounded:
+				var point := Vector3(x0 + leave, y0 + leave, leave)
+				var layer := 0
+				for b in solid.bands.size():
+					var band := solid.bands[b]
+					if fposmod(point[band.axis] - low[band.axis], band.every) >= band.from:
+						layer = b + 1
+				if solid.rounded:
+					color = _shade(solid, solid.bands[layer - 1].color if layer > 0 else solid.color, normal)
+				else:
+					color = shades[layer][face]
+				if face == side:
+					var letter := _letter_at(solid, point)
+					if letter == HOLE:
+						continue
+					color = inks.get(letter, color)
 			depths[i] = leave
-			colors[i] = _shade(solid, normal, Vector3(x0 + leave, y0 + leave, leave))
+			colors[i] = color
 
 
-func _shade(solid: Solid, normal: Vector3, point: Vector3) -> Color:
-	var color := solid.color
-	if solid.stripe_width > 0.0:
-		var along := point[solid.stripe_axis] - solid.low[solid.stripe_axis]
-		if floori(along / solid.stripe_width) % 2 == 1:
-			color = solid.stripe
+## The letter of a solid's drawing at a point of the side it is on. Both sides
+## that can be seen read from left to right on screen.
+func _letter_at(solid: Solid, point: Vector3) -> String:
+	var column := floori(solid.high.y - point.y if solid.drawn_on.x > 0.5 else point.x - solid.low.x)
+	var row := floori(solid.high.z - point.z)
+	if solid.repeats:
+		row = posmod(row, solid.rows.size())
+		column = posmod(column, solid.rows[row].length())
+	elif row < 0 or row >= solid.rows.size() or column < 0 or column >= solid.rows[row].length():
+		return ""
+	return solid.rows[row][column]
+
+
+func _shades(solid: Solid, color: Color, normals: Array[Vector3]) -> PackedColorArray:
+	var shades := PackedColorArray()
+	for normal in normals:
+		shades.append(_shade(solid, color, normal))
+	return shades
+
+
+func _shade(solid: Solid, color: Color, normal: Vector3) -> Color:
 	var n := normal.normalized()
 	# The last light comes from above and the left.
 	var light := 0.70 + 0.30 * n.z + 0.10 * n.y - 0.12 * n.x

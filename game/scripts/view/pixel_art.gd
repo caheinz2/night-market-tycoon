@@ -2,6 +2,30 @@ class_name PixelArt
 extends RefCounted
 ## Small pictures written as rows of letters, for what is too small to model.
 
+## Twice as large, for pictures still drawn for half the detail. Rounds slanted
+## edges instead of doubling their steps (the "Scale2x" rule).
+static func enlarged(rows: PackedStringArray) -> PackedStringArray:
+	var large := PackedStringArray()
+	for y in rows.size():
+		var upper := ""
+		var lower := ""
+		for x in rows[y].length():
+			var here := rows[y][x]
+			var above := rows[y - 1][x] if y > 0 else "."
+			var below := rows[y + 1][x] if y < rows.size() - 1 else "."
+			var left := rows[y][x - 1] if x > 0 else "."
+			var right := rows[y][x + 1] if x < rows[y].length() - 1 else "."
+			if above == below or left == right:
+				upper += here + here
+				lower += here + here
+				continue
+			upper += (left if left == above else here) + (right if above == right else here)
+			lower += (left if left == below else here) + (right if below == right else here)
+		large.append(upper)
+		large.append(lower)
+	return large
+
+
 ## Paints one pixel for each letter found in `colors`, and an outline around
 ## them, so the picture is one pixel larger on every side.
 static func paint(rows: PackedStringArray, colors: Dictionary[String, Color]) -> Texture2D:

@@ -3,8 +3,8 @@ extends Node2D
 ## when it is open.
 
 const LOT_SIZE := Vector2i(12, 12)
-## The smallest picture the game is designed for, in art pixels.
-const BASE_SIZE := Vector2i(640, 360)
+## The smallest window the interface fits in, at one window pixel to its unit.
+const SMALLEST_WINDOW := Vector2i(640, 360)
 
 var layout := MarketLayout.new(LOT_SIZE)
 var purse := Purse.new()
@@ -23,7 +23,7 @@ var summary_ui := SummaryUi.new(evenings)
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Surroundings.NIGHT)
 	var window := get_window()
-	window.min_size = BASE_SIZE
+	window.min_size = SMALLEST_WINDOW
 	window.size_changed.connect(_fit_window)
 	_fit_window()
 	camera.lot_size = LOT_SIZE
@@ -48,11 +48,11 @@ func _process(delta: float) -> void:
 	crowd.show_frame(night_run.between_steps(), passed, 0.0 if night_run.paused else delta)
 
 
-## Scales by whole numbers to keep pixels square, and fills what is left of the
-## window with more of the scene. Godot's own integer scaling leaves black bars.
+## Scales the interface by whole numbers and fills the window; Godot's own
+## integer scaling leaves black bars. ViewCamera scales the picture by itself.
 func _fit_window() -> void:
-	get_window().content_scale_factor = window_scale(get_window().size)
+	get_window().content_scale_factor = interface_scale(get_window().size)
 
 
-static func window_scale(window: Vector2i) -> int:
-	return maxi(1, mini(window.x / BASE_SIZE.x, window.y / BASE_SIZE.y))
+static func interface_scale(window: Vector2i) -> int:
+	return maxi(1, mini(window.x / SMALLEST_WINDOW.x, window.y / SMALLEST_WINDOW.y))

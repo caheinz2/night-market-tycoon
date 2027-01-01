@@ -14,7 +14,7 @@ const MOST := 6
 ## Noticing happens so often that it would crowd out the rest.
 const MOST_NOTICED := 2
 ## In art pixels.
-const APART := Vector2(11, 10)
+const APART := Vector2(22, 20)
 
 
 class Shown:
