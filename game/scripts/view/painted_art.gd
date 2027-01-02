@@ -15,6 +15,7 @@ static func picture(name: String, small: bool) -> SolidModel.Picture:
 	if not _pictures.has(key):
 		var places := ArtPlaces.SMALL if small else ArtPlaces.FULL
 		_pictures[key] = SolidModel.Picture.new(image(name, small), places[name], detail(small))
+		_pictures[key].vent = ArtPlaces.VENTS.get(name, Vector2.ZERO)
 	return _pictures[key]
 
 

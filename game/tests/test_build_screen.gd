@@ -225,7 +225,9 @@ func _check_pictures() -> String:
 			if not button.encloses(picture.get_global_rect()) or picture.size.y > BuildUi.PICTURE_HEIGHT + 0.01:
 				problem = "at %s a picture at %s doesn't fit %s" % [size, picture.get_global_rect(), button]
 			var times := picture.size.x * _root.get_final_transform().get_scale().x / picture.texture.get_width()
-			if size.y >= 720 and not (is_equal_approx(times, 1.0) or is_equal_approx(times, 2.0)):
+			# Stalls are shrunk a little at 1080p: see BuildUi._fit_pictures.
+			var is_shrunk := size.y == 1080 and is_equal_approx(times, 0.75)
+			if size.y >= 720 and not (is_shrunk or is_equal_approx(times, 1.0) or is_equal_approx(times, 2.0)):
 				problem = "at %s a picture is shown at %.2f×" % [size, times]
 	_root.size = before
 	_main.free()

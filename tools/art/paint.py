@@ -16,6 +16,7 @@ import numpy as np
 from PIL import Image
 import ground
 import looks
+import stalls
 import things
 from materials import Materials
 from painter import Painter
@@ -30,22 +31,27 @@ CELL = 32
 class Thing:
     """Something to paint. `model` draws it with its front at the largest y, on `size` units of
     ground. `small` is a simpler model for the half-size set, where the same one falls apart.
-    `facings` are those of Facing in the game; None is for what looks the same from all sides."""
+    `facings` are those of Facing in the game; None is for what looks the same from all sides.
+    `vent` is where smoke leaves it."""
 
-    def __init__(self, name, model, small=None, size=(CELL, CELL), facings=None, tall=70, margin=1):
+    def __init__(self, name, model, small=None, size=(CELL, CELL), facings=None, tall=70, margin=1, vent=None):
         self.name, self.model, self.small = name, model, small or model
-        self.size, self.facings, self.tall, self.margin = size, facings, tall, margin
+        self.size, self.facings, self.tall, self.margin, self.vent = size, facings, tall, margin, vent
 
 
 THINGS = [
     Thing("bench", things.bench, things.small_bench, facings=(0, 1, 2, 3)),
     Thing("lantern", things.lantern, things.small_lantern, margin=3),  # Room to sway.
     Thing("fence", things.fence, things.small_fence, facings=(0, 1)),
+    Thing("yakitori", stalls.yakitori, size=(64, CELL), facings=(0, 1, 2, 3), vent=(20, 25, 54)),
+    Thing("ramen", stalls.ramen, size=(64, CELL), facings=(0, 1, 2, 3), tall=90, vent=(51, 5, 85)),
+    Thing("goldfish", stalls.goldfish, size=(64, CELL), facings=(0, 1, 2, 3)),
+    Thing("gate", stalls.gate, size=(64, CELL), facings=(0,), tall=90),
 ]
 
 
 def paint_thing(thing, facing, scale):
-    """Its picture, its faces, and where its corner goes from the middle of its first cell."""
+    """Its picture, its faces, and where its corner and its smoke go from the middle of its first cell."""
     w, d = thing.size
     turns = (facing - 1) % 4 if facing is not None else 0
     reach = w + d
@@ -53,6 +59,10 @@ def paint_thing(thing, facing, scale):
     p = Painter(2 * reach * scale, (reach + thing.tall + 8) * scale, scale, left_top)
     # Turned clockwise, and back to where its smallest x and y are 0.
     p.begin([(0, 0), (d, 0), (w, d), (0, w)][turns], 90 * turns)
+    vent = None
+    if thing.vent:
+        x, y, z = p.world(thing.vent)
+        vent = (round(x - y), round((x + y) / 2 - z) - CELL // 2)
     (thing.model if scale == FULL else thing.small)(Materials(p))
     color, there = looks.painted(p) * looks.DUSK ** ~p.glow[..., None], p.depth > -1e8
     rows, columns = np.flatnonzero(there.any(1)), np.flatnonzero(there.any(0))
@@ -64,7 +74,7 @@ def paint_thing(thing, facing, scale):
     cut = (slice(max(0, low[0]), high[0]), slice(max(0, low[1]), high[1]))
     alpha = np.where(there, np.where(p.glow, GLOW, 255), 0)
     place = (left_top[0] + cut[1].start // scale, left_top[1] + cut[0].start // scale - CELL // 2)
-    return _pixels(color, alpha)[cut], _pixels((p.normal + 1) / 2, there * 255)[cut], place
+    return _pixels(color, alpha)[cut], _pixels((p.normal + 1) / 2, there * 255)[cut], place, vent
 
 
 def paint_sheet(tiles, columns, m):
@@ -93,26 +103,30 @@ def _on_diamond(tiles):
 
 
 def paint_all(scale):
-    """Pictures by name, and the places of those that stand."""
+    """Pictures by name, and the places of those that stand and of their smoke."""
     m = Materials(Painter(1, 1, scale, (0, 0)))
     made = {
         "ground": paint_sheet(ground.tiles(m) + ground.grass_edges(m), ground.COLUMNS, m),
         "path": paint_sheet(_on_diamond(ground.path_tiles(m)), 4, m),
     }
-    places = {}
+    places, vents = {}, {}
     for thing in THINGS:
         for facing in thing.facings or (None,):
             name = thing.name if facing is None else f"{thing.name}-{facing}"
-            picture, faces, places[name] = paint_thing(thing, facing, scale)
+            picture, faces, places[name], vent = paint_thing(thing, facing, scale)
             made[name] = picture, faces
-    return made, places
+            if vent:
+                vents[name] = vent
+    return made, places, vents
 
 
-def write_places(places):
+def write_places(places, vents):
     """`places` by set."""
     lines = ["class_name ArtPlaces", "extends RefCounted", "## Made by tools/art/paint.py: don't change it here.", "",
              "## Where the top left of each picture goes, in units from the middle of the thing's first cell."]
-    for name, of in places.items():
+    for name, of in (places | {"VENTS": vents}).items():
+        if name == "VENTS":
+            lines += ["## Where smoke leaves it, counted in the same way."]
         lines += [f"const {name}: Dictionary[String, Vector2] = {{"]
         lines += [f'\t"{key}": Vector2({x}, {y}),' for key, (x, y) in of.items()] + ["}"]
     return "\n".join(lines) + "\n"
@@ -136,10 +150,10 @@ def main():
     options = options.parse_args()
     pictures, faces, places = {}, {}, {}
     for scale, folder, name in ((FULL, "", "FULL"), (SMALL, "small/", "SMALL")):
-        made, places[name] = paint_all(scale)
+        made, places[name], vents = paint_all(scale)
         for key, (picture, facing) in made.items():
             pictures[f"{folder}{key}.png"], faces[f"{folder}{key}.png"] = picture, facing
-    code = write_places(places)
+    code = write_places(places, vents)
     if options.faces:
         for name, pixels in faces.items():
             (options.faces / name).parent.mkdir(parents=True, exist_ok=True)
