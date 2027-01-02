@@ -64,6 +64,7 @@ func advance(delta: float) -> float:
 	while is_running() and _owed >= CrowdTuning.STEP:
 		_owed -= CrowdTuning.STEP
 		night.step()
+		night.prepare_reports()
 		stepped.emit(night)
 		if night.is_over():
 			var over := night

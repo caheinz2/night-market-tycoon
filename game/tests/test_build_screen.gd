@@ -462,11 +462,11 @@ func _set_up(state: String) -> void:
 			var night := MarketNight.new(layout, RandomNumberGenerator.new())
 			night.arrived = 60
 			for i in 60:
-				night.tallies[id].add_near(i)
+				night.tallies[id]._looks.between(i, night.tallies[id]._id)[WeighedLooks.NEAR] = 1.0
 				if i < 40:
 					night.tallies[id].add_noticed(i)
 				else:
-					night.tallies[id].add_missed(i, 0.0, PackedFloat64Array([1.0, 0.0, 0.0, 0.0]))
+					WeighedLooks._add_missed(night.tallies[id]._looks.between(i, id), MarketSenses.Look.new(0.0, 1.0, 0.0, 0.0, 0.0))
 			_main.evenings.last_night = night
 			_main.build_input.refresh()
 			_click(_at(Vector2(5, 5)))

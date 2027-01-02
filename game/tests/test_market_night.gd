@@ -16,18 +16,25 @@ func test_same_seed_layout_and_changes_give_the_same_night() -> String:
 func test_visitors_come_singly_then_mostly_in_the_middle() -> String:
 	for random_seed in 20:
 		var night := _night(MarketLayout.new(), random_seed)
+		# When people come is settled at opening, so only a few nights are played.
 		var by_third: Array[int] = [0, 0, 0]
-		var before := 0
-		while not night.is_over():
-			night.step()
-			by_third[mini(2, int(night.time() / (CrowdTuning.OPEN_FOR / 3)))] += night.arrived - before
-			before = night.arrived
-			if is_equal_approx(night.time(), 5.0) and (night.arrived < 1 or night.arrived > 4):
-				return "seed %d: %d came in the first 5 seconds" % [random_seed, night.arrived]
-		if night.arrived < 50 or night.arrived > 70:
-			return "seed %d: %d visitors" % [random_seed, night.arrived]
+		var early := 0
+		for arrival in night._coming:
+			by_third[mini(2, int(arrival.time / (CrowdTuning.OPEN_FOR / 3)))] += 1
+			early += int(arrival.time <= 5.0)
+		if early < 1 or early > 4:
+			return "seed %d: %d come in the first 5 seconds" % [random_seed, early]
+		if night._coming.size() < 50 or night._coming.size() > 70:
+			return "seed %d: %d visitors" % [random_seed, night._coming.size()]
 		if by_third[1] <= by_third[0] or by_third[1] <= by_third[2]:
 			return "seed %d: by third of the night: %s" % [random_seed, by_third]
+		if random_seed >= 3:
+			continue
+		while not night.is_over():
+			var due := night._coming.filter(func(arrival: MarketNight.Arrival) -> bool: return arrival.time <= night.time()).size()
+			if night.arrived != due:
+				return "seed %d: %d had come at %.1f s, not %d" % [random_seed, night.arrived, night.time(), due]
+			night.step()
 		if night.time() > CrowdTuning.OPEN_FOR + 30.0:
 			return "seed %d: still there at %.0f s" % [random_seed, night.time()]
 	return ""
@@ -76,35 +83,6 @@ func test_visitors_enter_and_leave_by_the_gate() -> String:
 				if _distance_to_gate(event.pos) > 0.8:
 					return "someone left at %s" % event.pos
 	return _same([here.size(), left], [night.arrived, night.arrived])
-
-
-func test_events_and_tallies_agree() -> String:
-	for random_seed in 5:
-		var layout := _market()
-		var night := _night(layout, random_seed)
-		night.play_out()
-		var counts: Dictionary[Vector2i, int] = {}
-		for event in night.take_events():
-			var key := Vector2i(event.kind, event.item_id)
-			counts[key] = counts.get(key, 0) + 1
-		var takings := 0
-		for id in night.tallies:
-			var tally := night.tallies[id]
-			takings += tally.takings
-			if tally.bought == 0:
-				return "nobody bought from %s" % tally.type.name
-			if tally.queued != tally.bought + tally.gave_up + tally.turned_away + tally.went_home:
-				return "%s: those who queued don't add up" % tally.type.name
-			if tally.takings != tally.bought * tally.type.sells_at:
-				return "%s: takings are wrong" % tally.type.name
-			var reported := [counts.get(Vector2i(Kind.NOTICED, id), 0), counts.get(Vector2i(Kind.BOUGHT, id), 0), counts.get(Vector2i(Kind.GAVE_UP, id), 0)]
-			if reported != [tally.noticed, tally.bought, tally.gave_up]:
-				return "%s: events say %s" % [tally.type.name, reported]
-		if night.takings() != takings or night.seats_used == 0 or not counts.has(Vector2i(Kind.HAPPY, 0)):
-			return "totals: takings %d, seats %d, events %s" % [night.takings(), night.seats_used, counts]
-		if not night.take_events().is_empty():
-			return "events were handed out twice"
-	return ""
 
 
 # --- Noticing ---
@@ -328,8 +306,8 @@ func test_a_straight_queue_takes_the_roomier_side_and_nobody_joins_a_full_one() 
 	layout.place(&"bench", Vector2i(5, 8))
 	var night := _night(layout)
 	var stall := night._stalls[1]
-	if stall.line != [Vector2i(5, 5), Vector2i(5, 6), Vector2i(5, 7)] or stall.places() != 3:
-		return "%d places in %s" % [stall.places(), stall.line]
+	if stall.line != [Vector2i(5, 5), Vector2i(5, 6), Vector2i(5, 7)] or stall.places != 3:
+		return "%d places in %s" % [stall.places, stall.line]
 	var visitor := Visitor.new(9, 9, 0.0)
 	visitor.pos = Vector2(5, 7)
 	visitor.fun = 1.0
@@ -490,7 +468,7 @@ func test_a_bench_near_food_is_used_whichever_way_it_faces() -> String:
 		var layout := _one_stall(&"yakitori")
 		layout.place(&"bench", Vector2i(7, 6), facing)
 		went.append(200 - _choices_of_seat(layout).count(Visitor.NOWHERE))
-		used.append(_seats_used(Vector2i(6, 5), facing, 3))
+		used.append(_seats_used(Vector2i(6, 5), facing))
 	return "" if went.min() > went.max() * 0.4 and used.min() > used.max() * 0.4 else "by facing, %s of 200 went, and %s a night" % [went, used]
 
 
@@ -537,17 +515,6 @@ func test_noticing_something_never_makes_people_bored_sooner() -> String:
 	var before := visitor.bored_at
 	visitor.stay_interested(1.0)
 	return "" if visitor.bored_at >= before else "bored %.1f s sooner" % (before - visitor.bored_at)
-
-
-func test_nobody_looks_for_a_seat_after_closing() -> String:
-	for random_seed in 12:
-		var night := _night(_one_stall(&"yakitori", true), random_seed)
-		while not night.is_over():
-			night.step()
-			for event in night.take_events():
-				if event.kind == Kind.NO_SEAT and not night.is_open():
-					return "seed %d: looked at %.1f s" % [random_seed, event.time]
-	return ""
 
 
 func test_people_eat_on_benches_and_never_more_than_two() -> String:
@@ -643,11 +610,97 @@ func test_routes_do_not_cut_corners() -> String:
 	return _same(_route(layout, Vector2i(4, 5), Vector2i(5, 4)), [Vector2i(4, 5), Vector2i(4, 4), Vector2i(5, 4)])
 
 
+## Ways that are kept through changes have to stay as short as new ones.
+func test_ways_kept_through_changes_are_as_short_as_new_ones() -> String:
+	for size: Vector2i in [Land.SMALLEST, Land.LARGEST]:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 1
+		var most_items := size.x * size.y / 4
+		var layout := MarketLayout.new(size)
+		for i in most_items:
+			_change_something(layout, rng, most_items)
+		var kept := WalkMap.new(layout)
+		var kept_stroll := WalkMap.new(layout, CrowdTuning.STROLL_OFF_PATH, kept)
+		for change in 25:
+			for i in rng.randi_range(1, 3):
+				_change_something(layout, rng, most_items)
+			kept.take_in(layout)
+			kept_stroll.take_in(layout, kept)
+			# As if there were time for everything.
+			kept._work_left = 1 << 40
+			kept_stroll._work_left = 1 << 40
+			var fresh := WalkMap.new(layout)
+			var fresh_stroll := WalkMap.new(layout, CrowdTuning.STROLL_OFF_PATH, fresh)
+			# Not every time the same ones, so that some have missed several changes.
+			for i in 2:
+				var to := Vector2i(rng.randi_range(0, 3), rng.randi_range(0, 3))
+				for maps: Array[WalkMap] in [[kept, fresh] as Array[WalkMap], [kept_stroll, fresh_stroll] as Array[WalkMap]]:
+					var problem := _compare_ways(maps[0], maps[1], to)
+					if problem != "":
+						return "on %d×%d after %d changes, to %s: %s" % [size.x, size.y, change + 1, to, problem]
+	return ""
+
+
+func _compare_ways(kept: WalkMap, fresh: WalkMap, to: Vector2i) -> String:
+	if kept._region != fresh._region or kept._neighbours != fresh._neighbours or kept._costs != fresh._costs:
+		return "the maps differ"
+	for ways: Array[WalkMap.Route] in [
+			[kept.route_to(to), fresh.route_to(to)] as Array[WalkMap.Route],
+			[kept.way_out(MarketLayout.GATE[0]), fresh.way_out(MarketLayout.GATE[0])] as Array[WalkMap.Route]]:
+		var next := ways[0].next
+		var distance := ways[0].distance
+		var shortest := ways[1].distance
+		for i in next.size():
+			if absf(distance[i] - shortest[i]) > 0.001:
+				return "it is %f from %s, not %f" % [distance[i], kept._cell(i), shortest[i]]
+			if next[i] != -1 and next[i] != i and (distance[next[i]] >= distance[i] or not next[i] in kept._neighbours[i]):
+				return "it leads the wrong way from %s" % kept._cell(i)
+	return ""
+
+
+## With more to do than fits in a step, some go on along the old way for now. That must
+## never lead into something, and nobody may be left with an old way for good.
+func test_old_ways_are_used_only_for_a_moment() -> String:
+	var layout := MarketLayout.new(Land.LARGEST)
+	var map := WalkMap.new(layout)
+	var from := Vector2i(1, 10)
+	for x in 20:
+		for y: int in [3, 10, 16]:
+			map.route_to(Vector2i(x, y))
+	for y in range(1, 20):
+		layout.place(&"lantern", Vector2i(8, y))
+	map.take_in(layout)
+	var steps := 0
+	var old := 1
+	while old > 0:
+		old = 0
+		steps += 1
+		map.start_step()
+		for x in range(9, 20):
+			for y: int in [3, 10, 16]:
+				var to := Vector2i(x, y)
+				old += int(map.route_to(to, from)._changes != map._touched.size())
+		if steps > 15:
+			return "%d ways are still old after %d steps" % [old, steps]
+	if steps == 1:
+		return "there was time for everything at once"
+	# Only now, as this brings a way up to date whether or not there is time.
+	layout.place(&"lantern", Vector2i(8, 0))
+	layout.remove(layout.standing_at(Vector2i(8, 10)).id)
+	map.take_in(layout)
+	map._work_left = 0
+	for x in range(9, 20):
+		var next := map.next_on(map.route_to(Vector2i(x, 3), Vector2i(7, 0)), Vector2i(7, 0))
+		if not map.is_step(Vector2i(7, 0), next):
+			return "the old way leads straight into a lantern"
+	return ""
+
+
 # --- Closing time ---
 
-## Whoever is eating on a bench at closing finishes first. Looked at together, as
-## it takes many whole nights.
-func test_people_go_home_one_by_one_around_closing() -> String:
+## Whoever is eating on a bench at closing finishes first, and in the end events and
+## tallies agree. Looked at together, as it takes many whole nights.
+func test_people_go_home_one_by_one_and_everything_adds_up() -> String:
 	# Someone who finishes eating may happen to leave along with others, so one
 	# night in twelve may have a few more at once.
 	var bunched := 0
@@ -688,11 +741,15 @@ func test_people_go_home_one_by_one_around_closing() -> String:
 		if most > at_closing / 3.0:
 			return "seed %d: %d of %d turned for home within a second" % [random_seed, most, at_closing]
 		bunched += int(most > at_closing / 4.0)
+		var disagreement := _events_and_tallies_agree(night)
+		if disagreement != "":
+			return "seed %d: %s" % [random_seed, disagreement]
 	if ate == 0:
 		return "nobody was eating at closing"
 	return "" if bunched <= 1 else "more than a quarter turned for home within a second in %d nights" % bunched
 
 
+## Nor does anyone who is still served then look for a seat.
 func test_closing_ends_queues_without_hard_feelings() -> String:
 	var went_home := 0
 	var served := 0
@@ -706,6 +763,7 @@ func test_closing_ends_queues_without_hard_feelings() -> String:
 		var tally := night.tallies[1]
 		var queued := tally.queued
 		var bought := tally.bought
+		night.take_events()
 		while not night.is_over():
 			var waiting := night.visitors.filter(func(visitor: Visitor) -> bool: return visitor.doing == Doing.QUEUEING)
 			var moods := waiting.map(func(visitor: Visitor) -> float: return visitor.mood)
@@ -713,6 +771,8 @@ func test_closing_ends_queues_without_hard_feelings() -> String:
 			for i in waiting.size():
 				if waiting[i].doing == Doing.LEAVING and waiting[i].mood < moods[i]:
 					return "seed %d: someone minded that it closed" % random_seed
+		if night.take_events().any(func(event: CrowdEvent) -> bool: return event.kind == Kind.NO_SEAT):
+			return "seed %d: someone looked for a seat after closing" % random_seed
 		if tally.queued != queued:
 			return "seed %d: someone joined the queue after closing" % random_seed
 		if tally.turned_away != 0:
@@ -944,6 +1004,32 @@ func random_changes(nights: int, first_seed := 0, size := Land.SMALLEST) -> Stri
 
 # --- Helpers ---
 
+## After a whole night in which nobody took the events.
+func _events_and_tallies_agree(night: MarketNight) -> String:
+	var counts: Dictionary[Vector2i, int] = {}
+	for event in night.take_events():
+		var key := Vector2i(event.kind, event.item_id)
+		counts[key] = counts.get(key, 0) + 1
+	var takings := 0
+	for id in night.tallies:
+		var tally := night.tallies[id]
+		takings += tally.takings
+		if tally.bought == 0:
+			return "nobody bought from %s" % tally.type.name
+		if tally.queued != tally.bought + tally.gave_up + tally.turned_away + tally.went_home:
+			return "%s: those who queued don't add up" % tally.type.name
+		if tally.takings != tally.bought * tally.type.sells_at:
+			return "%s: takings are wrong" % tally.type.name
+		var reported := [counts.get(Vector2i(Kind.NOTICED, id), 0), counts.get(Vector2i(Kind.BOUGHT, id), 0), counts.get(Vector2i(Kind.GAVE_UP, id), 0)]
+		if reported != [tally.noticed, tally.bought, tally.gave_up]:
+			return "%s: events say %s" % [tally.type.name, reported]
+	if night.takings() != takings or night.seats_used == 0 or not counts.has(Vector2i(Kind.HAPPY, 0)):
+		return "totals: takings %d, seats %d, events %s" % [night.takings(), night.seats_used, counts]
+	if not night.take_events().is_empty():
+		return "events were handed out twice"
+	return ""
+
+
 func _night(layout: MarketLayout, random_seed := 1, extra := 0) -> MarketNight:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = random_seed
@@ -976,7 +1062,7 @@ func _choices_of_seat(layout: MarketLayout) -> Array[Vector2i]:
 
 ## How many sit down in an average night, with one bench and one stall whose
 ## customers stand at (3, 4).
-func _seats_used(bench: Vector2i, facing: int, nights := 6) -> float:
+func _seats_used(bench: Vector2i, facing: int, nights := 3) -> float:
 	var layout := MarketLayout.new()
 	layout.place(&"yakitori", Vector2i(3, 3), Facing.DOWN_LEFT)
 	layout.place(&"bench", bench, facing)

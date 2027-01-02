@@ -6,6 +6,14 @@ extends RefCounted
 const Replay := preload("res://tests/replay.gd")
 const SampleNights := preload("res://tests/sample_nights.gd")
 const NIGHTS := 4
+## With tests in test_stall_report.gd.
+const SHARES := {
+	"test_a_far_dark_corner_costs_customers_and_light_wins_them_back": "far corner",
+	"test_facing_away_costs_customers": "facing",
+	"test_spreading_lanterns_beats_piling_them_up": "piled lanterns",
+	"test_toys_sell_beside_busy_stalls": "toys",
+	"test_a_path_brings_customers_to_an_out_of_the_way_stall": "out of the way",
+}
 
 
 func test_a_lantern_beside_a_dark_stall_brings_customers() -> String:
