@@ -101,6 +101,20 @@ func test_ice_by_the_gate_belongs_farther_away() -> String:
 			func(layout: MarketLayout, id: int) -> void: layout.move(id, Vector2i(16, 3), DOWN), 1.5)
 
 
+## On the smallest lot, the middle is as far as it pays to go.
+func test_ice_on_the_smallest_lot_is_only_sent_away_from_right_by_the_gate() -> String:
+	var market := SampleNights._room_for_one()
+	var problem := _follow(SampleNights.Sample.new("", &"", market + [[&"ice", 1, 3, DOWN]]).layout, &"ice", [Cause.TOO_EARLY, Cause.PASSED_BY], Advice.FARTHER,
+			func(layout: MarketLayout, id: int) -> void: layout.move(id, Vector2i(4, 6), UP), 1.3)
+	if problem != "":
+		return problem
+	var layout := SampleNights.Sample.new("", &"", market + [[&"ice", 4, 6, UP]]).layout
+	var id := _find(layout, &"ice")
+	var night := _night(layout)
+	var report := StallReport.about(night.tallies[id], night.arrived, layout, id)
+	return "" if report.advice != Advice.FARTHER else "in the middle: '%s'" % report.line()
+
+
 func test_plants_in_a_crowd_belong_in_a_quieter_spot() -> String:
 	return _follow(SampleNights.quiet_stalls()[2].layout, &"plants", [Cause.TOO_CROWDED], Advice.CALMER,
 			func(layout: MarketLayout, id: int) -> void: layout.move(id, Vector2i(12, 13), DOWN), 1.5)

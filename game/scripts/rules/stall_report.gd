@@ -15,9 +15,9 @@ const STEP_NAMES: Array[String] = ["Came", "Near", "Noticed", "Queued", "Bought"
 const CLEAR_GAIN := 0.1
 ## A lantern only draws enough people if this part of all visitors came within its reach.
 const MANY_IN_REACH := 0.5
-## A stall is only told to go farther from the gate if it is nearer than this part of the way
-## to the far end of the lot.
-const NEAR_THE_GATE := 0.5
+## A stall is only told to go farther from the gate if it is nearer than this, in cells. From
+## there on, few other spots on the smallest lot sell more to those who come warm.
+const NEAR_THE_GATE := 4.0
 ## A stall does well if this part of all visitors bought there.
 const DOES_WELL := 0.4
 
@@ -199,7 +199,7 @@ func _find_cause() -> void:
 
 func _is_near_the_gate() -> bool:
 	var gate := (Vector2(MarketLayout.GATE[0]) + Vector2(MarketLayout.GATE[-1])) / 2.0
-	return gate.distance_to(_item.middle()) < _layout.size.x * NEAR_THE_GATE
+	return gate.distance_to(_item.middle()) < NEAR_THE_GATE
 
 
 func _blame_queue(put_off: int) -> void:
@@ -224,7 +224,7 @@ func _advise_on_noticing() -> void:
 		gain = _tally.people_put_off_by_crowd()
 		return
 	if _tally.type.wanted_after > 0.0:
-		if _is_near_the_gate():
+		if _is_near_the_gate() and _tally.people_too_early() >= _clear_gain():
 			advice = Advice.FARTHER
 			gain = _tally.people_too_early()
 			return

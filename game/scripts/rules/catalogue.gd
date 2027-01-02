@@ -17,7 +17,7 @@ static var _all: Array[ItemType] = [
 	ItemType.new(&"toys", "Toys and masks", ItemType.Kind.GOODS_STALL, 2, 700,
 			"People buy once they have eaten or played, even on their way home.", 25, "toy stall").served_in(3.0),
 	ItemType.new(&"ice", "Shaved ice", ItemType.Kind.FOOD_STALL, 2, 450,
-			"Cools people who have walked a while: put it far from the gate. Seats help.", 25, "ice stall").served_in(2.5).for_the_warm(50.0).bought_in_passing(4.0),
+			"Cools people who have walked a while, so not right by the gate. Seats help.", 25, "ice stall").served_in(2.5).for_the_warm(50.0).bought_in_passing(4.0),
 	ItemType.new(&"plants", "Potted plants", ItemType.Kind.GOODS_STALL, 2, 900,
 			"Dear. People look where it is calm, once they have eaten or played elsewhere.", 70, "plant stall"
 			).served_in(5.0).wanted_by_few(0.8).needs_calm(5.0),

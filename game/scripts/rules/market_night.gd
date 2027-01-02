@@ -721,7 +721,8 @@ func _take_in_changes() -> void:
 	_seen_version = _layout.version
 	rearranged = _steps > 0
 	var blocks := true
-	if _map == null or not _map.is_for(_layout.size):
+	var is_resized := _map == null or not _map.is_for(_layout.size)
+	if is_resized:
 		_map = WalkMap.new(_layout)
 		_stroll_map = WalkMap.new(_layout, CrowdTuning.STROLL_OFF_PATH, _map)
 	else:
@@ -750,14 +751,16 @@ func _take_in_changes() -> void:
 		if item.type.is_stall() and not _stalls.has(item.id):
 			_stalls[item.id] = AttendedItem.new(item)
 			_stalls[item.id].lay_line(_layout, _map)
-			if item.type.calm_up_to > 0.0:
-				_stalls[item.id].find_around(_layout)
 			if not tallies.has(item.id):
 				tallies[item.id] = StallTally.new(item.type, StallSpot.new(_layout, item, _senses.stall(item.id).brightness), _looks, item.id)
 				tallies[item.id].stood_all_night = not rearranged
 		elif item.type.kind == ItemType.Kind.SEAT and not _benches.has(item.id):
 			_benches[item.id] = AttendedItem.new(item)
 			_benches[item.id].lay_line(_layout, _map)
+	for stall: AttendedItem in _stalls.values():
+		# Cells are counted row by row, so another width gives them other places.
+		if stall.type.calm_up_to > 0.0 and (is_resized or stall.around.is_empty()):
+			stall.find_around(_layout)
 	var has_others := _stalls.values().any(
 			func(stall: AttendedItem) -> bool: return stall.type.kind != ItemType.Kind.GOODS_STALL)
 	for id in _stalls:

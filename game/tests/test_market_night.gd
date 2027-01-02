@@ -418,6 +418,19 @@ func test_people_walk_on_from_plants_in_a_crowd_but_not_from_their_queue() -> St
 	return "" if visitor.doing == Doing.GOING_TO_STALL else "one of them in the queue still counts as in the way"
 
 
+func test_what_is_around_a_stall_follows_changes_to_the_lot() -> String:
+	var layout := _one_stall(&"plants")
+	var night := _night(layout)
+	for change: Callable in [func() -> void: layout.grow(Vector2i(16, 12)), func() -> void: layout.move(1, Vector2i(8, 8), Facing.UP_LEFT)]:
+		change.call()
+		night.step()
+		var fresh := AttendedItem.new(layout.find(1))
+		fresh.find_around(layout)
+		if night._stalls[1].around != fresh.around:
+			return "on %s, with the stall at %s, it is %s" % [layout.size, layout.find(1).cell, night._stalls[1].around]
+	return ""
+
+
 func test_a_new_stall_in_the_catalogue_changes_nobody() -> String:
 	var before := Visitor.new(1, 77, 0.0)
 	var all := Catalogue.all()

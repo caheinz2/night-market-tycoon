@@ -26,6 +26,7 @@ func _init(item: PlacedItem) -> void:
 
 ## The cells from where others keep away people who want calm.
 func find_around(layout: MarketLayout) -> void:
+	around.clear()
 	var front := Vector2.ZERO
 	var cells := type.cells(cell, facing)
 	for covered in cells:
