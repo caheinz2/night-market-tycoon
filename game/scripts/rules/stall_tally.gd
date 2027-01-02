@@ -29,6 +29,8 @@ var stood_all_night := true
 var could_be_reached := false
 ## Whether they couldn't at any time while it was open.
 var was_cut_off := false
+## Whether a stall with food or a game stood at the market at any time while it was open.
+var had_others := false
 
 ## Where it stood when it got this tally, and what was around it.
 var spot: StallSpot
@@ -41,6 +43,8 @@ var _queued_by: Dictionary[int, bool] = {}
 var _buyers: Dictionary[int, bool] = {}
 ## Those who would have come, had there been nobody in the queue.
 var _put_off_by_queue: Dictionary[int, bool] = {}
+## Those of them who found the line full because there was too little room for it.
+var _found_no_room: Dictionary[int, bool] = {}
 # For everyone who looked around: how likely they would have missed it if it had
 # been different in one of the ways in StallSpot.Change.
 var _missed_if: Dictionary[int, PackedFloat64Array] = {}
@@ -71,6 +75,10 @@ func add_queued(visitor_id: int) -> void:
 
 func add_put_off_by_queue(visitor_id: int) -> void:
 	_put_off_by_queue[visitor_id] = true
+
+
+func add_found_no_room(visitor_id: int) -> void:
+	_found_no_room[visitor_id] = true
 
 
 func add_near(visitor_id: int) -> void:
@@ -144,6 +152,17 @@ func people_bought() -> int:
 ## How many of those who noticed it never queued because of the queue.
 func people_put_off_by_queue() -> int:
 	return _put_off_by_queue.keys().filter(func(id: int) -> bool: return not _queued_by.has(id)).size()
+
+
+## How many of those found no room to queue.
+func people_without_room() -> int:
+	return _found_no_room.keys().filter(func(id: int) -> bool: return not _queued_by.has(id)).size()
+
+
+## Whether nobody could want anything here, whatever its spot, as there was no
+## stall where they could eat or play first.
+func lacked_others() -> bool:
+	return type.kind == ItemType.Kind.GOODS_STALL and not had_others
 
 
 ## How many different people noticed at least one of these stalls.

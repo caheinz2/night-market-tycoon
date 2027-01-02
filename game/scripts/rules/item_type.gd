@@ -2,7 +2,8 @@ class_name ItemType
 extends RefCounted
 ## One thing the player can buy, as listed in the Catalogue. Read only.
 
-enum Kind { FOOD_STALL, GAME_STALL, LIGHT, SEAT, GROUND }
+## GOODS_STALL sells things to take home.
+enum Kind { FOOD_STALL, GAME_STALL, GOODS_STALL, LIGHT, SEAT, GROUND }
 
 var id: StringName
 var name: String
@@ -17,6 +18,20 @@ var about: String
 ## What a customer pays, or 0 if it sells nothing.
 var sells_at: int
 
+# How a stall works. The rest is for the kinds in general, in CrowdTuning.
+## Seconds to serve one customer.
+var serve_time := 0.0
+## How much of what a customer came for it gives them, from 0 to 1.
+var satisfies := CrowdTuning.NEED_MET
+## The part of its customers who want to sit down with what they bought.
+var wants_seat := 0.0
+## How many times as far off as other stalls it can be seen.
+var seen_from := 1.0
+## Cells that each person in its queue takes up.
+var queue_spacing := CrowdTuning.QUEUE_SPACING
+## Whether its queue only goes straight ahead, so that it needs free cells in front.
+var queues_straight := false
+
 
 func _init(p_id: StringName, p_name: String, p_kind: Kind, p_width: int, p_cost: int, p_about: String, p_sells_at := 0, p_called := "") -> void:
 	id = p_id
@@ -27,10 +42,39 @@ func _init(p_id: StringName, p_name: String, p_kind: Kind, p_width: int, p_cost:
 	about = p_about
 	sells_at = p_sells_at
 	called = p_called if p_called != "" else p_name.to_lower()
+	if is_stall():
+		serve_time = CrowdTuning.SERVE_FOOD if kind == Kind.FOOD_STALL else CrowdTuning.SERVE_GAME
+	if kind == Kind.FOOD_STALL:
+		wants_seat = CrowdTuning.WANTS_SEAT
+
+
+# These change one thing about a type while it is being made, and return it.
+
+func served_in(seconds: float) -> ItemType:
+	serve_time = seconds
+	return self
+
+
+## For food that people eat as they walk on, and that is less than a meal.
+func as_snack(p_satisfies: float) -> ItemType:
+	satisfies = p_satisfies
+	wants_seat = 0.0
+	return self
+
+
+func seen_from_afar(times: float) -> ItemType:
+	seen_from = times
+	return self
+
+
+func queues_in_the_open(spacing: float) -> ItemType:
+	queue_spacing = spacing
+	queues_straight = true
+	return self
 
 
 func is_stall() -> bool:
-	return kind == Kind.FOOD_STALL or kind == Kind.GAME_STALL
+	return kind == Kind.FOOD_STALL or kind == Kind.GAME_STALL or kind == Kind.GOODS_STALL
 
 
 ## Ground lies under other things and blocks nothing.

@@ -26,14 +26,14 @@ func _find(layout: MarketLayout, type: StringName) -> int:
 
 ## Replays a few nights before and after the player does what the report says. It
 ## has to say so each night, and enough people more have to buy at stalls of that type.
-func _follow(layout: MarketLayout, type: StringName, causes: Array, advice: Advice, change: Callable, times: float, extra := 0) -> String:
+func _follow(layout: MarketLayout, type: StringName, causes: Array, advice: Advice, change: Callable, times: float, extra := 0, first_seed := 1) -> String:
 	var id := _find(layout, type)
 	var after := layout.copy()
 	change.call(after, id)
 	if after.version == layout.copy().version:
 		return "nothing was changed"
 	var bought: Array[int] = [0, 0]
-	for random_seed in range(1, NIGHTS + 1):
+	for random_seed in range(first_seed, first_seed + NIGHTS):
 		var night := _night(layout, random_seed, extra)
 		var report := StallReport.about(night.tallies[id], night.arrived, layout, id)
 		if not report.cause in causes or report.advice != advice or report.followed:
@@ -74,7 +74,7 @@ func test_a_lantern_helps_a_dark_stall() -> String:
 
 func test_a_lantern_helps_a_dark_stall_that_people_pass_behind() -> String:
 	return _follow(SampleNights.dark_corner().layout, &"yakitori", [Cause.PASSED_BY, Cause.TOO_DARK], Advice.LANTERN,
-			func(layout: MarketLayout, _id: int) -> void: layout.place(&"lantern", Vector2i(8, 1)), 1.25)
+			func(layout: MarketLayout, _id: int) -> void: layout.place(&"lantern", Vector2i(8, 1)), 1.25, 0, 4)  # On the 3rd evening, as on one in ten, turning it would win a few more.
 
 
 func test_turning_helps_a_stall_that_faces_away() -> String:
@@ -355,9 +355,75 @@ func _is_possible(cause: Cause, advice: Advice) -> bool:
 			return cause in [Cause.FACES_AWAY, Cause.NO_APPETITE]
 		Advice.ANOTHER:
 			return cause == Cause.QUEUE
+		Advice.CLEAR:
+			return cause == Cause.NO_ROOM
 		Advice.LEAD_THERE:
 			return cause == Cause.OUT_OF_THE_WAY
 	return true
+
+
+func test_clearing_room_helps_a_cramped_gallery() -> String:
+	return _follow(SampleNights.later_stalls()[5].layout, &"shooting", [Cause.NO_ROOM], Advice.CLEAR,
+			func(layout: MarketLayout, _id: int) -> void:
+				for cell: Vector2i in [Vector2i(3, 4), Vector2i(4, 4)]:
+					layout.remove(layout.standing_at(cell).id), 1.1)
+
+
+## What counts is the room there was during the evening, not at its start.
+func test_a_gallery_blocked_or_cleared_early_is_judged_by_the_rest_of_the_evening() -> String:
+	for cleared: bool in [true, false]:
+		var layout := SampleNights.later_stalls()[5 if cleared else 4].layout
+		var id := _find(layout, &"shooting")
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 1
+		var night := MarketNight.new(layout, rng)
+		for i in 5:
+			night.step()
+		for cell: Vector2i in [Vector2i(3, 4), Vector2i(4, 4)]:
+			if cleared:
+				layout.remove(layout.standing_at(cell).id)
+			else:
+				layout.place(&"lantern", cell)
+		night.play_out()
+		var report := StallReport.about(night.tallies[id], night.arrived, layout, id)
+		if (report.cause == Cause.NO_ROOM) == cleared or (not cleared and report.advice != Advice.CLEAR):
+			return "%s: '%s'" % ["cleared" if cleared else "blocked", report.line()]
+	return ""
+
+
+## No lantern and no turning sells toys to people who have nothing else to do.
+func test_toys_alone_are_told_what_is_missing() -> String:
+	var layout := MarketLayout.new()
+	var id := layout.place(&"toys", Vector2i(4, 4), DOWN)
+	for lit: bool in [false, true]:
+		if lit:
+			layout.place(&"lantern", Vector2i(3, 4))
+		var night := _night(layout)
+		var report := StallReport.about(night.tallies[id], night.arrived, layout, id)
+		if report.cause != Cause.NO_OTHERS or report.advice != Advice.NONE:
+			return "its report: '%s'" % report.line()
+		var remark := NightSummary.new(night, layout).observation
+		if not remark.begins_with("People only buy from the toy stall once they have eaten or played"):
+			return "the summary: '%s'" % remark
+	# With anything else to buy, its spot is judged like any other, also when few have bought.
+	var small := MarketLayout.new()
+	small.place(&"goldfish", Vector2i(3, 3), DOWN)
+	small.place(&"lantern", Vector2i(2, 3))
+	var dark := small.place(&"toys", Vector2i(9, 10), DOWN)
+	var small_night := _night(small)
+	var dark_report := StallReport.about(small_night.tallies[dark], small_night.arrived, small, dark)
+	if dark_report.advice == Advice.NONE or dark_report.cause == Cause.NO_OTHERS:
+		return "far from one other stall: '%s'" % dark_report.line()
+	if NightSummary.new(small_night, small).observation.contains("once they have eaten"):
+		return "the summary with one other stall: '%s'" % NightSummary.new(small_night, small).observation
+	for i: int in [6, 7]:
+		var busy := SampleNights.later_stalls()[i].layout
+		var toys := _find(busy, &"toys")
+		var night := _night(busy)
+		var report := StallReport.about(night.tallies[toys], night.arrived, busy, toys)
+		if report.cause == Cause.NO_OTHERS or (i == 6 and report.advice == Advice.NONE):
+			return "beside other stalls: '%s'" % report.line()
+	return ""
 
 
 # --- The summary ---

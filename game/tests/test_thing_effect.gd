@@ -86,6 +86,13 @@ func _seat_shown(cell: Vector2i) -> Array:
 	return [is_near, is_near]
 
 
+func test_a_bench_is_no_help_to_taiyaki() -> String:
+	var layout := MarketLayout.new()
+	var stall := layout.place(&"taiyaki", Vector2i(4, 4), Facing.DOWN_LEFT)
+	var bench := layout.place(&"bench", Vector2i(4, 6), Facing.UP_RIGHT)
+	return "" if ThingEffect.of_placed(layout, bench).seats_for.is_empty() and ThingEffect.of_placed(layout, stall).seats_for.is_empty() else "it is marked"
+
+
 func test_trying_something_changes_nothing() -> String:
 	var layout := _market()
 	var before := layout.to_dict()

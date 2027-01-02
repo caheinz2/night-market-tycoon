@@ -53,6 +53,16 @@ func _key(code: Key) -> void:
 	_root.push_input(event)
 
 
+## Opens the group it is in, and presses its number.
+func _pick(id: StringName) -> void:
+	var shelf := _main.build_input.shelf
+	for i in shelf.groups.size():
+		var place := shelf.groups[i].types.find(Catalogue.find(id))
+		if place >= 0:
+			shelf.show_group(i)
+			_key((KEY_1 + place) as Key)
+
+
 func test_building_with_mouse_and_keys() -> String:
 	await _open()
 	var problem := await _build()
@@ -87,7 +97,7 @@ func _build() -> String:
 	if builder.tool != null:
 		return "right click over the panel didn't put it down"
 
-	_key(KEY_6)
+	_pick(&"path")
 	_button(_at(Vector2(1, 8)), true)
 	_move_mouse(_at(Vector2(4, 8)))
 	var toolbar := _main.build_ui.toolbar.get_global_rect().get_center()
@@ -327,6 +337,8 @@ func test_pointing_at_a_tool_says_what_it_is_for() -> String:
 func _point_at_tools() -> String:
 	var ui := _main.build_ui
 	for type in Catalogue.all():
+		_main.build_input.shelf.show_group(0 if type.is_stall() else 1)
+		await _frames()
 		_move_mouse(ui.tools[type.id].get_global_rect().get_center())
 		await _frames()
 		if not ui.panel.visible or ui._about.text != type.about:
@@ -335,9 +347,11 @@ func _point_at_tools() -> String:
 			return "pointing at %s is titled '%s'" % [type.id, ui._title.text]
 		if ui._about.get_line_count() > 2 or ui._title.get_line_count() > 1:
 			return "the words about %s take too many lines" % type.id
-	_key(KEY_2)
+	_pick(&"ramen")
 	if ui._about.text != Catalogue.all()[1].about or not ui._hint.visible:
 		return "a key should show what it picked, wherever the mouse lies"
+	_main.build_input.shelf.show_group(1)
+	await _frames()
 	_move_mouse(ui.tools[&"bench"].get_global_rect().get_center())
 	await _frames()
 	if ui._about.text != Catalogue.find(&"bench").about or ui._hint.visible:
@@ -345,7 +359,7 @@ func _point_at_tools() -> String:
 	_click(ui.tools[&"bench"].get_global_rect().get_center())
 	if not ui._hint.text.contains("R turns it"):
 		return "a click should show how to place what it picked"
-	_key(KEY_2)
+	_pick(&"ramen")
 	_move_mouse(_at(Vector2(4, 4)))
 	await _frames()
 	if ui._about.text != Catalogue.all()[1].about:
@@ -364,7 +378,7 @@ func test_a_blocked_bench_says_so() -> String:
 func _block_bench() -> String:
 	var ui := _main.build_ui
 	_main.layout.place(&"lantern", Vector2i(5, 6))
-	_key(KEY_5)
+	_pick(&"bench")
 	_move_mouse(_at(Vector2(5, 5)))
 	await _frames()
 	if not ui.note.visible or not ui._note_text.text.ends_with("something is in front. R turns it"):

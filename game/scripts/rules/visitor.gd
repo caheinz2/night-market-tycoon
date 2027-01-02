@@ -24,6 +24,8 @@ var squeezing := false
 var rng := RandomNumberGenerator.new()
 var hunger: float
 var fun: float
+## For something to take home. Only counts once they have bought food or a game.
+var fancy: float
 var patience: float
 var speed: float
 var taste: Dictionary[StringName, float] = {}
@@ -73,9 +75,17 @@ func _init(p_id: int, random_seed: int, now: float) -> void:
 	lane = Vector2(rng.randf_range(-0.25, 0.25), rng.randf_range(-0.25, 0.25))
 	for type in Catalogue.all():
 		if type.is_stall():
-			taste[type.id] = between(CrowdTuning.TASTE)
+			# From numbers of its own, so that a new stall doesn't change who they are otherwise.
+			taste[type.id] = _own(random_seed, type.id, CrowdTuning.TASTE)
+	fancy = _own(random_seed, &"fancy", CrowdTuning.FANCY)
 	tired_at = now + CrowdTuning.TIRED_AFTER * patience
 	stay_interested(now)
+
+
+static func _own(random_seed: int, what: StringName, limits: Array[float]) -> float:
+	var own := RandomNumberGenerator.new()
+	own.seed = hash("%d %s" % [random_seed, what])
+	return own.randf_range(limits[0], limits[1])
 
 
 func cell() -> Vector2i:

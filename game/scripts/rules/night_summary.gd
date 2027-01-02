@@ -167,7 +167,7 @@ func _observe() -> String:
 	for id in _night.tallies:
 		if _night.tallies[id].stood_all_night:
 			fair.append(id)
-	for remark: String in [_on_blocked(fair), _on_seats(), _on_unnoticed(fair), _on_queues(fair), _on_spots(fair)]:
+	for remark: String in [_on_blocked(fair), _on_no_others(fair), _on_seats(), _on_unnoticed(fair), _on_queues(fair), _on_spots(fair)]:
 		if remark != "":
 			return remark
 	return "%d of %d visitors bought something." % [visitors - bought_nothing, visitors]
@@ -177,6 +177,13 @@ func _on_blocked(fair: Array[int]) -> String:
 	for id in fair:
 		if not _night.tallies[id].could_be_reached:
 			return "Nobody could reach the front of %s. Turn it, or clear the way." % _the(id)
+	return ""
+
+
+func _on_no_others(fair: Array[int]) -> String:
+	for id in fair:
+		if _night.tallies[id].lacked_others():
+			return "People only buy from %s once they have eaten or played. Offer them food or a game too." % _the(id)
 	return ""
 
 

@@ -8,6 +8,7 @@ They are painted facing down and to the right, or up and to the right; the game 
 """
 import numpy as np
 import people
+import stalls
 from materials import Materials
 from painter import Paint, Painter, Ramps, TONES, rgb
 import looks
@@ -119,7 +120,33 @@ def _goldfish(m):  # In a bag of water, hanging from its string.
     p.dot((0, 0, -6.6), fish, {"o": (m.ramp("ff6a2a"), 0.5), "e": (m.ramp("2a1a22"), 0)}, slack=9)
 
 
-HELD = {"yakitori": _yakitori, "ramen": _ramen, "goldfish": _goldfish}
+def _taiyaki(m):  # Held level by a paper sleeve, head first, so that it is a fish at a glance.
+    p = m.p
+    gold = "dc963e"
+    along = lambda a, z: (a * 0.71, -a * 0.71, z)  # Straight across the picture.
+    p.ball(along(0, 1.6), (2.9, 2.9, 2.3), m.plain(gold, 0.6))
+    p.cone(along(2.6, 1.7), along(5.6, 2.2), 0.9, 1.9, m.plain(gold, 0.1))
+    p.cone(along(-0.2, 3.4), along(1.2, 4.3), 0.9, 0.5, m.plain(gold, 0.2))
+    p.dot(along(-1.9, 2.2), ["k"], {"k": (m.ramp("3a2018"), 0)}, slack=9)
+    p.cone((0.4, 0.4, -2.4), (0.4, 0.4, 0.8), 1.5, 3.1, m.plain("f6efdf", 0.5))
+
+
+def _shooting(m):  # A round-bottomed doll from the shelf, its face to the viewer.
+    p = m.p
+    red, pale = m.ramp("d8382c"), m.ramp("fbeed8")
+    def look(q, n, o):
+        across, ahead = (o[:, 0] - o[:, 1]) * 0.71, (o[:, 0] + o[:, 1]) * 0.71
+        return Paint(np.where((np.hypot(across, (o[:, 2] - 0.9) * 1.1) < 1.6) & (ahead > 0), pale, red), 0.5)
+    p.ball((0, 0, -0.6), (2.6, 2.6, 2.8), look)
+    p.dot((0, 0, 0.5), ["k.k"] if m.fine else ["kk"], {"k": (m.ramp("2a1a22"), 0)}, slack=9)
+
+
+def _toys(m):
+    stalls.rod(m, (0, 0, -4.5), (0, 0, 5.0), 0.45, "c99a5a", 0.6)
+    stalls._pinwheel(m, (0, 0, 6.4), "d8452f")
+
+
+HELD = {"yakitori": _yakitori, "ramen": _ramen, "goldfish": _goldfish, "taiyaki": _taiyaki, "shooting": _shooting, "toys": _toys}
 
 
 def paint_held(name, scale):

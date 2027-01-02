@@ -230,9 +230,30 @@ func test_the_version_goes_up_with_what_is_saved() -> String:
 	var keys: Array = data.keys() + data.layout.keys() + data.layout.items[0].keys()
 	keys.sort()
 	var things := Catalogue.all().map(func(type: ItemType) -> String: return String(type.id))
-	var known := [2, ["cell", "crowd", "evening", "facing", "id", "items", "layout", "money", "next_id", "seed", "size", "type", "version"],
-			["yakitori", "ramen", "goldfish", "lantern", "bench", "path"]]
+	var known := [3, ["cell", "crowd", "evening", "facing", "id", "items", "layout", "money", "next_id", "seed", "size", "type", "version"],
+			["yakitori", "ramen", "goldfish", "taiyaki", "shooting", "toys", "lantern", "bench", "path"]]
 	return "" if [SavedMarket.VERSION, keys, things] == known else "raise SavedMarket.VERSION, then bring this test up to date"
+
+
+## As written by version 1, before land could be bought, and by version 2, before
+## there were more than three stalls.
+func test_both_older_versions_open_and_take_the_later_stalls() -> String:
+	for case: Array in [[1, Vector2i(12, 12)], [2, Vector2i(16, 12)]]:
+		var old := ('{"version": %d, "evening": 4, "money": 1234, "crowd": 75, "seed": 7, "layout": {"size": [%d, %d], "next_id": 3, "items": [' % [case[0], case[1].x, case[1].y]
+				+ '{"id": 1, "type": "goldfish", "cell": [5, 5], "facing": 1}, {"id": 2, "type": "lantern", "cell": [4, 5], "facing": 0}]}}')
+		var saved := SavedMarket.from_text(old)
+		if saved.problem != SavedMarket.Problem.NONE or saved.number != 4 or saved.money != 1234 or saved.crowd != 75:
+			return "version %d didn't open" % case[0]
+		if saved.layout.size != case[1] or saved.layout.items().size() != 2 or saved.layout.find(1).type.id != &"goldfish":
+			return "version %d: something is missing from the lot" % case[0]
+		var y := 7
+		for type: StringName in [&"taiyaki", &"shooting", &"toys"]:
+			saved.layout.place(type, Vector2i(5, y), Facing.UP_RIGHT)
+			y += 2
+		var again := SavedMarket.from_text(saved.to_text())
+		if again.layout.to_dict() != saved.layout.to_dict() or again.layout.items().size() != 5:
+			return "version %d: the new stalls weren't kept" % case[0]
+	return ""
 
 
 func test_a_crash_while_writing_ruins_nothing() -> String:

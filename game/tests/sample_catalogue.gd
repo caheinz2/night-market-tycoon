@@ -10,13 +10,9 @@ static func use() -> void:
 	_real = Catalogue.all()
 	var types := Catalogue.all()
 	var food := ItemType.Kind.FOOD_STALL
-	var game := ItemType.Kind.GAME_STALL
 	var light := ItemType.Kind.LIGHT
 	var seat := ItemType.Kind.SEAT
 	for extra: Array in [
-		[&"taiyaki", "Taiyaki stall", food, 2, 700, 20, &"yakitori"],
-		[&"shooting", "Shooting gallery", game, 2, 900, 30, &"goldfish"],
-		[&"toys", "Toys and masks", game, 2, 400, 40, &"goldfish"],
 		[&"ice", "Shaved ice", food, 2, 550, 10, &"ramen"],
 		[&"candy", "Candy floss", food, 2, 450, 10, &"yakitori"],
 		[&"banner", "Banner", light, 1, 150, 0, &"lantern"],

@@ -41,6 +41,8 @@ const SIGHT_FROM_BEHIND := 0.1
 # Who the visitors are: [least, most]
 const HUNGER: Array[float] = [0.4, 1.0]
 const FUN: Array[float] = [0.3, 1.0]
+## For something to take home.
+const FANCY: Array[float] = [0.3, 1.0]
 const TASTE: Array[float] = [0.6, 1.4]
 const PATIENCE: Array[float] = [0.5, 1.5]
 const SPEED: Array[float] = [1.1, 1.6]
@@ -80,7 +82,11 @@ const PUT_OFF_FOR := 15.0
 const QUEUE_PATIENCE := 22.0
 const QUEUE_SPACING := 0.5
 const QUEUE_CELLS := 6
+## A stall whose queue needs room in front loses customers if fewer can stand in
+## it than this. More than this hardly helps.
+const ROOM_TO_QUEUE := 2
 const SERVE_FOOD := 3.0
+## Games and goods. A stall can have a time of its own, in the Catalogue.
 const SERVE_GAME := 4.0
 
 # After buying
