@@ -66,6 +66,18 @@ func cancel() -> void:
 	changed.emit()
 
 
+## Puts down and forgets everything, for when the lot is about to change as a whole.
+func let_go() -> void:
+	tool = null
+	moving = false
+	selected = 0
+	_painting = false
+	_just_placed = false
+	_on_lot = false
+	_under.clear()
+	changed.emit()
+
+
 ## The pointer is over a cell, which may be off the lot. `under` holds the ids
 ## of the items drawn there, nearest first.
 func point_at(cell: Vector2i, under: Array[int] = []) -> void:

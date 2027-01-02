@@ -46,13 +46,13 @@ Second half, ending in **0.3.0, the build the owner reviews**. They want more co
 - Three more stalls (#23), after #45. Then, to be written, two more to make eight.
 - Four decorations, each with an effect of its own and a reason to pick it over a lantern (#50), after #23.
 - To be written after #30, as that moves the surroundings: the neighbourhood. Wooden houses with laundry poles and TV aerials, a bathhouse chimney, a tobacco shop, a red post box, a three-wheeled truck, a commuter train going by. The trial's reviewer said that empty land around the market hurts more than the drawing, so give this real weight.
-- Save and carry on (#47, moved here from stage C), as there will be enough to do for more than one sitting.
-- To be written: another play through everything, like #34, last before 0.3.0.
+- Save and carry on (#47, moved here from stage C), as there will be enough to do for more than one sitting. Done.
+- To be written: another play through everything, like #34, last before 0.3.0. It should also keep the previous saved file, in case of a power cut while saving (left open by #47).
 - The player can see why a stall does well or badly (#49). On good nights the summary's remark says little.
 
-Done: #16 quicker checks (72 s to under 30 s on an idle machine), #19 mood brings people, #20 people go home one by one, #21 room in the toolbar, #27 twice the detail, #28 paths and lanterns steer people, #29 see what a thing will do, #31 evening light, #32 stalls and things of the time, #34 play through everything, and #41 the art trial.
+Done: #16 quicker checks (72 s to under 30 s on an idle machine), #19 mood brings people, #20 people go home one by one, #21 room in the toolbar, #27 twice the detail, #28 paths and lanterns steer people, #29 see what a thing will do, #31 evening light, #32 stalls and things of the time, #34 play through everything, #41 the art trial, and #47 saving.
 
-Order now (2027-01-01): #42, #47 and #49 are ready, side by side. After #42: #45, #33 and #30, two at a time. Then #46 and #23, and after #23 #50. #51 (keys on Dvorak and Colemak) is for later.
+Order now (2027-01-01): #42 and #49 are being built, side by side. After #42: #45, #33 and #30, two at a time. Then #46 and #23, and after #23 #50. #51 (keys on Dvorak and Colemak) is for later.
 
 Measured on 2027-01-01, after #19 (12 markets, ten evenings):
 
@@ -75,7 +75,8 @@ For the project manager:
 - From #32: the signs can be read at 2×, and a reviewer who knew only the repo's name said Japan, 1950s-60s. People showing through a stall cover its vendor and sign; #33 fixes that. Vendors stand still; moving them can wait until after the playtest.
 - #29 was checked and approved on 2027-01-01, and so was #21: blocked fronts are explained, and the whole lot shows at 1080p.
 - #41 was checked on 2027-01-01 after its merge. Its later corrections (light costs 104 ms a frame against 68, halved pictures fall apart) are in #42, #45, #33 and #46. At 1280×720 the new art gains little so far, so look at that size when checking them.
-- #34 was checked and approved on 2027-01-01. `tools/check.sh` takes 29 s on a quiet machine, so there is no room left: the next slow test needs another one made quicker.
+- #34 was checked and approved on 2027-01-01. `tools/check.sh` took 29 s on a quiet machine then. The limit is 45 s now; #49 was asked to change it in `AGENTS.md`, so check that it did.
+- #47 was checked and approved on 2027-01-01. Nothing about saving was tried on Windows: ask in the 0.3.0 notes whether the market is back after closing the game. What saving asks of #30, #23 and #50 is in those issues.
 - Once #42 is merged, remove `blocked` from #45 and from #33 or #30. #42, #30 and the neighbourhood all change the surroundings, so never run two of those together.
 - Still to write: the last two stalls, the neighbourhood (after #30), and the last play through everything.
 - The owner was asked about the look in a comment on #41. If they answer, their answer wins: change #42, #45, #33 and #46 to match, before #42 starts if possible. No answer means carry on.

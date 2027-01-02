@@ -16,8 +16,12 @@ var night_run := NightRun.new(layout)
 var evenings := Evenings.new(purse, night_run, randi())
 var build_ui := BuildUi.new(builder, build_input, evenings)
 var crowd := CrowdView.new(lot, layout)
-var night_ui := NightUi.new(evenings)
+## Without a file unless this is the game itself, so that tests and pictures
+## can't touch the player's market. They may set one before adding the scene.
+var auto_save := AutoSave.new(layout, purse, evenings, null)
+var night_ui := NightUi.new(evenings, auto_save)
 var summary_ui := SummaryUi.new(evenings)
+var message_ui := MessageUi.new()
 
 
 func _ready() -> void:
@@ -41,11 +45,19 @@ func _ready() -> void:
 	lot.add_child(crowd)
 	add_child(night_ui)
 	add_child(summary_ui)
+	add_child(message_ui)
 	crowd.covered_above = NightUi.HEIGHT + 2 * BuildUi.MARGIN
 	build_ui.top_panels = [night_ui.status, night_ui.controls]
 	night_run.stepped.connect(crowd.take_step)
 	# A path still being painted would go on under the summary.
 	night_run.ended.connect(func(_night: MarketNight) -> void: builder.release())
+	night_ui.start_over_wanted.connect(_ask_to_start_over)
+	if auto_save.file == null and get_tree().current_scene == self:
+		auto_save.file = MarketFile.new(_file_to_use())
+	var trouble := auto_save.carry_on()
+	builder.let_go()
+	if trouble != "":
+		message_ui.tell(trouble)
 
 
 func _process(delta: float) -> void:
@@ -54,6 +66,33 @@ func _process(delta: float) -> void:
 	crowd.show_frame(night_run.between_steps(), passed, seconds)
 	# It stays night under the summary, until the next evening begins.
 	lot.show_evening(1.0 if evenings.summary != null else 1.0 - night_run.left(), night_run.is_running(), seconds)
+	auto_save.keep_up()
+
+
+## The last change may have come since the last frame.
+func _exit_tree() -> void:
+	auto_save.keep_up(true)
+
+
+func _ask_to_start_over() -> void:
+	message_ui.ask("Start over with an empty lot, %s and the first evening?\nThis market and its %s will be gone for good." % [
+			Purse.yen(Purse.TO_BEGIN_WITH), Purse.yen(purse.money)],
+			"Start over", "Keep this market", _start_over)
+
+
+func _start_over() -> void:
+	builder.let_go()
+	auto_save.start_over(randi())
+	builder.let_go()  # Shows the empty lot.
+
+
+## `-- save=<path>` after the other arguments keeps the market somewhere else,
+## such as for tools/check.sh.
+static func _file_to_use() -> String:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("save="):
+			return arg.trim_prefix("save=")
+	return MarketFile.PLAYERS_OWN
 
 
 ## Scales the interface by whole numbers and fills the window; Godot's own

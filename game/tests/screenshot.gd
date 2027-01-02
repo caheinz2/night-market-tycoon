@@ -11,13 +11,21 @@ func _init() -> void:
 	if "sixteen" in args:
 		SampleCatalogue.use()  # The toolbar is filled as soon as the scene is made.
 	var main := (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	var folder := DirAccess.create_temp("market")
+	if "damaged" in args:
+		# Never the player's own, which this scene doesn't touch by itself.
+		main.auto_save.file = MarketFile.new(folder.get_current_dir().path_join("market.json"))
+		FileAccess.open(main.auto_save.file.path, FileAccess.WRITE).store_string("{\"version\": 1, \"even")
 	root.add_child(main)
 	await process_frame
 	var frames := 30
 	var random_seed := 1
 	for arg in args.slice(1):
-		if arg == "sixteen":
+		if arg == "sixteen" or arg == "damaged":
 			pass
+		elif arg == "start-over":
+			await process_frame
+			main.night_ui.start_over_button.pressed.emit()
 		elif arg == "sample":
 			SampleMarket.fill(main.layout, main.lot)
 		elif arg == "market":
