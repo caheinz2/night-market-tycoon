@@ -2,6 +2,11 @@
 
 Newest first. Each entry: date, what was decided, why, who decided, and how hard it is to undo.
 
+- **2027-01-01 · Land is bought in strips of four cells, away from the gate or along the street** (Claude). The lot stays a rectangle from 12×12 to 20×20, so there are only nine sizes to save, draw and test, and the gate and everything placed stay put. Until one side is full there are two strips to choose from. Hard to undo once people have saved larger markets.
+- **2027-01-01 · The first land costs ¥4,080 or ¥4,560, all of it about ¥28,000** (Claude). By the cell: dearer along the street, as that is nearer the station, and 12 more a cell with each strip. The first takes two to four good evenings. Easy to change: it is in `Land`.
+- **2027-01-01 · One more person can come for every two cells bought, up to 248** (Claude). That keeps the lanes about as busy as today's lot at 120. A crowd still grows by 15 an evening at most. Easy to change: `CrowdTuning.VISITORS_PER_NEW_CELL`.
+- **2027-01-01 · Land is for sale on the map, not in the toolbar** (Claude). Stakes and a rope around it, and a board with the price to click, between evenings only. It asks first, as land can't be sold again. Easy to change: it is in `LandUi`.
+- **2027-01-01 · Homes never move: those in the way of new land go, and the lane is laid around it** (Claude). The neighbourhood stays recognisable while the market grows. Easy to change: it is in `Neighbourhood`.
 - **2027-01-01 · New art has two pixels to a unit, and places keep the units they had** (Claude). So 128×64 tiles came without touching rules, clicks or the camera's limits, and old art fits beside new until it is redrawn. Medium to undo.
 - **2027-01-01 · The view zooms to 1, 2, 4, 6 and so on** (Claude). At 3 the new art would be shown at one and a half. 3840×2160 therefore starts at 4× instead of 3×. Easy to change.
 - **2027-01-01 · The ground is put together from tiles again, in one draw** (Claude). One picture of it all would take about 130 MB at this detail. Tiles repeat after 8 cells at most, and grass grows over its edges so that they aren't straight. Easy to change.
