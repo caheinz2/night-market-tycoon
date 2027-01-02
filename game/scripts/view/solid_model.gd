@@ -18,19 +18,12 @@ const FRONT := Vector3(0, 1, 0)
 const BACK := Vector3(0, -1, 0)
 const RIGHT := Vector3(1, 0, 0)
 const LEFT := Vector3(-1, 0, 0)
-## The letter in a drawing where the solid has a hole.
-const HOLE := "_"
 
 ## Width (x) and depth (y) of the ground the model stands on.
 var size: Vector2
-## Where smoke leaves the model, if it has any.
-var vent: Vector3
 ## Pixels in one unit of the numbers passed in.
 var _unit := 1.0
 var _solids: Array[Solid] = []
-var _figures: Array[Figure] = []
-# How far the front has been turned from Facing.DOWN_LEFT, in quarter turns.
-var _turns := 0
 
 
 ## Lines across a solid: `color` from `from` up to `every`, over and over.
@@ -85,33 +78,12 @@ class Solid:
 		return self
 
 	## Draws rows of letters on the side that faces `side`. Letters without a
-	## colour leave the solid as it is, and HOLE lets you see through it.
+	## colour leave the solid as it is.
 	func drawn(p_rows: Array, colors: Dictionary[String, Color], side := FRONT, repeat := false) -> Solid:
 		rows = PackedStringArray(p_rows)
 		letters = colors
 		drawn_on = side
 		repeats = repeat
-		return self
-
-
-## A flat drawing that stands in the model and always faces the viewer, for
-## what solids can't show: people, and small things with a shape of their own.
-class Figure:
-	## The middle of its lowest row.
-	var at: Vector3
-	var front: PackedStringArray
-	var back: PackedStringArray
-	var letters: Dictionary[String, Color]
-	var glows := false
-	var outlined := true
-
-	func glow() -> Figure:
-		glows = true
-		return self
-
-	## Leaves out the dark line around it, for what is part of something else.
-	func bare() -> Figure:
-		outlined = false
 		return self
 
 
@@ -168,18 +140,6 @@ func ball(center: Vector3, radius: Vector3, color: Color) -> Solid:
 	return solid
 
 
-## A drawing with a colour for each letter; other letters are empty. Drawn
-## looking to the right. `back` is how it looks from behind, if that differs.
-func figure(at: Vector3, front: Array, letters: Dictionary[String, Color], back := front) -> Figure:
-	var drawing := Figure.new()
-	drawing.at = at * _unit
-	drawing.front = PackedStringArray(front)
-	drawing.back = PackedStringArray(back)
-	drawing.letters = letters
-	_figures.append(drawing)
-	return drawing
-
-
 ## A pitched roof with its ridge along x.
 func gable(at: Vector3, extent: Vector3, color: Color) -> Solid:
 	var slope := extent.z / (extent.y / 2.0)
@@ -220,10 +180,6 @@ func _turn_clockwise() -> void:
 			if band.axis < 2:
 				band.axis = 1 - band.axis
 		solid.drawn_on = Vector3(-solid.drawn_on.y, solid.drawn_on.x, 0)
-	for drawing in _figures:
-		drawing.at = Vector3(size.y - drawing.at.y, drawing.at.x, drawing.at.z)
-	_turns = (_turns + 1) % 4
-	vent = Vector3(size.y - vent.y, vent.x, vent.z)
 	size = Vector2(size.y, size.x)
 
 
@@ -239,8 +195,6 @@ func paint(margin := 0) -> Picture:
 	depths.fill(-INF)
 	for solid in _solids:
 		_paint_solid(solid, bounds, colors, depths)
-	for drawing in _figures:
-		_paint_figure(drawing, bounds, colors, depths)
 	# Bytes rather than set_pixel, as this runs for every picture at the start.
 	var bytes := PackedByteArray()
 	bytes.resize(colors.size() * 4)
@@ -253,17 +207,13 @@ func paint(margin := 0) -> Picture:
 				continue
 		bytes.encode_u32(i * 4, color.to_abgr32())
 	var image := Image.create_from_data(width, bounds.size.y, false, Image.FORMAT_RGBA8, bytes)
-	var picture := Picture.new(image, Vector2(bounds.position) - Vector2(0, CELL / 2.0))
-	picture.vent = Vector2(vent.x - vent.y, (vent.x + vent.y) / 2.0 - vent.z - CELL / 2.0)
-	return picture
+	return Picture.new(image, Vector2(bounds.position) - Vector2(0, CELL / 2.0))
 
 
 func _bounds() -> Rect2i:
 	var bounds := _solid_rect(_solids[0])
 	for solid in _solids:
 		bounds = bounds.merge(_solid_rect(solid))
-	for drawing in _figures:
-		bounds = bounds.merge(_figure_rect(drawing).grow(1))
 	return bounds.grow(1)
 
 
@@ -273,42 +223,6 @@ func _solid_rect(solid: Solid) -> Rect2i:
 	var top_left := Vector2i(Vector2(a.x - b.y, (a.x + a.y) / 2.0 - b.z).floor())
 	var bottom_right := Vector2i(Vector2(b.x - a.y, (b.x + b.y) / 2.0 - a.z).ceil())
 	return Rect2i(top_left, bottom_right - top_left)
-
-
-func _figure_rect(drawing: Figure) -> Rect2i:
-	var foot := Vector2i(Vector2(drawing.at.x - drawing.at.y, (drawing.at.x + drawing.at.y) / 2.0 - drawing.at.z).round())
-	var extent := Vector2i(drawing.front[0].length(), drawing.front.size())
-	return Rect2i(foot - Vector2i(extent.x / 2, extent.y), extent)
-
-
-func _paint_figure(drawing: Figure, bounds: Rect2i, colors: PackedColorArray, depths: PackedFloat32Array) -> void:
-	var rect := _figure_rect(drawing)
-	var facing := Facing.normalized(Facing.DOWN_LEFT + _turns)
-	var is_seen_from_front := facing == Facing.DOWN_LEFT or facing == Facing.DOWN_RIGHT
-	var is_flipped := facing == Facing.DOWN_LEFT or facing == Facing.UP_LEFT
-	var rows := drawing.front if is_seen_from_front else drawing.back
-	var inks: Dictionary[String, Color] = {}
-	for letter in drawing.letters:
-		# As light as visitors are, to stand out from what is around them.
-		var color := drawing.letters[letter] * (Color.WHITE if drawing.glows else DUSK.lightened(0.45))
-		inks[letter] = Color(color, GLOW_ALPHA if drawing.glows else 1.0)
-	var is_drawn := func(column: int, row: int) -> bool:
-		return Rect2i(Vector2i.ZERO, rect.size).has_point(Vector2i(column, row)) and inks.has(rows[row][column])
-	for row in range(-1, rect.size.y + 1):
-		# It stands upright across the line of sight: see _paint_solid.
-		var depth := (drawing.at.x + drawing.at.y - 1.0) / 2.0 - (rect.position.y + row)
-		for column in range(-1, rect.size.x + 1):
-			var color := OUTLINE
-			if is_drawn.call(column, row):
-				color = inks[rows[row][column]]
-			elif not drawing.outlined or not (is_drawn.call(column - 1, row) or is_drawn.call(column + 1, row)
-					or is_drawn.call(column, row - 1) or is_drawn.call(column, row + 1)):
-				continue
-			var x := rect.position.x + (rect.size.x - 1 - column if is_flipped else column)
-			var i := (rect.position.y + row - bounds.position.y) * bounds.size.x + x - bounds.position.x
-			if depth > depths[i]:
-				depths[i] = depth
-				colors[i] = color
 
 
 ## Everything on the line (x0 + t, y0 + t, t) lands on the same pixel, and a
@@ -392,8 +306,6 @@ func _paint_solid(solid: Solid, bounds: Rect2i, colors: PackedColorArray, depths
 					color = shades[layer][face]
 				if face == side:
 					var letter := _letter_at(solid, point)
-					if letter == HOLE:
-						continue
 					color = inks.get(letter, color)
 			depths[i] = leave
 			colors[i] = color

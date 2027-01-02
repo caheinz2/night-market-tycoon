@@ -9,7 +9,7 @@
 - **The art is painted beforehand**: `python3 tools/art/paint.py` (needs numpy and Pillow) makes
   everything in `game/art/` and `art_places.gd` again, the same each time. Don't change those by
   hand. Run it with `--check` before merging a change to `tools/art/`. To add a thing:
-  1. Write its model in `tools/art/things.py`, with its front at the largest y, and list it in `THINGS` in `paint.py`.
+  1. Write its model in `tools/art/things.py`, or `stalls.py` for a stall, with its front at the largest y, and list it in `THINGS` in `paint.py`.
   2. Look at it from every side: `--sheet <file.png>` also shows all things in both sets, enlarged.
   3. Run `godot --headless --path game --import` and commit the `.png` and `.png.import` files.
   4. Get it with `PaintedArt.picture(name, small)`, and use its `detail` when placing it. See `ItemArt`.
@@ -19,10 +19,12 @@
 - The ground is in `tools/art/ground.py`. A kind's tiles run on into each other, so noise has to
   start over at the edge of its patch. Keep large areas calm.
 - `--faces <folder>` also saves which way each pixel faces. The game doesn't use that yet (#46).
-- Japanese text comes from `SignArt`, drawn by hand. Only real words that suit their
-  sign; list new ones in `test_signs.gd`. Look at each at 2×: slanted, thin strokes
-  run together, and a character that looks like another one has to go.
-- What stands behind a counter is easily hidden by a cloth in front of it. See `StallArt`.
+- Only the gate and a stall's one main sign carry writing. The characters are in `tools/art/signs.py`,
+  drawn by hand. Only real words that suit their sign. Look at each at the size a player sees, from
+  both sides and in both sets: strokes run together when slanted, a roof can cut off the top one,
+  and a character that looks like another one has to go.
+- From behind, people tell a stall by what is on its counter, so keep its back low and open.
+  From the front, a cloth easily hides the vendor. See `tools/art/stalls.py`.
 - Whatever is drawn on the lot gets its light from `EveningLight`: give it one of
   its materials, with the node where the thing stands and the picture moved by its
   `offset`. Pictures are painted for early dusk, and glowing pixels have an alpha of 254.

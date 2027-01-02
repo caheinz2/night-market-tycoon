@@ -41,18 +41,18 @@ First half, **done and published as pre-release 0.2.0 on 2027-01-01**:
 - Play through everything and fix what is wrong (#34), last before publishing. 0.3.0 needs one too.
 
 Second half, ending in **0.3.0, the build the owner reviews**. They want more content in it, and another go at the art:
-- New art: #41 compared styles, and 128×64 was chosen. The groundwork with ground, paths, lantern and bench is done (#42). Next the stalls and gate (#45) and the visitors (#33), then light and shadows (#46). Houses come with the neighbourhood.
+- New art: #41 compared styles, and 128×64 was chosen. The groundwork (#42) and the stalls and gate (#45) are done. Next the visitors (#33), then light and shadows (#46). Houses come with the neighbourhood.
 - Buy land, up to about 20×20 (#30, moved here from stage C). After 0.2.0, so that build isn't held up.
-- Three more stalls (#23), after #45. Then, to be written, two more to make eight.
+- Three more stalls (#23). Then two more to make eight, for the quiet ends of a large lot (#59), after #50.
 - Four decorations, each with an effect of its own and a reason to pick it over a lantern (#50), after #23.
-- To be written after #30, as that moves the surroundings: the neighbourhood. Wooden houses with laundry poles and TV aerials, a bathhouse chimney, a tobacco shop, a red post box, a three-wheeled truck, a commuter train going by. The trial's reviewer said that empty land around the market hurts more than the drawing, so give this real weight.
+- The neighbourhood, after #30: homes, lanes and the station in the new style (#57), then a bathhouse, a tobacco shop, a post box, a three-wheeled truck and a commuter train (#58). The trial's reviewer said that empty land around the market hurts more than the drawing, so give this real weight. If time runs short, cut from #58, not from #57.
 - Save and carry on (#47, moved here from stage C), as there will be enough to do for more than one sitting. Done.
-- To be written: another play through everything, like #34, last before 0.3.0. It should also keep the previous saved file, in case of a power cut while saving (left open by #47).
+- To be written: another play through everything, like #34, last before 0.3.0. It should also keep the previous saved file, in case of a power cut while saving (left open by #47), and look at the hitch of about 71 ms after moving something on the largest lot during an evening (#30).
 - The player can see why a stall does well or badly (#49). Done.
 
-Done: #16 quicker checks (72 s to under 30 s on an idle machine), #19 mood brings people, #20 people go home one by one, #21 room in the toolbar, #27 twice the detail, #28 paths and lanterns steer people, #29 see what a thing will do, #31 evening light, #32 stalls and things of the time, #34 play through everything, #41 the art trial, #42 the new art's groundwork, #47 saving, and #49 why a stall did well or badly.
+Done: #16 quicker checks (72 s to under 30 s on an idle machine), #19 mood brings people, #20 people go home one by one, #21 room in the toolbar, #27 twice the detail, #28 paths and lanterns steer people, #29 see what a thing will do, #31 evening light, #32 stalls and things of the time, #34 play through everything, #41 the art trial, #42 the new art's groundwork, #45 the stalls and gate in the new style, #47 saving, and #49 why a stall did well or badly.
 
-Order now (2027-01-01): #45 and #30 are being built. After #45: #33 and #23. After #33: #46. After #23: #50. After #30: the neighbourhood. #51 (keys on Dvorak and Colemak) is for later.
+Order now (2027-01-01): #30 (PR #56) and #23 are being built, and #33 is ready. After #30: #57, then #58. After #33: #46. After #23: #50, then #59. Last: the play-through, then 0.3.0. #51 (keys on Dvorak and Colemak) is for later.
 
 Measured on 2027-01-01, after #19 (12 markets, ten evenings):
 
@@ -67,7 +67,7 @@ Measured on 2027-01-01, after #19 (12 markets, ten evenings):
 - `street` takes 14% more than `only lanterns` over five evenings. The aim was 15%; accepted.
 - With 120 people expected the street is packed but readable.
 - Paths and lanterns hardly steered anyone then. Since #28 a lane brings 2.9 times the time spent in the street's empty corner, a lantern 2.5 and both 3.9 (part 8 of `tools/replay-nights.sh`). The table above is from before #28.
-- That corner earns nothing extra, as nothing is sold there. Whether a path to an out-of-the-way stall pays is not known; #30 measures it. If it doesn't, paths still lack a point for the player.
+- That corner earns nothing extra, as nothing is sold there. A path to an out-of-the-way stall does pay (#30, see below).
 
 For the project manager:
 - #27's, #31's and #32's pictures were checked and approved on 2027-01-01. Nobody has measured a frame with a graphics card; the 0.2.0 notes ask about it, and the playtest should too.
@@ -78,13 +78,14 @@ For the project manager:
 - #34 was checked and approved on 2027-01-01. `tools/check.sh` took 29 s on a quiet machine then. The limit is 45 s now.
 - #47 was checked and approved on 2027-01-01. Nothing about saving was tried on Windows: ask in the 0.3.0 notes whether the market is back after closing the game. What saving asks of #30, #23 and #50 is in those issues.
 - #42 was checked and approved on 2027-01-01. A frame takes 7 to 12% longer than before it (112 ms at 1920×1080 without a graphics card).
-- Once #45 is merged, remove `blocked` from #33 and #23 if its builder didn't. #30 and the neighbourhood both change the surroundings, so never run those together.
-- #49 was checked and approved on 2027-01-01. At 1080p the numbers of a selected stall hide half the gate and its sign; accepted, as it is only between evenings and while a stall is selected. Look again once the gate is redrawn (#45) and the lot can grow (#30).
+- #45 was checked and approved on 2027-01-01. The front line drawn across stalls seen from behind is to be fixed in #23. 魚 is weak at 1280×720; accepted.
+- #23, #50 and #59 all change the catalogue and the saved file, so run them one after another. So do #30, #57 and #58 with the surroundings.
+- From #30, before its merge: all the land takes about 29 evenings to earn back with the same nine stalls. #23 was asked to measure it with more stalls. If land still doesn't pay, lower the prices in `Land`. A path brings customers to an out-of-the-way stall (0 to 5 a night, and 13 to 20 on top of three lanterns), so paths have a point.
+- #49 was checked and approved on 2027-01-01. At 1080p the numbers of a selected stall hide half the gate and its sign; accepted, as it is only between evenings and while a stall is selected. It is the same with the new gate (#45). Look again once the lot can grow (#30).
 - `tools/check.sh` took 45 s after #49, with builders at work, so it is at its limit. #30 was asked to shorten the random-changes test (9 s) if needed, as `tools/fiddle-nights.sh` is its long version. Don't raise the limit again before trying that.
-- From #49: in the far corner its builder tried, a lantern alone did as well as a lantern and a path. So look closely at what #30 measures for paths.
 - For pictures: in `tools/screenshot.sh`, whole numbers in `click=` are the middle of a cell, so `click=9.5,10` is the middle of a stall at 9,10. To see a stall's numbers: `first evenings=3 go-on click=5.5,8`.
-- Still to write: the last two stalls, the neighbourhood (after #30), and the last play through everything.
-- The owner was asked about the look in a comment on #41. If they answer, their answer wins: change #45, #33 and #46 to match. No answer means carry on.
+- Still to write: the last play through everything.
+- The owner was asked about the look in a comment on #41. If they answer, their answer wins: change #33, #46 and #57 to match. No answer means carry on.
 - Milestone row for EXPERIMENT.md: the owner stepped in twice so far (#26, and on 2027-01-01 about the art after seeing pictures, with the PM having approved #27 and #32). What to change: show the owner pictures earlier, as numbers went well while the look and the sense of purpose fell short.
 
 ### C. A reason to come back tomorrow (after the 0.3.0 review)

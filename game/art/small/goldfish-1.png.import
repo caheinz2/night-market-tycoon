@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bd2j18aa1v803"
+path="res://.godot/imported/goldfish-1.png-63aa695b4ab9a1ddb09af67ccdcffcde.image"
+
+[deps]
+
+source_file="res://art/small/goldfish-1.png"
+dest_files=["res://.godot/imported/goldfish-1.png-63aa695b4ab9a1ddb09af67ccdcffcde.image"]
+
+[params]
+
