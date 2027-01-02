@@ -250,7 +250,18 @@ func test_it_mentions_a_stall_nobody_can_reach() -> String:
 	_start()
 	_build([[&"yakitori", 2, 4, DOWN], [&"ramen", 5, 0, UP]])
 	var remark := _play().observation
-	return "" if remark.begins_with("Nobody could reach the front of the ramen cart.") else "'%s'" % remark
+	if not remark.begins_with("Nobody could reach the front of the ramen cart."):
+		return "'%s'" % remark
+	# Something else that changes meanwhile makes it no less true.
+	_evenings.go_on()
+	remark = _play(func() -> void: _build([[&"path", 0, 0]])).observation
+	if not remark.begins_with("Nobody could reach the front of the ramen cart."):
+		return "with a path laid that night: '%s'" % remark
+	# It was open until the middle of this one.
+	_evenings.go_on()
+	_layout.move(_layout.items()[1].id, Vector2i(5, 3), DOWN)
+	remark = _play(func() -> void: _build([[&"bench", 5, 4, UP], [&"bench", 6, 4, UP]])).observation
+	return "" if not "reach" in remark else "blocked halfway: '%s'" % remark
 
 
 func test_stalls_of_one_kind_are_told_apart_or_share_a_line() -> String:

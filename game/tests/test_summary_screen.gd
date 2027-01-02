@@ -62,6 +62,12 @@ func _go_through() -> String:
 	_key(KEY_DELETE)
 	if _main.layout.find(stall) == null:
 		return "a key reached the lot behind the summary"
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_RIGHT
+	click.pressed = true
+	_root.push_input(click, true)
+	if _main.builder.selected != stall:
+		return "a right click reached the lot behind the summary"
 	ui._age = 0.0
 	_key(NightUi.OPEN_KEY)
 	if _main.evenings.number != 1:
@@ -126,4 +132,31 @@ func test_a_sale_shows_a_sign_at_its_stall() -> String:
 	if not sales.is_empty():
 		problem = "a sign without a stall"
 	_main.free()
+	return problem
+
+
+## At 1080p the roofs along the far edge of the lot reach up behind the panels.
+func test_signs_of_far_stalls_are_not_behind_the_panels() -> String:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var before := root.size
+	root.size = Vector2i(1920, 1080)
+	await _open()
+	var stall := _main.layout.place(&"yakitori", Vector2i(3, 0), Facing.DOWN_LEFT)
+	_main.build_input.refresh()
+	await _frames()
+	var roof := _main.lot.view_of(stall).picture_rect()
+	var to_window := _main.crowd.get_global_transform_with_canvas()
+	_main.evenings.open()
+	await _frames()
+	var panel := _main.night_ui.controls.get_global_rect()
+	var problem := ""
+	if (to_window * roof.position).y > panel.end.y:
+		problem = "the test needs a roof that reaches above the panels"
+	for progress: float in [0.0, 0.5, 1.0]:
+		var top := (to_window * _main.crowd.sign_spot(roof, progress)).y - _main.crowd.sign_letters()
+		# The spot is on a whole art pixel, so allow for half of one.
+		if top < panel.end.y - 0.5:
+			problem = "%d%% of the way up, a sign starts at %.1f, behind the panel down to %.1f" % [progress * 100, top, panel.end.y]
+	_main.free()
+	root.size = before
 	return problem

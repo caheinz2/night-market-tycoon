@@ -294,12 +294,16 @@ func _press_everything() -> String:
 	_main.camera.zoom_by(2, Vector2.ZERO)
 	_main.camera.look_at_cell(Vector2.ZERO)
 	await _frames()
-	_move_mouse(ui.panel.get_global_rect().position + Vector2(-20, 5))
-	await _frames()
-	if not _main.build_ui.note.visible:
-		return "the test needs a spot off the lot beside the panel"
-	if _main.build_ui.note.get_global_rect().intersects(ui.panel.get_global_rect()):
-		return "the note is under the panel"
+	for part: Control in [ui.controls, ui.status]:
+		# In the margin around it, from where the note would start behind it.
+		var box := part.get_global_rect()
+		_move_mouse(box.position + Vector2(-20, 5) if part == ui.controls else Vector2(box.position.x + 20, 2))
+		await _frames()
+		if not _main.build_ui.note.visible:
+			return "the test needs spots off the lot beside both panels"
+		for other: Control in [ui.controls, ui.status]:
+			if _main.build_ui.note.get_global_rect().intersects(other.get_global_rect()):
+				return "the note is under a panel at the top"
 	_main.camera.look_at_cell(Vector2(5, 5))
 	await _frames()
 	_click(_main.lot.get_global_transform_with_canvas() * IsoGrid.point_to_screen(Vector2(4, 4)))

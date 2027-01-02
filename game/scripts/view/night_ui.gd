@@ -1,24 +1,30 @@
 class_name NightUi
 extends CanvasLayer
-## Shows the evening and the money, opens the market, shows how much of the
-## evening is left, and sets the speed.
+## Shows the evening, the money and how much of the evening is left in one top
+## corner, and opens the market and sets the speed in the other. The lot's far
+## corner can come up to the top of the window between them.
 
 # By place on the keyboard, like the keys that move the view: by letter, some
 # keyboards would have the two share a key.
 const OPEN_KEY := KEY_O
 const SPEED_KEYS: Array[Key] = [KEY_Z, KEY_X, KEY_C]
 const SPEED_SIZE := Vector2(68, 20)
+## Of both panels.
+const HEIGHT := 28.0
 
 var evenings: Evenings
 var night_run: NightRun
-var panel := PanelContainer.new()
+## On the left, what there is to know, and on the right, what there is to press.
+var status := PanelContainer.new()
+var controls := PanelContainer.new()
 var open_button := BuildUi.action_button("Open the market (%s)" % label_of(OPEN_KEY))
 var pause_button := BuildUi.action_button("Pause (Space)")
 var speed_buttons: Dictionary[int, Button] = {}
 
 var _evening := Label.new()
 var _money := Label.new()
-var _during := HBoxContainer.new()
+var _clock := HBoxContainer.new()
+var _speeds := HBoxContainer.new()
 var _dial := Dial.new()
 var _time := Label.new()
 
@@ -56,13 +62,17 @@ func _init(p_evenings: Evenings) -> void:
 	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
 	screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(screen)
-	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, BuildUi.MARGIN)
-	panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	screen.add_child(panel)
+	status.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT, Control.PRESET_MODE_MINSIZE, BuildUi.MARGIN)
+	controls.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, BuildUi.MARGIN)
+	controls.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	screen.add_child(status)
+	screen.add_child(controls)
 
 	var row := HBoxContainer.new()
-	panel.add_child(row)
+	status.add_child(row)
 	row.add_theme_constant_override("separation", 8)
+	# As high as the other panel, also without the clock.
+	row.custom_minimum_size.y = BuildUi.ACTION_SIZE.y
 	for label: Label in [_evening, _money]:
 		label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(label)
@@ -71,13 +81,16 @@ func _init(p_evenings: Evenings) -> void:
 	_money.custom_minimum_size.x = 38
 	open_button.custom_minimum_size.x = 120
 	open_button.pressed.connect(open)
-	row.add_child(open_button)
-	row.add_child(_during)
-	_during.add_child(_dial)
+	row.add_child(_clock)
+	_clock.add_child(_dial)
 	# Wide enough for any time, so the panel doesn't change size with it.
 	_time.custom_minimum_size.x = 34
 	_time.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_during.add_child(_time)
+	_clock.add_child(_time)
+	var choices := HBoxContainer.new()
+	controls.add_child(choices)
+	choices.add_child(open_button)
+	choices.add_child(_speeds)
 	pause_button.pressed.connect(night_run.toggle_pause)
 	_add_choice(pause_button)
 	for i in NightRun.SPEEDS.size():
@@ -92,7 +105,7 @@ func _init(p_evenings: Evenings) -> void:
 func _add_choice(button: Button) -> void:
 	button.toggle_mode = true
 	button.custom_minimum_size = SPEED_SIZE
-	_during.add_child(button)
+	_speeds.add_child(button)
 
 
 func open() -> void:
@@ -110,7 +123,8 @@ func _refresh() -> void:
 	_evening.text = "Evening %d" % evenings.number
 	_money.text = Purse.yen(evenings.purse.money)
 	open_button.visible = not night_run.is_running()
-	_during.visible = night_run.is_running()
+	_clock.visible = night_run.is_running()
+	_speeds.visible = night_run.is_running()
 	_dial.left = night_run.left()
 	_time.text = night_run.clock()
 	pause_button.set_pressed_no_signal(night_run.paused)

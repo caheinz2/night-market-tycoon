@@ -41,13 +41,14 @@ var panel := PanelContainer.new()
 var note := PanelContainer.new()
 ## What to do first. Lets the mouse through, as it only tells.
 var advice := PanelContainer.new()
-## Another panel, at the top of the window, that the note must not end up under.
-var top_panel: Control
+## Other panels, at the top of the window, that the note must not end up under.
+var top_panels: Array[Control] = []
 var tools: Dictionary[StringName, Button] = {}
 var costs: Dictionary[StringName, Label] = {}
+# Together no wider than the words above them.
 var move_button := action_button("Move (M)", 52)
-var turn_button := action_button("Turn (R)", 52)
-var remove_button := action_button("Remove (Del)")
+var turn_button := action_button("Turn (R)", 48)
+var remove_button := action_button("Remove (Del)", 68)
 
 # The tool button the mouse is over, or null.
 var _pointed: ItemType
@@ -165,11 +166,11 @@ func refresh() -> void:
 		_hint.text = "Click to put it down" + ("  ·  R turns it" if builder.can_turn() else "")
 		_hint.text += "\nRight click or Esc to leave it where it was"
 	elif item != null:
-		_title.text = item.type.name
-		_hint.text = "Removing it gives %s back" % Purse.yen(item.type.cost)
-		if builder.behind():
-			_hint.text += "\nClick again for: %s" % builder.layout.find(builder.behind()).type.name
+		_title.text = "%s  ·  refund %s" % [item.type.name, Purse.yen(item.type.cost)]
 		_warning.text = builder.warning()
+		# With both, the panel would reach up to the lot, and this can wait.
+		if builder.behind() and _warning.text == "":
+			_hint.text = "Click again for: %s" % builder.layout.find(builder.behind()).type.name
 	for label: Label in [_about, _hint, _warning]:
 		label.visible = label.text != ""
 	_note_text.text = builder.reason()
@@ -206,8 +207,9 @@ func _place_note() -> void:
 	for part: Control in [panel, tabs]:
 		if part.visible and part.get_global_rect().intersects(note.get_global_rect()):
 			note.position.y = part.get_global_rect().position.y - note.size.y - MARGIN
-	if top_panel and top_panel.get_global_rect().intersects(note.get_global_rect()):
-		note.position.y = top_panel.get_global_rect().end.y + MARGIN
+	for part in top_panels:
+		if part.get_global_rect().intersects(note.get_global_rect()):
+			note.position.y = part.get_global_rect().end.y + MARGIN
 
 
 func _fill_panel() -> void:

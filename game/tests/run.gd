@@ -18,7 +18,11 @@ func _init() -> void:
 	var found := 0
 	var run := 0
 	var failures := 0
-	for file in DirAccess.get_files_at("res://tests"):
+	var files := DirAccess.get_files_at("res://tests")
+	# The files with long tests are late in the alphabet. Started last, one of
+	# those would keep everyone waiting.
+	files.reverse()
+	for file in files:
 		if not (file.begins_with("test_") and file.ends_with(".gd")):
 			continue
 		var script: GDScript = load("res://tests/" + file)

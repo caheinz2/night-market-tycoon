@@ -386,30 +386,31 @@ func test_finding_no_seat_lowers_the_mood() -> String:
 
 
 func test_fewer_people_use_a_bench_the_farther_it_is() -> String:
-	var first := 0.0
-	var last := INF
-	for x in range(5, 11):
-		var seats := _seats_used(Vector2i(x, 5), Facing.UP_LEFT)
-		# A little slack for luck, but never a sudden drop.
-		if seats > last + 1.0 or (last != INF and seats < last - first * 0.4):
-			return "at x %d %.1f sat down, one cell nearer %.1f" % [x, seats, last]
-		if x == 5:
-			first = seats
-		last = seats
-	return "" if last < first * 0.5 else "far away %.1f sat down, near %.1f" % [last, first]
+	# The same 200 people each time, so luck doesn't come into it.
+	var last := 200
+	for x in range(6, 12):
+		var layout := _one_stall(&"yakitori")
+		layout.place(&"bench", Vector2i(x, 6), Facing.UP_LEFT)
+		var went := 200 - _choices_of_seat(layout).count(Visitor.NOWHERE)
+		if went >= last or went < last - 200 * 0.4:
+			return "at x %d %d of 200 went, one cell nearer %d" % [x, went, last]
+		last = went
+	# And in whole nights, with everything that can happen on the way.
+	var near := _seats_used(Vector2i(5, 5), Facing.UP_LEFT)
+	var far := _seats_used(Vector2i(10, 5), Facing.UP_LEFT)
+	var across := _seats_used(Vector2i(11, 11), Facing.UP_LEFT)
+	return "" if far < near * 0.5 and across < near * 0.2 else "near %.1f sat down, far %.1f, right across the lot %.1f" % [near, far, across]
 
 
 func test_a_bench_near_food_is_used_whichever_way_it_faces() -> String:
+	var went: Array[int] = []
 	var used: Array[float] = []
 	for facing in 4:
-		used.append(_seats_used(Vector2i(6, 5), facing))
-	return "" if used.min() > used.max() * 0.4 else "by facing: %s" % [used]
-
-
-func test_a_bench_right_across_the_lot_is_hardly_used() -> String:
-	var near := _seats_used(Vector2i(5, 5), Facing.UP_LEFT)
-	var far := _seats_used(Vector2i(11, 11), Facing.UP_LEFT)
-	return "" if far < near * 0.2 else "near %.1f sat down, far %.1f" % [near, far]
+		var layout := _one_stall(&"yakitori")
+		layout.place(&"bench", Vector2i(7, 6), facing)
+		went.append(200 - _choices_of_seat(layout).count(Visitor.NOWHERE))
+		used.append(_seats_used(Vector2i(6, 5), facing, 3))
+	return "" if went.min() > went.max() * 0.4 and used.min() > used.max() * 0.4 else "by facing, %s of 200 went, and %s a night" % [went, used]
 
 
 func test_not_fancying_the_walk_counts_once_as_no_seat() -> String:
@@ -519,6 +520,7 @@ func test_a_rest_lifts_the_mood_a_little_and_takes_no_food() -> String:
 	for i in 100:
 		night._act(visitor)
 		night._steps += 1
+		night._time += CrowdTuning.STEP
 		if visitor.doing == Doing.STROLLING:
 			break
 	if night.rests != 1 or night.seats_used != 0 or visitor.has_sat or visitor.resting or visitor.tired_at <= night.time():
@@ -562,10 +564,13 @@ func test_routes_do_not_cut_corners() -> String:
 
 # --- Closing time ---
 
+## Whoever is eating on a bench at closing finishes first. Looked at together, as
+## it takes many whole nights.
 func test_people_go_home_one_by_one_around_closing() -> String:
 	# Someone who finishes eating may happen to leave along with others, so one
 	# night in twelve may have a few more at once.
 	var bunched := 0
+	var ate := 0
 	for random_seed in 12:
 		var night := _night(_market(), random_seed)
 		while night.time() < CrowdTuning.HEAD_HOME[0]:
@@ -579,8 +584,19 @@ func test_people_go_home_one_by_one_around_closing() -> String:
 			return "seed %d: %d of %d were left at closing" % [random_seed, at_closing, before]
 		var staying := night.visitors.filter(func(visitor: Visitor) -> bool: return visitor.doing != Doing.LEAVING)
 		var turned: Array[float] = []
+		var eating: Dictionary[Visitor, float] = {}
 		while not night.is_over():
 			night.step()
+			if not night.is_open() and night.time() < CrowdTuning.OPEN_FOR + 0.9 * CrowdTuning.STEP:
+				for visitor in night.visitors:
+					if visitor.doing == Doing.SITTING and not visitor.resting:
+						eating[visitor] = visitor.busy_until
+			for visitor: Visitor in eating.keys():
+				if visitor.doing != Doing.SITTING:
+					if night.time() < eating[visitor]:
+						return "seed %d: got up at %.1f s, not %.1f" % [random_seed, night.time(), eating[visitor]]
+					ate += 1
+					eating.erase(visitor)
 			for visitor: Visitor in staying.duplicate():
 				if visitor.doing == Doing.LEAVING:
 					turned.append(night.time())
@@ -591,6 +607,8 @@ func test_people_go_home_one_by_one_around_closing() -> String:
 		if most > at_closing / 3.0:
 			return "seed %d: %d of %d turned for home within a second" % [random_seed, most, at_closing]
 		bunched += int(most > at_closing / 4.0)
+	if ate == 0:
+		return "nobody was eating at closing"
 	return "" if bunched <= 1 else "more than a quarter turned for home within a second in %d nights" % bunched
 
 
@@ -623,24 +641,6 @@ func test_closing_ends_queues_without_hard_feelings() -> String:
 		went_home += tally.went_home
 		served += tally.bought - bought
 	return "" if went_home > 0 and served > 0 else "%d went home and %d were served" % [went_home, served]
-
-
-func test_whoever_eats_at_closing_finishes() -> String:
-	var ate := 0
-	for random_seed in 12:
-		var night := _night(_market(), random_seed)
-		while night.is_open():
-			night.step()
-		for visitor in night.visitors:
-			if visitor.doing == Doing.SITTING and not visitor.resting:
-				ate += 1
-				var until := visitor.busy_until
-				while visitor.doing == Doing.SITTING:
-					night.step()
-				if night.time() < until:
-					return "seed %d: got up at %.1f s, not %.1f" % [random_seed, night.time(), until]
-				break
-	return "" if ate > 0 else "nobody was eating at closing"
 
 
 func test_food_carried_to_a_bench_at_closing_is_only_finished() -> String:
@@ -890,16 +890,16 @@ func _choices_of_seat(layout: MarketLayout) -> Array[Vector2i]:
 
 ## How many sit down in an average night, with one bench and one stall whose
 ## customers stand at (3, 4).
-func _seats_used(bench: Vector2i, facing: int) -> float:
+func _seats_used(bench: Vector2i, facing: int, nights := 6) -> float:
 	var layout := MarketLayout.new()
 	layout.place(&"yakitori", Vector2i(3, 3), Facing.DOWN_LEFT)
 	layout.place(&"bench", bench, facing)
 	var total := 0
-	for random_seed in 6:
+	for random_seed in nights:
 		var night := _night(layout, random_seed)
 		night.play_out()
 		total += night.seats_used
-	return total / 6.0
+	return total / float(nights)
 
 
 func _market() -> MarketLayout:

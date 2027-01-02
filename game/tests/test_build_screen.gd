@@ -379,29 +379,57 @@ func _block_bench() -> String:
 	return "" if not ui._warning.visible else "it still says so after turning"
 
 
-## With nothing in hand or selected, and with the most to say about what is in hand.
+## While arranging and while open, with nothing in hand, and with the most to
+## say about what is in hand or selected.
 func test_the_whole_lot_can_be_seen_at_the_start() -> String:
 	return await _with_few_and_many(_check_the_lot_is_clear)
 
 
 func _check_the_lot_is_clear() -> String:
 	var before := (Engine.get_main_loop() as SceneTree).root.size
+	(Engine.get_main_loop() as SceneTree).root.size = Vector2i(1920, 1080)
+	await _open()
 	var problem := ""
-	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1920, 1017), Vector2i(1920, 1080), Vector2i(2560, 1440)]:
-		(Engine.get_main_loop() as SceneTree).root.size = size
-		await _open()
-		for state in 4:
-			if state == 1:
-				_main.layout.place(&"yakitori", Vector2i(2, 2))
-			elif state > 1:
-				_main.builder.pick_up([&"goldfish", &"path"][state - 2])
+	# Resizing a window nobody has moved the view in starts it over.
+	for size: Vector2i in [Vector2i(1920, 1080), Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1920, 1017), Vector2i(2560, 1440)]:
+		_root.size = size
+		for state: String in ["empty", "with a stall", "goldfish", "path", "selected", "open"]:
+			_set_up(state)
 			await _frames()
 			var hidden := _hidden_part_of_lot()
+			if state == "selected" and not (_main.build_ui._warning.visible and _main.builder.behind()):
+				hidden = "the test needs a blocked thing with another under it"
 			if hidden != "" and problem == "":
-				problem = "at %s, state %d: %s" % [size, state, hidden]
-		_main.free()
+				problem = "at %s, %s: %s" % [size, state, hidden]
+		_main.night_run.night = null
+		for item in _main.layout.items():
+			_main.layout.remove(item.id)
+		_main.builder.point_away()
+		_main.build_input.refresh()
+	_main.free()
 	_root.size = before
 	return problem
+
+
+func _set_up(state: String) -> void:
+	var builder := _main.builder
+	match state:
+		"with a stall":
+			_main.layout.place(&"yakitori", Vector2i(2, 2))
+		"goldfish", "path":
+			builder.pick_up(state)
+		"selected":
+			# Blocked, with a path under it.
+			builder.cancel()
+			_main.layout.place(&"goldfish", Vector2i(5, 5), Facing.UP_RIGHT)
+			_main.layout.place(&"bench", Vector2i(5, 4))
+			_main.layout.place(&"bench", Vector2i(6, 4))
+			_main.layout.place(&"path", Vector2i(5, 5))
+			_main.build_input.refresh()
+			_click(_at(Vector2(5, 5)))
+		"open":
+			builder.cancel()
+			_main.evenings.open()
 
 
 func _hidden_part_of_lot() -> String:
@@ -413,7 +441,7 @@ func _hidden_part_of_lot() -> String:
 	for corner in lot:
 		if not window.has_point(corner):
 			return "a corner at %s is outside %s" % [corner, window]
-	for part: Control in [ui.toolbar, ui.tabs, ui.panel, ui.advice, _main.night_ui.panel]:
+	for part: Control in [ui.toolbar, ui.tabs, ui.panel, ui.advice, _main.night_ui.status, _main.night_ui.controls]:
 		if not part.is_visible_in_tree():
 			continue
 		var box := part.get_global_rect()
@@ -421,6 +449,26 @@ func _hidden_part_of_lot() -> String:
 		if not Geometry2D.intersect_polygons(lot, outline).is_empty():
 			return "%s covers part of it" % box
 	return ""
+
+
+func test_the_players_own_zoom_survives_other_window_sizes() -> String:
+	var before := (Engine.get_main_loop() as SceneTree).root.size
+	var problem := ""
+	# The window to zoom in, by how much, and a window with no room for that.
+	for case: Array in [[Vector2i(1920, 1080), -1, Vector2i(1280, 720)], [Vector2i(1280, 720), 1, Vector2i(1920, 1080)],
+			[Vector2i(2560, 1440), 6, Vector2i(1280, 720)], [Vector2i(1920, 1080), 4, Vector2i(640, 360)]]:
+		(Engine.get_main_loop() as SceneTree).root.size = case[0]
+		await _open()
+		_main.camera.zoom_by(case[1], _root.get_visible_rect().size / 2.0)
+		var chosen := _main.camera.pixel_size
+		for size: Vector2i in [case[2], case[0]]:
+			_root.size = size
+			await _frames()
+		if _main.camera.pixel_size != chosen and problem == "":
+			problem = "%d× at %s became %d× after a visit to %s" % [chosen, case[0], _main.camera.pixel_size, case[2]]
+		_main.free()
+	_root.size = before
+	return problem
 
 
 func test_the_view_starts_over_when_the_window_grows_until_it_is_moved() -> String:

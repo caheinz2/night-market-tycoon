@@ -82,8 +82,12 @@ func go_on() -> void:
 		evenings.go_on()
 
 
-## Before anything else hears of a key: there is only one thing to do here.
+## Before anything else hears of it: there is only one thing to do here.
 func _input(event: InputEvent) -> void:
+	var button := event as InputEventMouseButton
+	if visible and button and button.button_index == MOUSE_BUTTON_RIGHT:
+		# It would put down what is in hand, unseen.
+		get_viewport().set_input_as_handled()
 	var key := event as InputEventKey
 	if not visible or key == null or key.is_command_or_control_pressed():
 		return
