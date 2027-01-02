@@ -6,7 +6,6 @@ from painter import TONES, FIXED, noise
 # As in EveningLight and SolidModel in the game.
 LAMP = np.array([2.0, 1.5, 0.82])
 DUSK = np.array([0.74, 0.70, 0.92])
-NIGHT = np.array([0x1f, 0x1b, 0x3a]) / 255.0
 SPILL, DETAIL = 3, 4
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0 + 1 / 32.0
 
@@ -106,7 +105,7 @@ def lamp_light(p, sky, light_path, lamps, pools=1.5):
     color = indexed(p, above)
     amount = lot_light(light_path, at[..., 0], at[..., 1])
     amount = amount ** (pools / 1.5)  # The picture of the light was made with 1.5.
-    # Open ground gets exactly the game's light. What is turned to a lamp gets more of it,
+    # Starts from the game's light, which open ground keeps but for shadows. What is turned to a lamp gets more of it,
     # what is turned away or in a shadow less.
     here, flat = np.zeros(p.depth.shape), np.full(p.depth.shape, 1e-6)
     for x, y, z, reach, strength in lamps:

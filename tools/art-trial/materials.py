@@ -96,7 +96,7 @@ class Materials:
             return Paint(ramp, value + (dice(np.floor(a / px), np.floor(p[:, 2] / px), seed=seed) > 0.95) * 0.7)
         return look
 
-    def paper(self, code, rib, height, middle, every=2.6, lines=True):
+    def paper(self, code, rib, height, middle, every=2.6):
         """Lit from inside: bright in the middle, darker at the edges, with bamboo ribs."""
         ramp, px = self.ramp(code, 1.0, True), self.px
         toward = np.array([1, 1, 0.55]) / np.linalg.norm([1, 1, 0.55])
@@ -105,11 +105,10 @@ class Materials:
             z = p[:, 2] - middle
             value = facing * 4.2 - 1.9 - np.abs(z + height * 0.15) / height * 1.5
             ring = np.mod(z + 50 * every, every)
-            if lines:
-                value = np.where(ring < px, value - 1.25, np.where(ring < 2 * px, value + 0.3, value))
-                if self.fine:
-                    seam = np.abs(np.mod(np.arctan2(n[:, 1], n[:, 0]) / np.pi * 4, 1.0)) < 0.05
-                    value = np.where(seam, value - 0.5, value)
+            value = np.where(ring < px, value - 1.25, np.where(ring < 2 * px, value + 0.3, value))
+            if self.fine:
+                seam = np.abs(np.mod(np.arctan2(n[:, 1], n[:, 0]) / np.pi * 4, 1.0)) < 0.05
+                value = np.where(seam, value - 0.5, value)
             return Paint(ramp, value, glow=True)
         return look
 
@@ -120,7 +119,7 @@ class Materials:
             return Paint(np.where(lump > 0.42, hot, ash), (lump - 0.55) * 9, glow=lump > 0.42)
         return look
 
-    def lettering(self, text, left, top, large=True, gap=2):
+    def lettering(self, text, left, top, gap=2):
         """True where there is ink, for a text whose top left is at (x, z), on a side that faces y.
         The characters are the game's own. Twice as large, their steps are rounded off."""
         letters = self._characters()

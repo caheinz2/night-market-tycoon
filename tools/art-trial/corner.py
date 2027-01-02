@@ -1,4 +1,5 @@
-"""The corner of the market in the trial. The numbers of the layout are those in today.gd."""
+"""The corner of the market in the trial. The layout is that of today.gd, give or take a pixel
+and a turn of the head."""
 import numpy as np
 from materials import Materials, ground, tufts
 from painter import Paint, dice, noise, turn
@@ -129,7 +130,6 @@ def yakitori(m, at):
     person(m, (at[0] + 30, at[1] + 11.5), (0.25, 1), "shirt", "3d5fa6", "3b3a4c", band="towel", apron="f0e8d4", height=3, look=-28)
     p.begin((at[0] + 41, at[1] - 5))
     crate(m, (0, 0, 0))
-    p.begin((at[0] + 6, at[1] + 33))
 
 
 def _glazed(m, code):

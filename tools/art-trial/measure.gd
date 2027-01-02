@@ -11,10 +11,11 @@ const LAMPLIT := "
 uniform sampler2D faces : filter_nearest;
 uniform sampler2D palette : filter_nearest;
 uniform vec3 lamps[8];
+uniform bool flat_ground = false;
 varying vec2 spot;
 varying vec2 foot_at;
 void vertex() {
-	vec2 foot = MODEL_MATRIX[3].xy;
+	vec2 foot = flat_ground ? (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy : MODEL_MATRIX[3].xy;
 	spot = on_map(foot);
 	foot_at = vec2(foot.y / 32.0 + foot.x / 64.0, foot.y / 32.0 - foot.x / 64.0);
 }
@@ -56,7 +57,8 @@ func _initialize() -> void:
 	quit()
 
 
-## The game paints its models when it opens. Four times the pixels is what 128x64 needs.
+## The game paints its models when it opens. These are today's, also at double size. The
+## trial's have about three times as many solids, so they would take longer.
 func _measure_painting() -> void:
 	var total := 0
 	var solid := 0
@@ -67,7 +69,7 @@ func _measure_painting() -> void:
 			var image := model.paint().image
 			total += Time.get_ticks_usec() - started
 			solid += image.get_width() * image.get_height()
-	print("painting 3 stalls, 4 facings, 64x32: %.0f ms for %d pixels" % [total / 1000.0, solid])
+	print("painting today's 3 stalls, 4 facings, 64x32: %.0f ms for %d pixels" % [total / 1000.0, solid])
 	# The same at double size, with every solid twice as large.
 	total = 0
 	solid = 0
@@ -121,7 +123,14 @@ func _measure_frames(name: String, scale: int, lamplit: bool) -> void:
 	image.fill(Color("8a6b52"))
 	ground.texture = ImageTexture.create_from_image(image)
 	ground.position = Vector2(0, 195) * scale
-	ground.material = EveningLight.lying()
+	if lamplit:
+		var faces := Image.create_empty(image.get_width(), image.get_height(), false, Image.FORMAT_RGBA8)
+		faces.fill(Color(0.5, 0.5, 1.0))
+		_pictures["ground-%d-faces" % scale] = ImageTexture.create_from_image(faces)
+		ground.material = _lamplit_material("ground", scale)
+		(ground.material as ShaderMaterial).set_shader_parameter("flat_ground", true)
+	else:
+		ground.material = EveningLight.lying()
 	lot.add_child(ground)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1

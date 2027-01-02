@@ -19,7 +19,6 @@ def person(m, at, way, wear, top, bottom="4a5578", hair="2c2430", style="short",
     if pose != "sit":
         p.blocks(0, 0, 3.6 * k, 0, 29 * k)
     hip, waist, chest, neck = 11.5 * k, 14.0 * k, 18.0 * k, 20.3 * k
-    lean = 0.0
     step = {"stand": 0.0, "left": 1.0, "right": -1.0, "sit": 0.0}[pose]
     flesh = m.plain(skin)
     cloth = _cloth(m, top, pattern)
@@ -259,25 +258,18 @@ def _cloth(m, code, pattern):
         value = np.where(fold > 0.66, 0.7, np.where(fold < 0.34, -0.8, 0.0))
         if not pattern:
             return Paint(ramp, value)
-        flat = a if not m.fine else a
         if pattern[0] == "stripes":
-            on = np.mod(flat, 1.9) < (0.7 if m.fine else 0.95)
-        elif pattern[0] == "checks":
-            on = (np.mod(flat, 2.2) < 0.55) | (np.mod(z, 2.2) < 0.55)
+            on = np.mod(a, 1.9) < (0.7 if m.fine else 0.95)
         elif pattern[0] == "flowers":
-            i, j = np.floor(flat / 3.2), np.floor(z / 3.2)
-            u = flat - (i + 0.3 + 0.4 * dice(i, j, seed=1)) * 3.2
+            i, j = np.floor(a / 3.2), np.floor(z / 3.2)
+            u = a - (i + 0.3 + 0.4 * dice(i, j, seed=1)) * 3.2
             v = z - (j + 0.3 + 0.4 * dice(i, j, seed=2)) * 3.2
             away = np.hypot(u, v)
             petals = 1.05 + 0.3 * np.cos(np.arctan2(v, u) * 5) if m.fine else 0.85
             on = (away < petals) & ~((away < 0.35) & m.fine)
-        elif pattern[0] == "waves":
-            row = np.floor(z / 1.5)
-            away = np.hypot(np.mod(flat + row * 1.5, 3.0) - 1.5, np.mod(z, 1.5))
-            on = (np.abs(away - 1.3) < 0.28) | ((np.abs(away - 0.6) < 0.22) & m.fine)
         else:  # dots
-            i, j = np.floor(flat / 2.1), np.floor(z / 2.1)
-            on = np.hypot(np.mod(flat + (j % 2) * 1.05, 2.1) - 1.05, np.mod(z, 2.1) - 1.05) < 0.62
+            i, j = np.floor(a / 2.1), np.floor(z / 2.1)
+            on = np.hypot(np.mod(a + (j % 2) * 1.05, 2.1) - 1.05, np.mod(z, 2.1) - 1.05) < 0.62
         return Paint(np.where(on, other, ramp), value)
     return look
 
