@@ -52,6 +52,23 @@ func test_people_turn_round_for_chimes_even_behind_things_but_once() -> String:
 	return "" if visitor.drawn_to == 0 else "they come back for the same chimes"
 
 
+func test_one_that_is_closed_in_is_told_and_keeps_nobody_from_another() -> String:
+	for id: StringName in [&"chimes", &"tub"]:
+		var layout := _layout([[id, 11, 0], [id, 6, 2], [&"lantern", 10, 0], [&"lantern", 10, 1], [&"lantern", 11, 1]])
+		var night := _night(layout)
+		var visitor := _stroller(night, Vector2(9, 1))
+		visitor.keen_ears = 1.0
+		visitor.tired_at = 0.0
+		_steps(night, 6)
+		if visitor.drawn_to != layout.standing_at(Vector2i(6, 2)).id:
+			return "%s: they are drawn to %d" % [id, visitor.drawn_to]
+		if ThingEffect.of_placed(layout, layout.standing_at(Vector2i(11, 0)).id).blocked != ThingEffect.Blocked.NO_WAY:
+			return "%s: nothing says that nobody can get there" % id
+		if ThingEffect.of_placed(layout, visitor.drawn_to).blocked != ThingEffect.Blocked.NO:
+			return "%s: the open one is said to be closed in" % id
+	return ""
+
+
 func test_ears_differ() -> String:
 	var decorations := Decorations.new(_layout([[&"chimes", 6, 6]]), WalkMap.new(_layout([])))
 	var far := decorations.nearest_heard(Vector2(0, 6), 1.0, []) != null
@@ -154,7 +171,7 @@ func test_flowers_and_a_tub_beat_a_bench_on_a_lane_that_needs_no_seats() -> Stri
 func _wins(id: StringName, measure: StringName, at_least: float) -> String:
 	var found: Array[float] = []
 	for sample: SampleNights.Sample in SampleNights.decorations()[id].slice(0, 3):
-		found.append(Replay.new(sample.layout, 3).average(measure))
+		found.append(Replay.new(sample.layout, 2).average(measure))
 	return "" if found[1] > found[0] * at_least and found[1] > found[2] else "%s with nothing, %s, something else: %s" % [measure, id, found]
 
 

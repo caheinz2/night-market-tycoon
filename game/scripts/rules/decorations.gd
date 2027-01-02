@@ -29,6 +29,14 @@ func _init(layout: MarketLayout, map: WalkMap) -> void:
 		spot.id = item.id
 		spot.type = item.type
 		spot.middle = item.middle()
+		for y in [-1, 0, 1]:
+			for x in [-1, 0, 1]:
+				var cell := item.cell + Vector2i(x, y)
+				if layout.is_walkable(cell) and map.leads_out(cell):
+					spot.around.append(cell)
+		# One that nobody can get to mustn't keep them from another farther off.
+		if spot.around.is_empty():
+			continue
 		if item.type.cheers > 0.0:
 			_mark_cheering(spot)
 		elif item.type.heard_from > 0.0:
@@ -37,11 +45,6 @@ func _init(layout: MarketLayout, map: WalkMap) -> void:
 			_refreshing.append(spot)
 		else:
 			continue
-		for y in [-1, 0, 1]:
-			for x in [-1, 0, 1]:
-				var cell := item.cell + Vector2i(x, y)
-				if layout.is_walkable(cell) and map.leads_out(cell):
-					spot.around.append(cell)
 		_spots[spot.id] = spot
 
 

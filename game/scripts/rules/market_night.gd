@@ -431,8 +431,6 @@ func _notice_decorations(visitor: Visitor) -> void:
 
 ## Turns someone on a stroll round to a decoration. Returns false if there is no way.
 func _stroll_over(visitor: Visitor, to: Decorations.Spot) -> bool:
-	if to.around.is_empty():
-		return false
 	var place := to.around[visitor.id % to.around.size()]
 	if not _map.can_walk(visitor.cell(), place):
 		return false

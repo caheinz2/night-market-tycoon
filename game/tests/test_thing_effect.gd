@@ -37,7 +37,7 @@ func test_the_ring_of_a_decoration_is_where_it_works() -> String:
 	return ""
 
 
-func test_a_banner_marks_only_lit_stalls_right_beside_it() -> String:
+func test_a_banner_marks_only_stalls_right_beside_it() -> String:
 	var layout := MarketLayout.new()
 	var beside := layout.place(&"goldfish", Vector2i(5, 5), Facing.DOWN_LEFT)
 	layout.place(&"goldfish", Vector2i(9, 5), Facing.DOWN_LEFT)

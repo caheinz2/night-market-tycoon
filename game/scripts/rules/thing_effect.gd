@@ -12,7 +12,7 @@ const CLEARLY_FARTHER := 2.0
 ## would walk to it.
 const MOST_WOULD_WALK := 0.5
 
-## Why nobody can buy or sit down at a thing.
+## Why nobody can buy or sit down at a thing, or get to a decoration.
 enum Blocked { NO, FACES_OUT, IN_FRONT, NO_WAY }
 
 ## The middle of the thing, in cells.
@@ -60,6 +60,8 @@ func _init(layout: MarketLayout, id: int) -> void:
 	draw_reach = maxf(item.type.heard_from, maxf(item.type.cheers_within, item.type.refreshes_within))
 	if light_reach > 0.0 or item.type.shows_off > 0.0:
 		_find_noticed_stalls(layout, id)
+	if draw_reach > 0.0 and Decorations.new(layout, WalkMap.new(layout)).find(id) == null:
+		blocked = Blocked.NO_WAY
 	if not item.type.has_front():
 		return
 	var map := WalkMap.new(layout)
