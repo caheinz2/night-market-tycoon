@@ -1,104 +1,128 @@
 class_name Surroundings
 extends Node2D
-## What lies around the lot: a street and the station beyond the upper-left
+## Draws what lies around the lot: a street and the station beyond the upper-left
 ## edge, homes on the other sides. Only for looks; nothing here has rules.
 ##
-## The far half is drawn behind the lot and the near half in front of it. Which
-## cells are free for homes at each size of the lot is up to Neighbourhood.
+## The far half is drawn behind the lot and the near half in front of it. What stands
+## where is up to Town, and the ground to Neighbourhood.
 
 ## How far the ground reaches: enough for the largest view at the lot's edge.
 const REACH := Rect2i(-1720, -960, 3440, 2320)
-## Rows of homes, and homes in each: enough to reach into the dark around the largest lot.
-const ROWS := 7
-const COLUMNS := 12
+const WIRE := Color(0.07, 0.06, 0.12, 0.75)
+## How far a wire hangs through, for each unit it is long.
+const SAG := 0.05
 const NIGHT := Color("1f1b3a")
 ## Sinks far things into the night. A plain tint would turn them black instead.
 ## COLOR holds the nearness, how far down REACH a piece stands, and 1 if it does stand.
-const DISTANCE_SHADER := "
+## Its alpha is 0 where nobody has a light on.
+const STANDING_SHADER := "
 uniform vec3 night : source_color;
 uniform float top;
 uniform float height;
-varying float nearness;
+// A window with no light behind it.
+const vec3 GLASS = vec3(0.17, 0.16, 0.24);
+varying vec4 about;
 varying vec2 spot;
 void vertex() {
-	nearness = COLOR.r;
+	about = COLOR;
 	spot = on_map(vec2(VERTEX.x, COLOR.b > 0.5 ? top + COLOR.g * height : VERTEX.y));
 }
 void fragment() {
 	vec4 texel = texture(TEXTURE, UV);
-	if (glows(texel.a)) {
-		COLOR = vec4(mix(night * sky, texel.rgb, nearness), 1.0);
-	} else {
-		COLOR = vec4(mix(night * sky, in_light(texel.rgb, spot), nearness), texel.a);
-	}
+	bool is_window = glows(texel.a);
+	vec3 color = is_window && about.a < 0.5 ? GLASS * (0.6 + 0.5 * texel.g) : texel.rgb;
+	vec3 shown = is_window && about.a > 0.5 ? color : in_light(color, spot);
+	COLOR = vec4(mix(night * sky, shown, about.r), is_window ? 1.0 : texel.a);
+}"
+## The same for the ground, which covers the whole window and has nothing that glows.
+const GROUND_SHADER := "
+render_mode blend_disabled;
+uniform vec3 night : source_color;
+varying float nearness;
+varying vec2 spot;
+void vertex() {
+	nearness = COLOR.r;
+	spot = on_map(VERTEX);
+}
+void fragment() {
+	COLOR = vec4(mix(night * sky, in_light(texture(TEXTURE, UV).rgb, spot), nearness), 1.0);
 }"
 
 
+## Something that stands, in units.
 class Piece:
-	var depth: float
-	var texture: Texture2D
+	## In town.png.
+	var source: Rect2
+	## From its top left.
+	var outline: PackedVector2Array
 	var at: Vector2
-	## In units, like the place.
-	var size: Vector2
 	## 1 beside the lot, 0 where the night has swallowed it.
 	var nearness: float
 	## The height on screen of the ground it stands on.
 	var foot: float
+	var is_lit: bool
 
 
-## Tiles of ground as one list of triangles, so that drawing them costs next to nothing.
-class Tiles:
+## Parts of one picture as one list of triangles, so that drawing them costs next to nothing.
+class Patchwork:
 	var _corners := PackedVector2Array()
 	# As the shader wants them.
 	var _colors := PackedColorArray()
 	var _places := PackedVector2Array()
 	var _indices := PackedInt32Array()
-	# In units, which is the size of the small one.
-	var _sheet_size := Vector2(GroundArt.sheet(true).get_size())
+	# In units.
+	var _sheet_size: Vector2
 
-	## `darkness` tells how far into the night a place is.
-	func add(cell: Vector2i, in_sheet: Vector2i, darkness: Callable) -> void:
+	func _init(sheet_size: Vector2) -> void:
+		_sheet_size = sheet_size
+
+	## `outline` may have any number of corners, but no dents. `in_sheet` is where its own (0, 0) is in the picture.
+	func add(outline: PackedVector2Array, at: Vector2, in_sheet: Vector2, colors: PackedColorArray) -> void:
 		var first := _corners.size()
-		var middle := IsoGrid.cell_to_screen(cell)
-		for corner: Vector2 in [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5)]:
-			var at := IsoGrid.point_to_screen(corner)
-			_corners.append(middle + at)
-			_colors.append(Color(1.0 - darkness.call(Vector2(cell) + corner), 0, 0))
-			_places.append((Vector2(in_sheet * GroundArt.SIZE) + at - GroundArt.OFFSET) / _sheet_size)
-		for i: int in [0, 1, 2, 0, 2, 3]:
-			_indices.append(first + i)
+		for corner in outline:
+			_corners.append(at + corner)
+			_places.append((in_sheet + corner) / _sheet_size)
+		_colors.append_array(colors)
+		for i in range(2, outline.size()):
+			_indices.append_array([first, first + i - 1, first + i])
 
 	func draw_on(canvas: CanvasItem, sheet: Texture2D) -> void:
-		RenderingServer.canvas_item_add_triangle_array(canvas.get_canvas_item(), _indices, _corners, _colors, _places,
-				PackedInt32Array(), PackedFloat32Array(), sheet.get_rid())
+		if not _indices.is_empty():
+			RenderingServer.canvas_item_add_triangle_array(canvas.get_canvas_item(), _indices, _corners, _colors, _places,
+					PackedInt32Array(), PackedFloat32Array(), sheet.get_rid())
 
 
-static var _painted: Dictionary[StringName, SolidModel.Picture] = {}
-# The ground sheets, full and small.
-static var _sheets: Dictionary[bool, ImageTexture] = {}
+# Each by the name of its file, and "small/" before it for the small ones.
+static var _sheets: Dictionary[String, ImageTexture] = {}
 var lot_size: Vector2i
 var _near: bool
 var _small := false
 var _pieces: Array[Piece] = []
 # The ground, and the grass that grows over the sides of it.
 var _soil: Node2D
-var _tiles := Tiles.new()
-var _edges := Tiles.new()
+var _tiles: Patchwork
+var _edges: Patchwork
+# Above everything else on this side of the lot.
+var _wires := Node2D.new()
+# Each from one end to the other, hanging through.
+var _wire_lines: Array[PackedVector2Array] = []
 
 
 func _init(near: bool, size: Vector2i) -> void:
 	lot_size = size
 	_near = near
-	material = _fading(&"distance", DISTANCE_SHADER)
+	material = _fading(&"distance", STANDING_SHADER)
 	if not near:
 		_soil = Node2D.new()
 		# Without blending, which it doesn't need and which takes a while on so large an area.
-		_soil.material = _fading(&"soil", "render_mode blend_disabled;" + DISTANCE_SHADER)
+		_soil.material = _fading(&"soil", GROUND_SHADER)
 		_soil.show_behind_parent = true
 		add_child(_soil)
-		_soil.draw.connect(func() -> void: _tiles.draw_on(_soil, _sheet(_small)))
+		_soil.draw.connect(func() -> void: _tiles.draw_on(_soil, _sheet("ground", _small)))
 		_lay_ground()
 		EveningLight.show_beyond(NIGHT)
+	_wires.draw.connect(_draw_wires)
+	add_child(_wires)
 	_add_pieces()
 
 
@@ -126,8 +150,6 @@ func show_lot(size: Vector2i) -> void:
 		return
 	lot_size = size
 	if _soil != null:
-		_tiles = Tiles.new()
-		_edges = Tiles.new()
 		_lay_ground()
 		_soil.queue_redraw()
 	_add_pieces()
@@ -136,20 +158,26 @@ func show_lot(size: Vector2i) -> void:
 
 func _add_pieces() -> void:
 	_pieces.clear()
-	if _near:
-		_add_near_homes()
-	else:
-		_add_station()
-		_add_far_homes()
+	if not _near:
 		_add_fence()
-	_pieces.sort_custom(func(a: Piece, b: Piece) -> bool: return a.depth < b.depth)
+	for plot in Town.plots():
+		if Town.is_far(plot) != _near and Town.is_shown(plot, lot_size):
+			for thing in plot.things:
+				_add(thing)
+	_string_wires()
 
 
 func _draw() -> void:
 	if not _near:
-		_edges.draw_on(self, _sheet(_small))
+		_edges.draw_on(self, _sheet("ground", _small))
+	var sheet := _sheet("town", _small)
+	var standing := Patchwork.new(sheet.get_size() / PaintedArt.detail(_small))
 	for piece in _pieces:
-		draw_texture_rect(piece.texture, Rect2(piece.at, piece.size), false, Color(piece.nearness, (piece.foot - REACH.position.y) / REACH.size.y, 1))
+		var colors := PackedColorArray()
+		colors.resize(piece.outline.size())
+		colors.fill(Color(piece.nearness, (piece.foot - REACH.position.y) / REACH.size.y, 1, 1.0 if piece.is_lit else 0.0))
+		standing.add(piece.outline, piece.at, piece.source.position, colors)
+	standing.draw_on(self, sheet)
 
 
 ## 0 beside the lot, up to 1 where everything has sunk into the dark.
@@ -158,13 +186,16 @@ func _darkness(cell: Vector2) -> float:
 	return clampf((cell.distance_to(nearest) - 3.0) / 22.0, 0.0, 1.0)
 
 
-static func _sheet(small: bool) -> ImageTexture:
-	if not _sheets.has(small):
-		_sheets[small] = ImageTexture.create_from_image(GroundArt.sheet(small))
-	return _sheets[small]
+static func _sheet(called: String, small: bool) -> ImageTexture:
+	var key := PaintedArt.file(called, small)
+	if not _sheets.has(key):
+		_sheets[key] = ImageTexture.create_from_image(PaintedArt.image(called, small))
+	return _sheets[key]
 
 
 func _lay_ground() -> void:
+	_tiles = Patchwork.new(GroundArt.sheet(true).get_size())  # A pixel of the small one is a unit.
+	_edges = Patchwork.new(_tiles._sheet_size)
 	var not_grass: Array[Vector2i] = []
 	for x in range(-30, lot_size.x + 30):
 		for y in range(-30, lot_size.y + 30):
@@ -172,134 +203,98 @@ func _lay_ground() -> void:
 			if _darkness(Vector2(cell)) == 1.0:
 				continue
 			var kind := Neighbourhood.ground_at(cell, lot_size)
-			_tiles.add(cell, GroundArt.tile(kind, cell), _darkness)
+			_add_tile(_tiles, cell, GroundArt.tile(kind, cell), Rect2(-0.5, -0.5, 1, 1))
 			if kind != GroundArt.Kind.GRASS:
 				not_grass.append(cell)
 	for cell in not_grass:
 		for side in GroundArt.EDGES_FROM.size():
-			if Neighbourhood.ground_at(cell + GroundArt.EDGES_FROM[side], lot_size) == GroundArt.Kind.GRASS:
-				_edges.add(cell, GroundArt.grass_edge(side, cell), _darkness)
+			var beside := Neighbourhood.ground_at(cell + GroundArt.EDGES_FROM[side], lot_size)
+			# Weeds grow along the lanes too, where nobody walks.
+			if beside == GroundArt.Kind.GRASS or (beside == GroundArt.Kind.YARD and Neighbourhood.ground_at(cell, lot_size) == GroundArt.Kind.LANE):
+				_add_tile(_edges, cell, GroundArt.grass_edge(side, cell), _strip_beside(GroundArt.EDGES_FROM[side]))
 
 
-func _add(art: SolidModel.Picture, cell: Vector2, size := Vector2.ONE) -> void:
-	var middle := cell + (size - Vector2.ONE) / 2.0
+## The part of a cell, from its middle, that grass from the next cell grows over.
+static func _strip_beside(next: Vector2i) -> Rect2:
+	var size := Vector2(GroundArt.EDGE_DEPTH if next.x != 0 else 1.0, GroundArt.EDGE_DEPTH if next.y != 0 else 1.0)
+	return Rect2(Vector2(0.5 - size.x if next.x > 0 else -0.5, 0.5 - size.y if next.y > 0 else -0.5), size)
+
+
+## `part` is what to draw of it, from the middle of the cell.
+func _add_tile(to: Patchwork, cell: Vector2i, in_sheet: Vector2i, part: Rect2) -> void:
+	var outline := PackedVector2Array()
+	var colors := PackedColorArray()
+	for corner: Vector2 in [part.position, Vector2(part.end.x, part.position.y), part.end, Vector2(part.position.x, part.end.y)]:
+		outline.append(IsoGrid.point_to_screen(corner))
+		colors.append(Color(1.0 - _darkness(Vector2(cell) + corner), 0, 0))
+	to.add(outline, IsoGrid.cell_to_screen(cell), Vector2(in_sheet * GroundArt.SIZE) - GroundArt.OFFSET, colors)
+
+
+func _add(thing: Town.Thing) -> void:
+	# A place counts from the corner of a cell, and the map from its middle.
+	var middle := thing.area.get_center() - Vector2(0.5, 0.5)
 	var darkness := _darkness(middle)
 	if darkness == 1.0:
 		return
 	var piece := Piece.new()
-	piece.depth = middle.x + middle.y
-	piece.texture = art.texture
-	piece.size = art.size()
-	piece.at = IsoGrid.point_to_screen(cell).round() + art.offset
+	piece.source = PaintedArt.town_area(thing.art, _small)
+	piece.outline = PaintedArt.town_outline(thing.art, _small)
+	piece.at = IsoGrid.point_to_screen(thing.at - Vector2(0.5, 0.5)).round() + PaintedArt.town_offset(thing.art, _small)
 	piece.nearness = 1.0 - darkness
 	piece.foot = IsoGrid.point_to_screen(middle).y
+	piece.is_lit = thing.is_lit
 	_pieces.append(piece)
-
-
-func _add_station() -> void:
-	_add(_shared(&"station", _paint_station), Vector2(-8, 2), Vector2(2, 7))
-	var platform := _shared(&"platform", _paint_platform)
-	for y in range(-6, 18, 2):
-		_add(platform, Vector2(-9, y), Vector2(1, 2))
-
-	var pole := _shared(&"pole", _paint_pole)
-	var tree := _shared(&"tree", _paint_tree)
-	for y in range(-12, 48, 6):
-		_add(pole, Vector2(-1, y + 2))
-		_add(pole, Vector2(-13, y))
-	for y in range(-18, 48, 3):
-		_add(tree, Vector2(-15 - posmod(y * 5, 4), y))
-
-
-## What belongs around the lot, unless the lot needs the room. `at` may not depend
-## on the size of the lot: homes don't move when the player buys land.
-func _add_if_free(art: SolidModel.Picture, at: Vector2i, size := Vector2i.ONE) -> void:
-	if Neighbourhood.is_free(Rect2i(at, size), lot_size):
-		_add(art, Vector2(at), Vector2(size))
-
-
-func _add_far_homes() -> void:
-	var homes := HomeArt.pictures(Facing.DOWN_LEFT)
-	var tree := _shared(&"tree", _paint_tree)
-	for row in 5:
-		for column in COLUMNS:
-			var cell := Vector2i(column * 4 + row % 2, -4 - row * 4)
-			_add_if_free(homes[(column * 3 + row) % 4], cell, Vector2i(3, 2))
-			if (column + row) % 2 == 0:
-				_add_if_free(tree, cell + Vector2i(3, 0))
-
-
-## Homes nearer the viewer stand far enough away not to hide the lot.
-func _add_near_homes() -> void:
-	var below_left := HomeArt.pictures(Facing.DOWN_LEFT)
-	var below_right := HomeArt.pictures(Facing.DOWN_RIGHT)
-	var tree := _shared(&"tree", _paint_tree)
-	for row in ROWS:
-		for column in COLUMNS:
-			var along := column * 4 + row % 2
-			_add_if_free(below_left[(column + row * 3) % 4], Vector2i(along, 16 + row * 4), Vector2i(3, 2))
-			var cell := Vector2i(16 + row * 4, 9 - along)
-			if cell.y < -1:
-				continue  # The far homes stand here.
-			_add_if_free(below_right[(column * 3 + row) % 4], cell, Vector2i(2, 3))
-			if (column + row) % 2 == 1:
-				_add_if_free(tree, cell + Vector2i(0, 3))
 
 
 ## A low bamboo fence along the far edges, open at the gate.
 func _add_fence() -> void:
 	for facing: int in [Facing.DOWN_LEFT, Facing.DOWN_RIGHT]:
-		var art := PaintedArt.picture("fence-%d" % facing, _small)
 		for i in (lot_size.x if facing == Facing.DOWN_LEFT else lot_size.y):
 			var inside := Vector2i(i, 0) if facing == Facing.DOWN_LEFT else Vector2i(0, i)
 			if not inside in MarketLayout.GATE:
-				_add(art, inside - Facing.ahead(facing))
+				var cell := Vector2(inside - Facing.ahead(facing))
+				_add(Town.Thing.new("fence-%d" % facing, Rect2(cell, Vector2.ONE), cell + Vector2(0.5, 0.5)))
 
 
-## Painted once, however often the scene is made.
-static func _shared(key: StringName, paint: Callable) -> SolidModel.Picture:
-	if not _painted.has(key):
-		_painted[key] = paint.call()
-	return _painted[key]
+func _string_wires() -> void:
+	_wire_lines.clear()
+	for line in Town.lines():
+		for i in line.poles.size() - 1:
+			if _has_pole(line.poles[i]) and _has_pole(line.poles[i + 1]):
+				var across := Vector2(0.2, 0) if line.poles[i].x == line.poles[i + 1].x else Vector2(0, 0.2)
+				for side: Vector2 in [across, -across]:
+					_hang_wire(line.poles[i] + side, Town.WIRE_HEIGHT, line.poles[i + 1] + side, Town.WIRE_HEIGHT)
+	for wire in Town.home_wires():
+		var home := Rect2i(Vector2i(wire.home.floor()), Vector2i.ONE)
+		if _has_pole(wire.pole) and (home.end.x <= 0 or Neighbourhood.is_free(home, lot_size)):
+			_hang_wire(wire.pole, Town.WIRE_HEIGHT - 8.0, wire.home, wire.height)
+	_wires.queue_redraw()
 
 
-static func _paint_station() -> SolidModel.Picture:
-	var m := SolidModel.small(Vector2(112, 32))
-	m.box(Vector3(0, 4, 0), Vector3(112, 24, 18), Color("b39a72")).striped(Color("a68d67"), 0, 4)
-	m.box(Vector3(0, 27, 0), Vector3(112, 1.5, 6), ItemArt.DARK_WOOD)
-	for x: float in [6, 20, 82, 96]:
-		m.box(Vector3(x, 28, 8), Vector3(9, 0.5, 6), HomeArt.LIT).glow().striped(Color("c98f45"), 0, 3)
-	# A wide lit doorway facing the gate, under its own small roof.
-	m.box(Vector3(42, 28, 0), Vector3(28, 0.5, 13), Color("ffdf9a")).glow().striped(Color("e0ab5c"), 0, 7)
-	m.gable(Vector3(-3, 0, 18), Vector3(118, 32, 13), Color("5a6078")).striped(Color("535970"), 0, 3)
-	m.box(Vector3(38, 28, 15), Vector3(36, 6, 2), Color("8a4a3c"))
-	# A name board and a clock.
-	m.box(Vector3(44, 32, 17), Vector3(24, 1, 6), ItemArt.CREAM)
-	m.box(Vector3(47, 33, 19), Vector3(18, 0.5, 2), NIGHT).striped(ItemArt.CREAM, 0, 2)
-	m.ball(Vector3(56, 31, 28), Vector3(4, 2, 4), Color("fff3cf")).glow()
-	return m.face(Facing.DOWN_RIGHT).paint()
+## Whether a pole stands there, and on this side of the lot.
+func _has_pole(at: Vector2) -> bool:
+	var cell := Vector2i(at.floor())
+	return (cell.x < 0 or cell.y < 0) != _near and not Neighbourhood.is_kept_clear(cell, lot_size) and _darkness(at) < 0.9
 
 
-static func _paint_platform() -> SolidModel.Picture:
-	var p := SolidModel.small(Vector2(32, 16))
-	p.box(Vector3(0, 0, 0), Vector3(32, 14, 5), Color("9a959c"))
-	p.box(Vector3(15, 6, 5), Vector3(2, 2, 17), ItemArt.CREAM)
-	p.awning(Vector2(0, 0), Vector2(32, 14), 25, 22, Color("6d7f86"))
-	return p.face(Facing.DOWN_RIGHT).paint()
+func _hang_wire(from: Vector2, from_height: float, to: Vector2, to_height: float) -> void:
+	const PARTS := 10
+	var a := IsoGrid.point_to_screen(from - Vector2(0.5, 0.5)) - Vector2(0, from_height)
+	var b := IsoGrid.point_to_screen(to - Vector2(0.5, 0.5)) - Vector2(0, to_height)
+	var points := PackedVector2Array()
+	for i in PARTS + 1:
+		var part := float(i) / PARTS
+		points.append(a.lerp(b, part) + Vector2(0, 4.0 * part * (1.0 - part) * SAG * a.distance_to(b)))
+	_wire_lines.append(points)
 
 
-static func _paint_pole() -> SolidModel.Picture:
-	var wood := Color("6a5a50")
-	var m := SolidModel.small(Vector2(16, 16))
-	m.box(Vector3(7, 7, 0), Vector3(1.5, 1.5, 46), wood)
-	m.box(Vector3(2, 7, 40), Vector3(11, 1, 1.5), wood)
-	m.box(Vector3(4, 7, 36), Vector3(7, 1, 1.5), wood)
-	return m.paint()
-
-
-static func _paint_tree() -> SolidModel.Picture:
-	var m := SolidModel.small(Vector2(16, 16))
-	m.box(Vector3(7, 7, 0), Vector3(2, 2, 8), ItemArt.DARK_WOOD)
-	m.ball(Vector3(8, 8, 14), Vector3(7, 7, 7), Color("466a45"))
-	m.ball(Vector3(6, 9, 19), Vector3(5, 5, 5), Color("547a4c"))
-	return m.paint()
+func _draw_wires() -> void:
+	var ends := PackedVector2Array()
+	var colors := PackedColorArray()
+	for points in _wire_lines:
+		var darkness := _darkness(IsoGrid.screen_to_point(points[points.size() / 2] + Vector2(0, Town.WIRE_HEIGHT)))
+		for i in points.size() - 1:
+			ends.append_array([points[i], points[i + 1]])
+			colors.append(Color(WIRE, WIRE.a * (1.0 - darkness)))
+	if not ends.is_empty():
+		_wires.draw_multiline_colors(ends, colors)  # A window pixel wide at every zoom.

@@ -4,7 +4,7 @@ extends RefCounted
 ## Those of one kind run on into each other, so each cell has to take the tile
 ## that belongs there. tools/art/ground.py paints them.
 
-enum Kind { DIRT, YARD, GRASS, STREET, LANE, KERB, GRAVEL, RAIL }
+enum Kind { DIRT, YARD, GRASS, STREET, LANE, KERB, GRAVEL, RAIL, FIELD }
 
 ## From the centre of a cell to the top-left of its tile.
 const OFFSET := -IsoGrid.TILE_SIZE / 2.0
@@ -15,11 +15,13 @@ const CELL := SolidModel.CELL
 ## many cells it takes each, along x and along y, to start over.
 const COLUMNS := 16
 const REPEATS: Dictionary[Kind, int] = {
-	Kind.DIRT: 8, Kind.YARD: 8, Kind.GRASS: 8, Kind.STREET: 4, Kind.LANE: 4, Kind.KERB: 4, Kind.GRAVEL: 4, Kind.RAIL: 4,
+	Kind.DIRT: 8, Kind.YARD: 8, Kind.GRASS: 8, Kind.STREET: 4, Kind.LANE: 4, Kind.KERB: 4, Kind.GRAVEL: 4, Kind.RAIL: 4, Kind.FIELD: 4,
 }
 ## The last row has grass that grows over from the next cell in each direction.
 const EDGES_FROM: Array[Vector2i] = [Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1)]
 const EDGE_REPEATS := 4
+## How far into a cell that grass reaches at most. There is nothing in the rest of its tile.
+const EDGE_DEPTH := 0.45
 const PATH_REPEATS := 4
 
 static var _paths: Dictionary[Vector3i, SolidModel.Picture] = {}

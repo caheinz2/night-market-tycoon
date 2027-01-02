@@ -4,8 +4,7 @@
 - **Rules apart from pictures.** Crowd, money and placement logic goes in plain
   classes with no nodes, so tests can run it without a screen. Nodes draw it and take input.
 - Sizes in the view scripts are units: a tile is 64×32, a cell of a model 32×32. New art has
-  **two pixels to a unit** (128×64 a tile), which is 1:1 where the view starts at 1080p. What isn't
-  redrawn yet is painted by `SolidModel` with one, or with half of one if it starts with `SolidModel.small`.
+  **two pixels to a unit** (128×64 a tile), which is 1:1 where the view starts at 1080p.
 - **The art is painted beforehand**: `python3 tools/art/paint.py` (needs numpy and Pillow) makes
   everything in `game/art/` and `art_places.gd` again, the same each time. Don't change those by
   hand. Run it with `--check` before merging a change to `tools/art/`. To add a thing:
@@ -13,6 +12,12 @@
   2. Look at it from every side: `--sheet <file.png>` also shows all things in both sets, enlarged.
   3. Run `godot --headless --path game --import` and commit the `.png` and `.png.import` files.
   4. Get it with `PaintedArt.picture(name, small)`, and use its `detail` when placing it. See `ItemArt`.
+- **What stands around the lot** is in `tools/art/homes.py` and `street.py`, listed in `TOWN` in `paint.py`,
+  and painted into one picture, `town.png`, so that the game draws it in one go. `Town` says where each
+  thing stands: plots are laid out once from a seed, and things across the street are placed by hand.
+  Use its `Town.Thing` with an area that no other thing shares, or the drawing order can't be right.
+  Most of the screen is the surroundings, so measure the time for a frame when you change their shaders
+  or add anything wide: what is see-through costs as much as what isn't.
 - **The small set**, one pixel to a unit, is for 1280×720 and for zooming out. Look at it at 1:1.
   Give a thing a `small` model of its own when parts of it are thinner than two units or closer
   together than that (slats, ribs, skewers, window bars): fewer, larger and plainer parts, with the same outline.
@@ -52,6 +57,7 @@
 - The lot has nine possible sizes: see `Land`. Take its size from the layout, never as 12×12, and
   try what you change on the largest one too. What stands around it asks `Neighbourhood.is_free`
   whether a place is free at the current size, and stays where it is when the lot grows.
+  Lanes that never move are in `Neighbourhood.LANES`; a test says when one leads nowhere.
 - Randomness comes from a seeded `RandomNumberGenerator` passed in, so a night can be replayed.
 - Tests are `test_*` methods in `game/tests/test_*.gd`. They return `""` to pass or a message to fail.
   They run in several processes at once and in no fixed order, so a test can't lean on another one.

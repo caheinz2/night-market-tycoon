@@ -97,8 +97,26 @@ def street(at):
 
 
 def lane(at):
-    """A narrow street, the same whichever way it runs."""
-    return _tar(at, 25)
+    """Trodden earth, the same whichever way it runs: paler where most people walk, with pebbles and
+    the dark patches that the last rain left."""
+    tone = at.bumps(32, 25) * 1.2 + at.bumps(8, 26) * 1.2 + (at.speck - 0.5) * 1.3
+    paint = _plain(at, "857264", tone - 1.2 * (at.speck < 0.03))
+    damp = at.bumps(32, 27) + at.bumps(8, 28) * 0.45
+    paint.ramp = np.where(damp > 0.30, at.m.ramp("6c5d58", SOFT), paint.ramp)
+    at.stones(paint, 8, 0.25, 1.0, 29, ["9a8f84", "8a8078"])
+    return paint
+
+
+def field(at):
+    """Furrows along x, with a green crop on them that the night makes one of."""
+    u = np.mod(at.y + at.bumps(16, 34) * 1.5, 16)
+    plant = dice(np.floor(at.x / 4), np.floor(at.y / 16), seed=35)
+    leaf = np.hypot(np.mod(at.x, 4) - 2, (u - 8) * 0.8) < 1.4 + 1.6 * plant
+    tone = np.where(u < 4, -1.4, 0.3) + at.bumps(8, 36) + (at.speck - 0.5) * 1.5
+    paint = _plain(at, "5f5046", tone)
+    paint.ramp = np.where(leaf, at.m.ramp("56703f", 0.5), paint.ramp)
+    paint.tone = np.where(leaf, (plant - 0.5) * 2 + np.where(u < 8, 0.8, -0.6) + (at.speck - 0.5), paint.tone)
+    return paint
 
 
 def kerb(at):
@@ -178,7 +196,7 @@ def path(at):
 
 # In the order of their rows in the sheet, with the cells their patch is wide and deep.
 KINDS = [("dirt", dirt, 8), ("yard", yard, 8), ("grass", grass, 8), ("street", street, 4),
-         ("lane", lane, 4), ("kerb", kerb, 4), ("gravel", gravel, 4), ("rail", rail, 4)]
+         ("lane", lane, 4), ("kerb", kerb, 4), ("gravel", gravel, 4), ("rail", rail, 4), ("field", field, 4)]
 COLUMNS = 16
 
 TUFTS = [["..a...b..", "a..a.b..b", ".a.ab.b..", ".aaabb.b.", "..aabbb..", "...abb..."],
