@@ -2,6 +2,11 @@
 
 Newest first. Each entry: date, what was decided, why, who decided, and how hard it is to undo.
 
+- **2027-01-02 · The bathhouse and the tobacco shop stand behind the lot, to the upper right** (Claude). On a 1080p screen that is the only place in sight at the start that is clear of the panels and never for sale. The strip beside the station is outside that view. The chimney is no taller than lets its smoke show below the panel. Easy to change: it is in `Town`.
+- **2027-01-02 · Three trains an evening, at fixed times and from one side only** (Claude). They bring nobody, and visitors come all the time, so nothing should suggest that it pays to wait for one. At the start on a 1080p screen the tracks are out of sight: the train shows when zoomed out or when the view is moved. Easy to change: it is in `TownEvening`.
+- **2027-01-02 · The train, the truck and the shop have colours of no real company** (Claude). Dull green below and sand above for the train. They are known by their shape. Easy to change: it is in `tools/art/landmarks.py`.
+- **2027-01-02 · The platform's roof covers only a part of it** (Claude). A longer one hid most of a waiting train. Easy to change: it is in `Town`.
+- **2027-01-02 · Seven people pass by in an evening, four on foot and three on bicycles** (Claude). They keep to the far pavement and the street, and never turn in at the gate. Easy to change: it is in `TownEvening`.
 - **2027-01-02 · The neighbourhood is divided into uneven plots, once, from a fixed seed** (Claude). Even rows of four homes looked like a pattern. Each plot has a home that mostly faces a lane, turned any of four ways and unlike those nearby, and a garden. No plot crosses a line where land for sale can end, so buying land takes whole plots. Another `Town.SEED` gives another town. Easy to change.
 - **2027-01-02 · The back lanes are trodden earth** (Claude). Many such streets were unpaved then, and next to them the market's stone paths and the tarred street stand out. Easy to change: it is `lane` in `tools/art/ground.py`.
 - **2027-01-02 · About six in ten homes have a light on, and their windows are dimmer than lanterns** (Claude). The same picture shows a home lit or dark. Street lamps glow but light nothing, as light comes from the rules. Easy to change: `Town.LIT`.

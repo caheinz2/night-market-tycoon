@@ -13,26 +13,29 @@ const WIRE := Color(0.07, 0.06, 0.12, 0.75)
 const SAG := 0.05
 const NIGHT := Color("1f1b3a")
 ## Sinks far things into the night. A plain tint would turn them black instead.
-## COLOR holds the nearness, how far down REACH a piece stands, and 1 if it does stand.
-## Its alpha is 0 where nobody has a light on.
+## COLOR is made by standing_color(): the nearness, how far down REACH a piece stands, and when its
+## lights go on and off. Its blue is 0 for what lies on the ground.
 const STANDING_SHADER := "
 uniform vec3 night : source_color;
 uniform float top;
 uniform float height;
+uniform float evening;
 // A window with no light behind it.
 const vec3 GLASS = vec3(0.17, 0.16, 0.24);
-varying vec4 about;
+varying float nearness;
+varying flat float is_lit;
 varying vec2 spot;
 void vertex() {
-	about = COLOR;
-	spot = on_map(vec2(VERTEX.x, COLOR.b > 0.5 ? top + COLOR.g * height : VERTEX.y));
+	nearness = COLOR.r;
+	is_lit = evening >= COLOR.b * 2.0 - 1.001 && evening < COLOR.a * 1.001 ? 1.0 : 0.0;
+	spot = on_map(vec2(VERTEX.x, COLOR.b > 0.25 ? top + COLOR.g * height : VERTEX.y));
 }
 void fragment() {
 	vec4 texel = texture(TEXTURE, UV);
 	bool is_window = glows(texel.a);
-	vec3 color = is_window && about.a < 0.5 ? GLASS * (0.6 + 0.5 * texel.g) : texel.rgb;
-	vec3 shown = is_window && about.a > 0.5 ? color : in_light(color, spot);
-	COLOR = vec4(mix(night * sky, shown, about.r), is_window ? 1.0 : texel.a);
+	vec3 color = is_window && is_lit < 0.5 ? GLASS * (0.6 + 0.5 * texel.g) : texel.rgb;
+	vec3 shown = is_window && is_lit > 0.5 ? color : in_light(color, spot);
+	COLOR = vec4(mix(night * sky, shown, nearness), is_window ? 1.0 : texel.a);
 }"
 ## The same for the ground, which covers the whole window and has nothing that glows.
 const GROUND_SHADER := "
@@ -60,7 +63,10 @@ class Piece:
 	var nearness: float
 	## The height on screen of the ground it stands on.
 	var foot: float
-	var is_lit: bool
+	var lit_from: float
+	var lit_until: float
+	## Which of the layers it is in, from the back.
+	var layer := 0
 
 
 ## Parts of one picture as one list of triangles, so that drawing them costs next to nothing.
@@ -92,12 +98,23 @@ class Patchwork:
 					PackedInt32Array(), PackedFloat32Array(), sheet.get_rid())
 
 
+## What stands with its far side beyond each of these, along x, is drawn before what moves
+## there: the train, people on the pavement, and bicycles on the street.
+const LAYERS: Dictionary[TownTraffic.Kind, float] = {
+	TownTraffic.Kind.TRAIN: -10.0, TownTraffic.Kind.WALKERS: -5.0, TownTraffic.Kind.CYCLISTS: -3.0,
+}
+
 # Each by the name of its file, and "small/" before it for the small ones.
 static var _sheets: Dictionary[String, ImageTexture] = {}
 var lot_size: Vector2i
 var _near: bool
 var _small := false
 var _pieces: Array[Piece] = []
+# The pieces by layer, from the back: the first is drawn on this node, and each other on one of its own.
+var _layers: Array[Array] = [[]]
+var _layer_nodes: Array[Node2D] = []
+var _traffic: Array[TownTraffic] = []
+var _chimney: Smoke
 # The ground, and the grass that grows over the sides of it.
 var _soil: Node2D
 var _tiles: Patchwork
@@ -118,11 +135,14 @@ func _init(near: bool, size: Vector2i) -> void:
 		_soil.material = _fading(&"soil", GROUND_SHADER)
 		_soil.show_behind_parent = true
 		add_child(_soil)
-		_soil.draw.connect(func() -> void: _tiles.draw_on(_soil, _sheet("ground", _small)))
+		_soil.draw.connect(func() -> void: _tiles.draw_on(_soil, sheet("ground", _small)))
 		_lay_ground()
 		EveningLight.show_beyond(NIGHT)
+		_add_layers()
 	_wires.draw.connect(_draw_wires)
 	add_child(_wires)
+	if not near:
+		_light_chimney()
 	_add_pieces()
 
 
@@ -134,12 +154,52 @@ static func _fading(called: StringName, code: String) -> ShaderMaterial:
 	return fading
 
 
+## Each lane with traffic goes between two layers of what stands.
+func _add_layers() -> void:
+	for kind in LAYERS:
+		var moving := TownTraffic.new(kind)
+		var standing := Node2D.new()
+		var index := _layers.size()
+		_layers.append([])
+		standing.draw.connect(func() -> void: _draw_layer(standing, _layers[index]))
+		for node: Node2D in [moving, standing]:
+			node.material = material
+			add_child(node)
+		_traffic.append(moving)
+		_layer_nodes.append(standing)
+
+
+## A thin line of smoke that is there from the start, as the water has been hot for hours.
+func _light_chimney() -> void:
+	_chimney = Smoke.new()
+	_chimney.from = (IsoGrid.point_to_screen(Vector2(Town.BATHHOUSE.position) + Town.CHIMNEY - Vector2(0.5, 0.5)) - Vector2(0, Town.CHIMNEY_HEIGHT)).round()
+	_chimney.color = Color(0.66, 0.62, 0.74, 0.3)
+	_chimney.every = 0.16
+	_chimney.lasts = 5.6
+	_chimney.rises = 74.0
+	_chimney.drifts = 7.0
+	_chimney.sizes = 3
+	_chimney.is_on = true
+	add_child(_chimney)
+	while _chimney.count() < floori(_chimney.lasts / _chimney.every):
+		_chimney.pass_time(_chimney.every)
+
+
+## Shows what goes on around the lot `time` seconds into the night, `seconds` after the last
+## time. `evening` is which one it is.
+func show_evening(time: float, evening: int, seconds: float) -> void:
+	(material as ShaderMaterial).set_shader_parameter("evening", clampf(time / CrowdTuning.OPEN_FOR, 0.0, 1.0))
+	for moving in _traffic:
+		moving.show_at(time, evening, lot_size, _small)
+	if _chimney != null:
+		_chimney.pass_time(seconds)
+
+
 ## Uses the pictures for small windows, or the full ones.
 func show_detail(small: bool) -> void:
 	if small != _small:
 		_small = small
 		_add_pieces()
-		queue_redraw()
 		if _soil != null:
 			_soil.queue_redraw()
 
@@ -153,7 +213,6 @@ func show_lot(size: Vector2i) -> void:
 		_lay_ground()
 		_soil.queue_redraw()
 	_add_pieces()
-	queue_redraw()
 
 
 func _add_pieces() -> void:
@@ -165,28 +224,48 @@ func _add_pieces() -> void:
 			for thing in plot.things:
 				_add(thing)
 	_string_wires()
+	for layer in _layers:
+		layer.clear()
+	for piece in _pieces:
+		_layers[piece.layer].append(piece)
+	queue_redraw()
+	for node in _layer_nodes:
+		node.queue_redraw()
 
 
 func _draw() -> void:
 	if not _near:
-		_edges.draw_on(self, _sheet("ground", _small))
-	var sheet := _sheet("town", _small)
-	var standing := Patchwork.new(sheet.get_size() / PaintedArt.detail(_small))
-	for piece in _pieces:
+		_edges.draw_on(self, sheet("ground", _small))
+	_draw_layer(self, _layers[0])
+
+
+func _draw_layer(canvas: CanvasItem, pieces: Array) -> void:
+	var town := sheet("town", _small)
+	var standing := Patchwork.new(town.get_size() / PaintedArt.detail(_small))
+	for piece: Piece in pieces:
 		var colors := PackedColorArray()
 		colors.resize(piece.outline.size())
-		colors.fill(Color(piece.nearness, (piece.foot - REACH.position.y) / REACH.size.y, 1, 1.0 if piece.is_lit else 0.0))
+		colors.fill(standing_color(piece.nearness, piece.foot, piece.lit_from, piece.lit_until))
 		standing.add(piece.outline, piece.at, piece.source.position, colors)
-	standing.draw_on(self, sheet)
+	standing.draw_on(canvas, town)
+
+
+## What the shader needs to know about something that stands: see STANDING_SHADER.
+static func standing_color(nearness: float, foot: float, lit_from := 0.0, lit_until := 1.0) -> Color:
+	return Color(nearness, (foot - REACH.position.y) / REACH.size.y, 0.5 + 0.5 * lit_from, lit_until)
+
+
+func _darkness(cell: Vector2) -> float:
+	return darkness(cell, lot_size)
 
 
 ## 0 beside the lot, up to 1 where everything has sunk into the dark.
-func _darkness(cell: Vector2) -> float:
-	var nearest := cell.clamp(Vector2.ZERO, Vector2(lot_size - Vector2i.ONE))
+static func darkness(cell: Vector2, lot: Vector2i) -> float:
+	var nearest := cell.clamp(Vector2.ZERO, Vector2(lot - Vector2i.ONE))
 	return clampf((cell.distance_to(nearest) - 3.0) / 22.0, 0.0, 1.0)
 
 
-static func _sheet(called: String, small: bool) -> ImageTexture:
+static func sheet(called: String, small: bool) -> ImageTexture:
 	var key := PaintedArt.file(called, small)
 	if not _sheets.has(key):
 		_sheets[key] = ImageTexture.create_from_image(PaintedArt.image(called, small))
@@ -242,7 +321,11 @@ func _add(thing: Town.Thing) -> void:
 	piece.at = IsoGrid.point_to_screen(thing.at - Vector2(0.5, 0.5)).round() + PaintedArt.town_offset(thing.art, _small)
 	piece.nearness = 1.0 - darkness
 	piece.foot = IsoGrid.point_to_screen(middle).y
-	piece.is_lit = thing.is_lit
+	piece.lit_from = thing.lit_from
+	piece.lit_until = thing.lit_until
+	if not _near:
+		for from: float in LAYERS.values():
+			piece.layer += int(thing.area.end.x > from)
 	_pieces.append(piece)
 
 
@@ -264,6 +347,10 @@ func _string_wires() -> void:
 				var across := Vector2(0.2, 0) if line.poles[i].x == line.poles[i + 1].x else Vector2(0, 0.2)
 				for side: Vector2 in [across, -across]:
 					_hang_wire(line.poles[i] + side, Town.WIRE_HEIGHT, line.poles[i + 1] + side, Town.WIRE_HEIGHT)
+	if not _near:
+		for track: int in [Town.MASTS - 1, Town.MASTS + 1]:
+			for y in range(-30, lot_size.y + 30, 6):
+				_hang_wire(Vector2(track + 0.5, y), Town.TRACK_WIRE, Vector2(track + 0.5, y + 6), Town.TRACK_WIRE, 0.0)
 	for wire in Town.home_wires():
 		var home := Rect2i(Vector2i(wire.home.floor()), Vector2i.ONE)
 		if _has_pole(wire.pole) and (home.end.x <= 0 or Neighbourhood.is_free(home, lot_size)):
@@ -277,14 +364,14 @@ func _has_pole(at: Vector2) -> bool:
 	return (cell.x < 0 or cell.y < 0) != _near and not Neighbourhood.is_kept_clear(cell, lot_size) and _darkness(at) < 0.9
 
 
-func _hang_wire(from: Vector2, from_height: float, to: Vector2, to_height: float) -> void:
+func _hang_wire(from: Vector2, from_height: float, to: Vector2, to_height: float, sag := SAG) -> void:
 	const PARTS := 10
 	var a := IsoGrid.point_to_screen(from - Vector2(0.5, 0.5)) - Vector2(0, from_height)
 	var b := IsoGrid.point_to_screen(to - Vector2(0.5, 0.5)) - Vector2(0, to_height)
 	var points := PackedVector2Array()
 	for i in PARTS + 1:
 		var part := float(i) / PARTS
-		points.append(a.lerp(b, part) + Vector2(0, 4.0 * part * (1.0 - part) * SAG * a.distance_to(b)))
+		points.append(a.lerp(b, part) + Vector2(0, 4.0 * part * (1.0 - part) * sag * a.distance_to(b)))
 	_wire_lines.append(points)
 
 
