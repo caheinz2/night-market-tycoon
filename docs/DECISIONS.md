@@ -2,6 +2,7 @@
 
 Newest first. Each entry: date, what was decided, why, who decided, and how hard it is to undo.
 
+- **2027-01-01 · The checks may take 45 s instead of 30** (PM guess). They are at 30 to 31 s on a quiet machine with more tests to come for land, stalls and decorations, and making others quicker each time costs more than it saves. Easy to change.
 - **2027-01-01 · A saved market that can't be read is renamed, and the player is told** (Claude). The same goes for one from a newer version. The message covers the game until it is clicked away, and names the file. Files that were set aside are never cleaned up. Easy to change: it is in `AutoSave` and `MarketFile`.
 - **2027-01-01 · "Start over" is beside "Open the market", between evenings only** (Claude). It appears once there is something to lose, asks first, and no key says yes. The old market is not kept. Easy to change.
 - **2027-01-01 · Saved markets are in a folder called NightMarketTycoon, whatever the game is called** (Claude). "Night Market Tycoon" is a working title, and Godot would otherwise look in another folder once it changes. Hard to undo once people have saved markets.
