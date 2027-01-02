@@ -4,6 +4,7 @@ extends Node2D
 
 ## Paths go here, under everything that stands.
 var ground := Node2D.new()
+var shadows := ShadowView.new()
 ## What the thing in hand or selected does: on the paths, under what stands.
 var effect := EffectView.new()
 ## Items and people: children are drawn from the back to the front by
@@ -18,6 +19,7 @@ var _small := false
 func _init() -> void:
 	things.y_sort_enabled = true
 	add_child(ground)
+	add_child(shadows)
 	add_child(effect)
 	add_child(things)
 
@@ -46,6 +48,7 @@ func show_detail(small: bool) -> void:
 ## Makes the pictures and the light match a layout, changing only what differs.
 func show_layout(layout: MarketLayout) -> void:
 	EveningLight.show_layout(layout)
+	shadows.show_layout(layout)
 	for id: int in _placed.keys():
 		if layout.find(id) == null:
 			_placed[id].free()

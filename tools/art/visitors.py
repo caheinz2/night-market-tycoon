@@ -1,6 +1,6 @@
 """The visitors, as bodies and heads that the game puts together and colours.
 
-Their pictures hold no colours but, for each pixel, which cloth it is and how light: the game
+Their pictures hold no colours but, for each pixel, which cloth it is, how light and which way it faces: the game
 gives everyone a row of colours of their own. So a few bodies and heads make a large crowd.
 Who wears what, and how often, is up to PersonLook in the game.
 
@@ -20,8 +20,6 @@ STEP_BITS = 8  # Steps to a slot in a pixel: a slot has TONES of them, which is 
 MOST_SLOTS = 256 // STEP_BITS
 NEARLY = 0.11
 FIRST = ["ee9f80"]  # Flushed cheeks, which nothing else should be mixed up with.
-SHADOW = "1a1024"
-SHADOW_ALPHA = 84
 # Early dusk, but not as dark as on the stalls, or a crowd would be hard to follow.
 LIGHT = looks.DUSK + (1 - looks.DUSK) * 0.45
 WIDTH = 1024  # Of the one picture they are all in.
@@ -200,8 +198,7 @@ def paint_body(slots, name, pose, arm, side, scale):
     clothes = what.pop("wear")
     joints = people.body(m, clothes, "top", "bottom", sash="sash", skin="skin", pose=pose, arm=arm, mirror=mirror, geta=clothes == "yukata",
                          pattern=(pattern, "accent") if pattern else None, **what)
-    shadow = np.hypot(p.sx / 7.5, (p.sy - 0.3) / 3.9) if pose != "sit" else None
-    return _picture(p, slots, shadow, [_on_screen(p, joints["head"]), _on_screen(p, joints["hand"])])
+    return _picture(p, [_on_screen(p, joints["head"]), _on_screen(p, joints["hand"])])
 
 
 def paint_head(slots, name, side, scale):
@@ -211,7 +208,7 @@ def paint_head(slots, name, side, scale):
     size = 0.9 if what.pop("child", False) else 1.0
     # A little to the viewer, or only half of the face would show.
     people.head(Materials(p), (0, 0, 0), size, "hair", skin="skin", look=20 if side == "front" else -14, tint="tint", hat_band="sash" if what.get("hat") == "sun" else "3b2f3a", **what)
-    return _picture(p, slots, None, [])
+    return _picture(p, [])
 
 
 def _on_screen(p, at):
@@ -220,23 +217,16 @@ def _on_screen(p, at):
     return [int(round((x - y) * p.s)), int(round(((x + y) / 2 - z) * p.s))]
 
 
-def _picture(p, slots, shadow, joints):
+def _picture(p, joints):
     there = p.depth > -1e8
-    values = p.ramp * STEP_BITS + looks.steps(p)
+    values = np.where(there, p.ramp * STEP_BITS + looks.steps(p), 0)
     alpha = np.where(there, 255, 0)
-    if shadow is not None:  # Soft, in two steps.
-        dark = ~there & (shadow < 1)
-        values = np.where(dark, slots(SHADOW) * STEP_BITS + TONES // 2, values)
-        alpha = np.where(dark, np.where(shadow < 0.72, SHADOW_ALPHA, SHADOW_ALPHA // 2), alpha)
-    values = np.where(alpha > 0, values, 0)
     rows, columns = np.flatnonzero(alpha.any(1)), np.flatnonzero(alpha.any(0))
     cut = (slice(rows[0], rows[-1] + 1), slice(columns[0], columns[-1] + 1))
     corner = [int(columns[0] + p.corner[0] * p.s), int(rows[0] + p.corner[1] * p.s)]
-    faces = np.dstack([(p.normal + 1) / 2 * 255 + 0.5, np.where(there, 255, 0)])
-    faces[~there] = 0
     if rows[0] == 0 or columns[0] == 0 or rows[-1] == p.h - 1 or columns[-1] == p.w - 1:
         raise ValueError("a visitor doesn't fit: paint them on a larger picture")
-    return np.dstack([values, alpha]).astype(np.uint8)[cut], faces.astype(np.uint8)[cut], corner, joints
+    return np.dstack([values, looks.sides(p.normal, there)[..., :2], alpha]).astype(np.uint8)[cut], corner, joints
 
 
 def arms(pose, side):
@@ -259,7 +249,7 @@ def paint_all(slots, scale):
 
 
 def pack(made):
-    """Puts them in one picture, and the same for the faces. Also gives, by name, where each is in
+    """Puts them in one picture. Also gives, by name, where each is in
     it, its size, where its top left goes, and for a body where the head and the hand are."""
     order = sorted(made, key=lambda name: (-made[name][0].shape[0], name))
     x, y, tall = 1, 1, 0  # One pixel between them, as the game looks for their edges.
@@ -269,13 +259,13 @@ def pack(made):
         if x + w + 1 > WIDTH:
             x, y, tall = 1, y + tall, 0
         tall = max(tall, h + 1)
-        corner, joints = made[name][2:]
+        corner, joints = made[name][1:]
         places[name] = [x, y, w, h, *corner, *sum(joints, [])]
         x += w + 1
-    sheet, faces = np.zeros((y + tall, WIDTH, 2), np.uint8), np.zeros((y + tall, WIDTH, 4), np.uint8)
+    sheet = np.zeros((y + tall, WIDTH, 4), np.uint8)
     for name, (left, top, w, h, *_) in places.items():
-        sheet[top:top + h, left:left + w], faces[top:top + h, left:left + w] = made[name][:2]
-    return sheet, faces, {name: places[name] for name in made}
+        sheet[top:top + h, left:left + w] = made[name][0]
+    return sheet, {name: places[name] for name in made}
 
 
 def table(slots, colors=None):
@@ -285,4 +275,4 @@ def table(slots, colors=None):
 
 def colored(picture, colors):
     values = picture[..., 0].astype(int)
-    return np.dstack([(colors[values // STEP_BITS, np.minimum(values % STEP_BITS, TONES - 1)] * 255).astype(np.uint8), picture[..., 1]])
+    return np.dstack([(colors[values // STEP_BITS, np.minimum(values % STEP_BITS, TONES - 1)] * 255).astype(np.uint8), picture[..., 3]])

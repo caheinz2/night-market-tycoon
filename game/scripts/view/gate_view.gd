@@ -32,7 +32,7 @@ func show_detail(small: bool) -> void:
 	var areas: Array[Rect2] = [Rect2(seam, 0, size.x - seam, size.y), Rect2(0, 0, seam, size.y)]
 	for i in _halves.size():
 		var half := _halves[i]
-		half.texture = art.texture
+		half.texture = art.sided
 		half.region_rect = areas[i]
 		half.scale = Vector2.ONE / art.detail
 		# In the picture's own pixels, as the scale applies to it too.

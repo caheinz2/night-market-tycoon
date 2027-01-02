@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b16d5nxbbjc21"
+path="res://.godot/imported/yakitori-3.png-b00fee73d713c3b46c065f5a2ade5b5f.image"
+
+[deps]
+
+source_file="res://art/sides/yakitori-3.png"
+dest_files=["res://.godot/imported/yakitori-3.png-b00fee73d713c3b46c065f5a2ade5b5f.image"]
+
+[params]
+

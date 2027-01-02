@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dffds7dnih1mk"
+path="res://.godot/imported/shooting-2.png-886d62c2e39715b988226141b8e099fd.image"
+
+[deps]
+
+source_file="res://art/small/sides/shooting-2.png"
+dest_files=["res://.godot/imported/shooting-2.png-886d62c2e39715b988226141b8e099fd.image"]
+
+[params]
+

@@ -2,8 +2,8 @@ class_name PersonArt
 extends RefCounted
 ## Turns a PersonLook into pictures: a body, and a head that goes on it and can turn.
 ##
-## The pictures of everyone are in one file. They say which cloth a pixel is and how
-## light, and each person has a row in a table with their own colours for that. So the
+## The pictures of everyone are in one file. They say which cloth a pixel is, how
+## light and which way it faces, and each person has a row in a table with their own colours for that. So the
 ## whole crowd shares one texture and one material, and is drawn together.
 
 enum Pose { STAND, STEP_LEFT, STEP_RIGHT, SIT }
@@ -22,17 +22,19 @@ uniform sampler2D colors : filter_nearest, repeat_disable;
 varying vec2 spot;
 varying flat int row;
 varying float fade;
+varying flat float mirrored;
 void vertex() {
 	vec2 foot = MODEL_MATRIX[3].xy;
 	spot = on_map(vec2((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).x, foot.y));
 	// Whose colours to use comes as the red of the tint.
 	row = int(COLOR.r * ROWS + 0.5);
 	fade = COLOR.a;
+	mirrored = COLOR.g > 0.5 ? -1.0 : 1.0;
 }
 void fragment() {
 	vec4 texel = texture(TEXTURE, UV);
 	vec3 color = texelFetch(colors, ivec2(int(texel.r * 255.0 + 0.5), row), 0).rgb;
-	COLOR = vec4(in_light(color, spot), texel.a * fade);
+	COLOR = vec4(in_light_from(color, spot, side(texel.gb, mirrored)), texel.a * fade);
 }"
 
 
@@ -67,15 +69,20 @@ static var _table_changed := false
 static var _next_row := 0
 
 var look: PersonLook
-## Draw them with this as `self_modulate`: it says which row of colours is theirs.
-var tint: Color
+var _row: int
 
 
 func _init(random_seed: int) -> void:
 	look = PersonLook.new(random_seed)
-	tint = Color(float(_next_row) / ROWS, 0, 0)
+	_row = _next_row
 	_fill_row(_next_row, look.colors)
 	_next_row = (_next_row + 1) % ROWS
+
+
+## Draw them with this as `self_modulate`: it says which row of colours is theirs, and
+## whether the picture is mirrored, as its sides then are too.
+func tint(mirrored: bool) -> Color:
+	return Color(float(_row) / ROWS, 1.0 if mirrored else 0.0, 0)
 
 
 func body(pose: Pose, arm: Arm, from_front: bool, small: bool) -> Piece:
