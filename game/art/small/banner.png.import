@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://d212y5ub1r2hq"
+path="res://.godot/imported/banner.png-f0a16c1858fbe405c46522ed294a9b20.image"
+
+[deps]
+
+source_file="res://art/small/banner.png"
+dest_files=["res://.godot/imported/banner.png-f0a16c1858fbe405c46522ed294a9b20.image"]
+
+[params]
+

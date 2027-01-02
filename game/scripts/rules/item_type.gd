@@ -3,7 +3,7 @@ extends RefCounted
 ## One thing the player can buy, as listed in the Catalogue. Read only.
 
 ## GOODS_STALL sells things to take home.
-enum Kind { FOOD_STALL, GAME_STALL, GOODS_STALL, LIGHT, SEAT, GROUND }
+enum Kind { FOOD_STALL, GAME_STALL, GOODS_STALL, LIGHT, SEAT, GROUND, DECORATION }
 
 var id: StringName
 var name: String
@@ -31,6 +31,20 @@ var seen_from := 1.0
 var queue_spacing := CrowdTuning.QUEUE_SPACING
 ## Whether its queue only goes straight ahead, so that it needs free cells in front.
 var queues_straight := false
+
+# What a decoration does. Each has one of these, and the others are 0.
+## How many times as far off a stall right beside it can be seen.
+var shows_off := 0.0
+## How far off it is heard, in cells, by those with the best ears for it.
+var heard_from := 0.0
+## How much it lifts the mood of whoever strolls past, once an evening, and how near
+## they have to come.
+var cheers := 0.0
+var cheers_within := 0.0
+## How many seconds longer people stay once they have cooled off at it, and from how
+## near those who have walked a while come over for that.
+var refreshes := 0.0
+var refreshes_within := 0.0
 
 
 func _init(p_id: StringName, p_name: String, p_kind: Kind, p_width: int, p_cost: int, p_about: String, p_sells_at := 0, p_called := "") -> void:
@@ -73,6 +87,28 @@ func queues_in_the_open(spacing: float) -> ItemType:
 	return self
 
 
+func showing_off(times: float) -> ItemType:
+	shows_off = times
+	return self
+
+
+func heard_within(cells_away: float) -> ItemType:
+	heard_from = cells_away
+	return self
+
+
+func cheering(mood: float, cells_away: float) -> ItemType:
+	cheers = mood
+	cheers_within = cells_away
+	return self
+
+
+func refreshing(seconds: float, cells_away: float) -> ItemType:
+	refreshes = seconds
+	refreshes_within = cells_away
+	return self
+
+
 func is_stall() -> bool:
 	return kind == Kind.FOOD_STALL or kind == Kind.GAME_STALL or kind == Kind.GOODS_STALL
 
@@ -84,6 +120,11 @@ func is_ground() -> bool:
 
 func has_front() -> bool:
 	return is_stall() or kind == Kind.SEAT
+
+
+## Whether it is something that hangs high up, on little more than a pole.
+func is_slender() -> bool:
+	return kind == Kind.LIGHT or shows_off > 0.0 or heard_from > 0.0
 
 
 ## The cells covered when placed at a cell, which is always the one with the

@@ -21,6 +21,32 @@ func test_reach_is_where_light_and_smell_end() -> String:
 	return ""
 
 
+## The same for decorations, by what the crowd does: nobody reacts from outside the ring.
+func test_the_ring_of_a_decoration_is_where_it_works() -> String:
+	for id: StringName in [&"chimes", &"glories", &"tub", &"banner"]:
+		var layout := MarketLayout.new()
+		var effect := ThingEffect.of_placed(layout, layout.place(id, Vector2i(5, 5)))
+		var decorations := Decorations.new(layout, WalkMap.new(layout))
+		for y in layout.size.y:
+			for x in layout.size.x:
+				var cell := Vector2i(x, y)
+				var works := decorations.cheering_at(cell) != null or decorations.nearest_refreshing(cell) != null \
+						or decorations.nearest_heard(cell, 1.0, []) != null
+				if works != (effect.draw_reach > 0.0 and effect.middle.distance_to(Vector2(cell)) <= effect.draw_reach):
+					return "%s at %s, with the ring at %.1f" % [id, cell, effect.draw_reach]
+	return ""
+
+
+func test_a_banner_marks_only_stalls_right_beside_it() -> String:
+	var layout := MarketLayout.new()
+	var beside := layout.place(&"goldfish", Vector2i(5, 5), Facing.DOWN_LEFT)
+	layout.place(&"goldfish", Vector2i(9, 5), Facing.DOWN_LEFT)
+	layout.place(&"lantern", Vector2i(5, 4))
+	var lit := ThingEffect.if_put(layout, Catalogue.find(&"banner"), Vector2i(4, 5), 0)
+	var apart := ThingEffect.if_put(layout, Catalogue.find(&"banner"), Vector2i(3, 5), 0)
+	return "" if lit.noticed_more == [beside] and apart.noticed_more == [] else "beside %s, apart %s" % [lit.noticed_more, apart.noticed_more]
+
+
 func test_a_marked_stall_is_noticed_more_and_an_unmarked_one_hardly() -> String:
 	var layout := _market()
 	var marked := 0
@@ -39,7 +65,7 @@ func test_a_marked_stall_is_noticed_more_and_an_unmarked_one_hardly() -> String:
 				var stall := before.stalls[i]
 				var from := stall.middle + stall.ahead * 2.0
 				var gain := after.chance_to_notice(after.stalls[i], from) - before.chance_to_notice(stall, from)
-				if stall.id in effect.lights_up:
+				if stall.id in effect.noticed_more:
 					marked += 1
 					if gain < 0.005:
 						return "a lantern at %s marks a stall that gains %.4f" % [cell, gain]
@@ -120,7 +146,7 @@ func test_the_builder_shows_it_only_for_what_is_in_hand_or_selected() -> String:
 		return "nothing for the selected lantern"
 	builder.start_move()
 	builder.point_at(Vector2i(11, 11))
-	if builder.effect() == null or builder.effect().middle != Vector2(11, 11) or builder.effect().lights_up != []:
+	if builder.effect() == null or builder.effect().middle != Vector2(11, 11) or builder.effect().noticed_more != []:
 		return "a lantern being moved isn't shown where it would go"
 	builder.cancel()
 	builder.cancel()
@@ -151,7 +177,7 @@ func test_the_lot_shows_the_effect() -> String:
 	var problem := ""
 	var effect := builder.effect()
 	var lit := lot.effect._lit.map(func(view: ItemView) -> Vector2i: return view.cell)
-	var expected := effect.lights_up.map(func(id: int) -> Vector2i: return layout.find(id).cell)
+	var expected := effect.noticed_more.map(func(id: int) -> Vector2i: return layout.find(id).cell)
 	if lot.effect.shown != effect or lit != expected or lit.is_empty():
 		problem = "signs over %s, not %s" % [lit, expected]
 	for point in EffectView.ring_around(effect.middle, effect.light_reach):

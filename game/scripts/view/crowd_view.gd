@@ -9,6 +9,10 @@ const SIGN_SIZE := 16
 const SIGN_LEAST := 8
 const SIGN_COLOR := Color("ffe070")
 
+const TURNS_HEADS: Array[CrowdEvent.Kind] = [
+	CrowdEvent.Kind.NOTICED, CrowdEvent.Kind.LOOKED_UP, CrowdEvent.Kind.HEARD, CrowdEvent.Kind.CHEERED, CrowdEvent.Kind.REFRESHED,
+]
+
 var board := SymbolBoard.new()
 ## The height of what covers the top of the window, in units of the interface.
 var covered_above := 0.0
@@ -58,7 +62,7 @@ func take_step(night: MarketNight) -> void:
 			continue
 		if event.kind == CrowdEvent.Kind.BOUGHT and night.tallies[event.item_id].type.kind != ItemType.Kind.FOOD_STALL:
 			person.keep(night.tallies[event.item_id].type.id)
-		if event.kind in [CrowdEvent.Kind.NOTICED, CrowdEvent.Kind.SAW_LIGHT]:
+		if event.kind in TURNS_HEADS:
 			var item := _layout.find(event.item_id)
 			if item != null:
 				person.glance_at(item.middle())

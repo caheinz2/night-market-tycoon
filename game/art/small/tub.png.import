@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://brn5mkpaal5"
+path="res://.godot/imported/tub.png-69c2a28043b3b3b9c943acd4016a171c.image"
+
+[deps]
+
+source_file="res://art/small/tub.png"
+dest_files=["res://.godot/imported/tub.png-69c2a28043b3b3b9c943acd4016a171c.image"]
+
+[params]
+

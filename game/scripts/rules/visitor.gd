@@ -27,6 +27,8 @@ var fun: float
 ## For something to take home. Only counts once they have bought food or a game.
 var fancy: float
 var patience: float
+## From what part of the distance that chimes can be heard they follow them.
+var keen_ears: float
 var speed: float
 var taste: Dictionary[StringName, float] = {}
 # Keeps people from all treading the same line; stays well inside the cell.
@@ -40,6 +42,7 @@ var stroll_to := NOWHERE
 var next_cell := NOWHERE
 var goal_cell := NOWHERE
 var busy_until := 0.0
+var came_at: float
 var food_until := 0.0
 var leave_at: float
 var bored_at: float
@@ -52,6 +55,12 @@ var waited := 0.0
 var tired_at: float
 ## On the way to a bench, or on it, without having bought food for it.
 var resting := false
+## The decoration they are strolling over to, or 0.
+var drawn_to := 0
+## Where the chimes stood that they have followed.
+var heard: Array[Vector2] = []
+var was_cheered := false
+var was_refreshed := false
 var has_bought := false
 var has_sat := false
 ## Looked for a seat and found none, at least once.
@@ -78,6 +87,8 @@ func _init(p_id: int, random_seed: int, now: float) -> void:
 			# From numbers of its own, so that a new stall doesn't change who they are otherwise.
 			taste[type.id] = _own(random_seed, type.id, CrowdTuning.TASTE)
 	fancy = _own(random_seed, &"fancy", CrowdTuning.FANCY)
+	came_at = now
+	keen_ears = _own(random_seed, &"ears", CrowdTuning.KEEN_EARS)
 	tired_at = now + CrowdTuning.TIRED_AFTER * patience
 	stay_interested(now)
 

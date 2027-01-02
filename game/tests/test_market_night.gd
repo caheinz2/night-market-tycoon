@@ -968,6 +968,8 @@ func random_changes(nights: int, first_seed := 0, size := Land.SMALLEST) -> Stri
 		var still: Dictionary[int, int] = {}
 		# People on a stroll stop longest beside a lantern, where the glow is 0.75.
 		var longest_stop := CrowdTuning.PAUSE[1] * (1.0 + CrowdTuning.LINGER_IN_LIGHT * 0.75) + 1.0
+		# Right after that they may find flowers, a tub and chimes at the same spot.
+		longest_stop += CrowdTuning.STOP_TO_LOOK + CrowdTuning.COOL_OFF_FOR + CrowdTuning.LISTEN_FOR
 		var before: Dictionary[int, Vector2] = {}
 		while not night.is_over():
 			var changed := rng.randf() < chance

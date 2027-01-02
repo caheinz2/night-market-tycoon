@@ -104,6 +104,19 @@ const REST_FOR := 8.0
 ## Only a bench this near tempts them: a rest isn't worth a detour.
 const REST_WALK := 4.0
 
+# Decorations. What each kind does is in the Catalogue.
+## From what part of the distance that chimes can be heard someone follows them.
+const KEEN_EARS: Array[float] = [0.4, 1.0]
+## Chimes this near to some that they have followed are nothing new to them.
+const CHIMES_BLEND := 6.0
+## How long people stop to look at what cheers them up.
+const STOP_TO_LOOK := 1.5
+## Nobody has eyes for flowers this soon after coming, or a pot at the gate would do for all.
+const EYES_FOR_FLOWERS_AFTER := 20.0
+## How long they stay to listen where the chimes hang.
+const LISTEN_FOR := 8.0
+const COOL_OFF_FOR := 3.0
+
 # Mood
 const MOOD_START := 0.6
 const MOOD_BOUGHT := 0.15

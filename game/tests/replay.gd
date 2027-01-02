@@ -23,6 +23,10 @@ func _init(layout: MarketLayout, seeds: int, first_seed := 1, area := Rect2i()) 
 		_add(&"mood", night.average_mood())
 		_add(&"seats", night.seats_used)
 		_add(&"visitors", night.arrived)
+		_add(&"followed chimes", night.followed_chimes)
+		_add(&"stay", night.average_stay())
+		_add(&"cheered", night.cheered)
+		_add(&"refreshed", night.refreshed)
 		# Stalls are told apart by type. Two of a kind are counted together.
 		var sums: Dictionary[StringName, int] = {}
 		for tally: StallTally in night.tallies.values():

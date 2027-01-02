@@ -87,10 +87,12 @@ func _change(layout: MarketLayout, night: MarketNight, rng: RandomNumberGenerato
 				layout.remove(item.id)
 
 
-## Things of every kind all over the lot, with just enough room left to walk.
+## Things of every kind all over the lot, with just enough room left to walk. Decorations
+## come on top, so that there are as many stalls as before there were any.
 func _cluttered(size: Vector2i) -> MarketLayout:
 	var layout := MarketLayout.new(size)
-	var types := Catalogue.all()
+	var decorations := Catalogue.all().filter(func(type: ItemType) -> bool: return type.kind == ItemType.Kind.DECORATION)
+	var types := Catalogue.all().filter(func(type: ItemType) -> bool: return type.kind != ItemType.Kind.DECORATION)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4
 	@warning_ignore("integer_division")
@@ -99,6 +101,9 @@ func _cluttered(size: Vector2i) -> MarketLayout:
 		# The gate has to lead somewhere.
 		if cell.x > 2 or absi(cell.y - 5) > 2:
 			layout.place(types[i % types.size()].id, cell, rng.randi_range(0, 3))
+	@warning_ignore("integer_division")
+	for i in size.x * size.y / 10:
+		layout.place(decorations[i % decorations.size()].id, Vector2i(rng.randi_range(3, size.x - 1), rng.randi_range(0, size.y - 1)))
 	return layout
 
 

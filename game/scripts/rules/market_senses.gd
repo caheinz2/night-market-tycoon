@@ -16,7 +16,7 @@ class StallSign:
 	## From farther off than this nothing of it can be noticed, whatever it changed.
 	var reach: float
 	## How far off it can be seen, as it is and with one more lantern.
-	var _sight: float
+	var sight: float
 	var _sight_if_lit: float
 
 
@@ -97,7 +97,7 @@ func smell_at(cell: Vector2i) -> float:
 func chance_to_notice(stall: StallSign, from: Vector2) -> float:
 	var away := from - stall.middle
 	var distance := away.length()
-	var sight := stall.brightness * maxf(0.0, 1.0 - distance / stall._sight)
+	var sight := stall.brightness * maxf(0.0, 1.0 - distance / stall.sight)
 	if sight > 0.0 and distance > 0.0:
 		# From beside or behind the counter there is little to see.
 		sight *= lerpf(CrowdTuning.SIGHT_FROM_BEHIND, 1.0, maxf(0.0, away.dot(stall.ahead) / distance))
@@ -115,7 +115,7 @@ func look_at(stall: StallSign, from: Vector2, look: Look) -> void:
 	if stall.smells:
 		smell = CrowdTuning.SMELL * maxf(0.0, 1.0 - distance / CrowdTuning.SMELL_REACH)
 	var unsmelled := 1.0 - smell
-	var sight := stall.brightness * maxf(0.0, 1.0 - distance / stall._sight)
+	var sight := stall.brightness * maxf(0.0, 1.0 - distance / stall.sight)
 	var sight_if_lit := stall.brightness_if_lit * maxf(0.0, 1.0 - distance / stall._sight_if_lit)
 	var ahead := 1.0
 	var turned_1 := 1.0
@@ -142,12 +142,26 @@ func stall(id: int) -> StallSign:
 	return null
 
 
+## How many times as far off the decorations right beside a stall let it be seen, or
+## 0. The best one counts, as a second banner says nothing new.
+static func shown_off(stall: PlacedItem, layout: MarketLayout) -> float:
+	var best := 0.0
+	var cells := stall.cells()
+	for y in range(cells[0].y - 1, cells[-1].y + 2):
+		for x in range(cells[0].x - 1, cells[-1].x + 2):
+			var beside := layout.standing_at(Vector2i(x, y))
+			if beside != null:
+				best = maxf(best, beside.type.shows_off)
+	return best
+
+
 func _sign(item: PlacedItem, layout: MarketLayout) -> StallSign:
 	var stall := StallSign.new()
 	stall.id = item.id
 	stall.middle = item.middle()
 	stall.ahead = Vector2(Facing.ahead(item.facing))
 	stall.seen_from = item.type.seen_from
+	var shown := shown_off(item, layout)
 	stall.sells_goods = item.type.kind == ItemType.Kind.GOODS_STALL
 	stall.smells = item.type.kind == ItemType.Kind.FOOD_STALL
 	var cells := item.cells() + layout.front_cells(item.id)
@@ -159,12 +173,19 @@ func _sign(item: PlacedItem, layout: MarketLayout) -> StallSign:
 	for cell in cells:
 		var lantern := CrowdTuning.LANTERN_LIGHT * _fade(beside.distance_to(Vector2(cell)), CrowdTuning.LANTERN_REACH)
 		stall.brightness_if_lit += _together(light_at(cell), lantern) / cells.size()
-	stall._sight = (CrowdTuning.SIGHT_DARK + CrowdTuning.SIGHT_LIT * stall.brightness) * stall.seen_from
-	stall._sight_if_lit = (CrowdTuning.SIGHT_DARK + CrowdTuning.SIGHT_LIT * stall.brightness_if_lit) * stall.seen_from
-	stall.reach = maxf(stall._sight, stall._sight_if_lit)
+	stall.sight = _sight_of(stall.brightness, stall.seen_from, shown)
+	stall._sight_if_lit = _sight_of(stall.brightness_if_lit, stall.seen_from, shown)
+	stall.reach = maxf(stall.sight, stall._sight_if_lit)
 	if stall.smells:
 		stall.reach = maxf(stall.reach, CrowdTuning.SMELL_REACH)
 	return stall
+
+
+## How far off a stall can be seen. A banner needs light to be seen itself, so it counts
+## more the better the stall is lit, and not on top of what makes the stall itself easy to see.
+static func _sight_of(brightness: float, seen_from: float, shown: float) -> float:
+	var times := maxf(seen_from, lerpf(1.0, shown, brightness)) if shown > 0.0 else seen_from
+	return (CrowdTuning.SIGHT_DARK + CrowdTuning.SIGHT_LIT * brightness) * times
 
 
 func _add_light(middle: Vector2, strength: float, reach: float) -> void:

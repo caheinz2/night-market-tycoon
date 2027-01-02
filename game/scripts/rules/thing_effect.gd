@@ -6,11 +6,13 @@ extends RefCounted
 ## A stall counts as easier to notice when it gets at least this much more
 ## light. Less would be true as well, but nobody could see the difference.
 const CLEARLY_LIGHTER := 0.05
+## The same for how much farther off a banner lets it be seen, in cells.
+const CLEARLY_FARTHER := 2.0
 ## A bench is near enough when at least this part of those who want a seat
 ## would walk to it.
 const MOST_WOULD_WALK := 0.5
 
-## Why nobody can buy or sit down at a thing.
+## Why nobody can buy or sit down at a thing, or get to a decoration.
 enum Blocked { NO, FACES_OUT, IN_FRONT, NO_WAY }
 
 ## The middle of the thing, in cells.
@@ -18,8 +20,11 @@ var middle: Vector2
 ## How far from there it gives light and can be smelled, in cells, or 0.
 var light_reach: float
 var smell_reach: float
+## How near people have to come for what a decoration does to those who stroll about, or
+## 0. For chimes this is how far those with the best ears hear them.
+var draw_reach: float
 ## The ids of other stalls that it makes easier to notice.
-var lights_up: Array[int] = []
+var noticed_more: Array[int] = []
 ## For a bench, the ids of the stalls with food to sit down for that it is
 ## near enough to; for such a stall, those of the benches near enough to it.
 var seats_for: Array[int] = []
@@ -52,8 +57,11 @@ func _init(layout: MarketLayout, id: int) -> void:
 	middle = item.middle()
 	light_reach = MarketSenses.light_reach(item.type)
 	smell_reach = MarketSenses.smell_reach(item.type)
-	if light_reach > 0.0:
-		_find_lit_stalls(layout, id)
+	draw_reach = maxf(item.type.heard_from, maxf(item.type.cheers_within, item.type.refreshes_within))
+	if light_reach > 0.0 or item.type.shows_off > 0.0:
+		_find_noticed_stalls(layout, id)
+	if draw_reach > 0.0 and Decorations.new(layout, WalkMap.new(layout)).find(id) == null:
+		blocked = Blocked.NO_WAY
 	if not item.type.has_front():
 		return
 	var map := WalkMap.new(layout)
@@ -67,15 +75,18 @@ func _init(layout: MarketLayout, id: int) -> void:
 		_find_seats(layout, map, item)
 
 
-func _find_lit_stalls(layout: MarketLayout, id: int) -> void:
+func _find_noticed_stalls(layout: MarketLayout, id: int) -> void:
 	var without := layout.copy()
 	without.remove(id)
-	var before: Dictionary[int, float] = {}
+	var before: Dictionary[int, MarketSenses.StallSign] = {}
 	for stall in MarketSenses.new(without).stalls:
-		before[stall.id] = stall.brightness
+		before[stall.id] = stall
 	for stall in MarketSenses.new(layout).stalls:
-		if stall.id != id and stall.brightness - before[stall.id] >= CLEARLY_LIGHTER:
-			lights_up.append(stall.id)
+		if stall.id == id:
+			continue
+		var was := before[stall.id]
+		if stall.brightness - was.brightness >= CLEARLY_LIGHTER or stall.sight - was.sight >= CLEARLY_FARTHER:
+			noticed_more.append(stall.id)
 
 
 static func _why_blocked(layout: MarketLayout, map: WalkMap, item: PlacedItem) -> Blocked:

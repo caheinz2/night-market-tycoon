@@ -159,7 +159,7 @@ func _apply_highlight() -> void:
 	elif type.is_ground():
 		_picture.material = EveningLight.lying()
 	else:
-		_picture.material = EveningLight.swaying() if type.kind == ItemType.Kind.LIGHT else EveningLight.standing()
+		_picture.material = EveningLight.swaying() if type.kind == ItemType.Kind.LIGHT or type.shows_off > 0.0 else EveningLight.standing()
 	_picture.modulate = Color.WHITE
 	if highlight == Highlight.HOVERED:
 		_picture.modulate = Color(1.3, 1.3, 1.3)

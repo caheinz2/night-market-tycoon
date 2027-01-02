@@ -38,6 +38,9 @@ func _init() -> void:
 			SampleMarket.fill(main.layout, main.lot, [&"taiyaki", &"shooting", &"toys"])
 		elif arg == "market":
 			SampleMarket.fill_market(main.layout, main.lot)
+		elif arg == "decorated":
+			SampleMarket.fill_market(main.layout, main.lot)
+			SampleMarket.decorate(main.layout, main.lot)
 		elif arg == "plain":
 			for part in main.get_children():
 				if part is CanvasLayer:

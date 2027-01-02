@@ -1,12 +1,13 @@
 class_name EffectView
 extends Node2D
-## Shows a ThingEffect on the lot: how far its light and smell reach on the
+## Shows a ThingEffect on the lot: how far its light, smell or sound reach on the
 ## ground, and a sign above every stall or bench it does something for.
 ##
 ## Like the preview, it is not part of the market, so lamps don't light it.
 
 const LIGHT_COLOR := Color("ffdc82")
 const SMELL_COLOR := Color("f2a6b4")
+const DRAW_COLOR := Color("9fe0e8")
 ## In units of the lot, measured along the ring.
 const DASH := 10.0
 const DOT := 3.0
@@ -40,7 +41,7 @@ func show_effect(effect: ThingEffect, lot: LotView, lot_size: Vector2i) -> void:
 	_lit.clear()
 	_seats.clear()
 	if effect != null:
-		for id in effect.lights_up:
+		for id in effect.noticed_more:
 			_lit.append(lot.view_of(id))
 		for id in effect.seats_for:
 			_seats.append(lot.view_of(id))
@@ -51,6 +52,7 @@ func show_effect(effect: ThingEffect, lot: LotView, lot_size: Vector2i) -> void:
 func _draw() -> void:
 	if shown != null:
 		_draw_reach(shown.smell_reach, SMELL_COLOR, DOT, DOT_EVERY)
+		_draw_reach(shown.draw_reach, DRAW_COLOR, DASH, DOT_EVERY * 2.0)
 		_draw_reach(shown.light_reach, LIGHT_COLOR, DASH, DASH_EVERY)
 
 

@@ -39,6 +39,15 @@ func _init() -> void:
 	_spots("13. One more stall, of each kind in the same spots", SampleNights.spots(), seeds, first_seed)
 	_in_a_row("14. Ten evenings with a strip of land, or with as much money spent on the smallest lot",
 			SampleNights.land_or_more_stalls(), maxi(2, seeds / 5), first_seed, 10)
+	var number := 15
+	var decorations := SampleNights.decorations()
+	for id in decorations:
+		var samples: Array = decorations[id]
+		for i: int in [0, 3]:
+			_compare("%d. %s, %s" % [number, Catalogue.find(id).name, "where it is meant to be" if i == 0 else "where something else is better"],
+					samples.slice(i, i + 3), seeds, first_seed)
+		number += 1
+	_compare("19. Ten of a decoration in one place", SampleNights.ten_of_a_kind(), seeds, first_seed)
 	quit()
 
 
@@ -67,6 +76,8 @@ func _compare(title: String, samples: Array, seeds: int, first_seed: int, stalls
 		var measures: Array[StringName] = [sample.watch]
 		if not sample.watch in stalls and sample.watch != &"mood":
 			measures.append(&"mood")
+		if sample.watch == &"stay":
+			measures.append(&"takings")
 		for measure in measures:
 			_print_change(sample.name, measure, replays[sample.against], replays[i])
 

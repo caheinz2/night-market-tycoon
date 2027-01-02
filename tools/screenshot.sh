@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Usage: tools/screenshot.sh <absolute path.png> [frames to wait] [option]...
 # Options run in order: `sample` fills the lot with things from every side, `later` does so
-# with the three later stalls, `previews` adds some of the first, `market` builds a likelier one instead, and
+# with the three later stalls, `previews` adds some of the first, `market` builds a likelier one instead, `decorated` the same with
+# all four decorations, and
 # `unlit` takes its lanterns away. `first` and `dark` buy a
 # sensible and a poor first market, and `corner=3` builds the street with the 4th
 # thing that tools/replay-nights.sh adds to its empty corner (0 is nothing).

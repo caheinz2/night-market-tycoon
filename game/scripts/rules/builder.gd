@@ -221,6 +221,8 @@ func warning() -> String:
 	if shown.blocked == ThingEffect.Blocked.NO:
 		return ""
 	var type := preview_type() if preview_type() != null else layout.find(selected).type
+	if type.kind == ItemType.Kind.DECORATION:
+		return "Nobody can get to it here. Clear a way to it"
 	var text := "Nobody can %s here: " % ("buy" if type.is_stall() else "sit")
 	match shown.blocked:
 		ThingEffect.Blocked.FACES_OUT:

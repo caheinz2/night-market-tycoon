@@ -207,6 +207,60 @@ static func later_stalls() -> Array[Sample]:
 	return samples
 
 
+## Each decoration where it is meant to be, and then where it isn't, both times against
+## nothing and against a lantern or a bench for the same money. The groups are by type id.
+static func decorations() -> Dictionary[StringName, Array]:
+	var food := [[&"yakitori", 2, 3, DOWN], [&"ramen", 5, 3, DOWN], [&"lantern", 4, 3], [&"bench", 3, 7, UP], [&"bench", 4, 7, UP]]
+	var long := _paths(0, 19, 5) + food
+	var short := _paths(0, 12, 5) + food
+	var far_lit := long + [[&"goldfish", 6, 13, UP], [&"lantern", 5, 13]]
+	var facing_away := long + [[&"goldfish", 6, 10, DOWN], [&"lantern", 5, 10]]
+	var dark := short + [[&"goldfish", 7, 9, UP]]
+	var far_dark := short + [[&"goldfish", 9, 10, UP]]
+	var snacks := _paths(0, 12, 5) + [
+		[&"taiyaki", 3, 3, DOWN], [&"goldfish", 6, 3, DOWN], [&"lantern", 5, 3], [&"lantern", 8, 3], [&"shooting", 9, 2, DOWN]]
+	var meals := _paths(0, 12, 5) + [[&"yakitori", 3, 3, DOWN], [&"ramen", 6, 3, DOWN], [&"lantern", 5, 3], [&"lantern", 8, 3]]
+	var seated := meals + [[&"bench", 2, 7, UP], [&"bench", 4, 7, UP], [&"bench", 6, 7, UP], [&"bench", 8, 7, UP]]
+	return {
+		&"banner": _against(&"goldfish", "far off, lit", far_lit, [&"banner", 8, 13], [&"lantern", 8, 13], Land.LARGEST)
+				+ _against(&"goldfish", "dark, by the street", dark, [&"banner", 6, 9], [&"lantern", 6, 9]),
+		&"chimes": _against(&"goldfish", "faces away, lit", facing_away, [&"chimes", 6, 12], [&"lantern", 8, 10], Land.LARGEST)
+				+ _against(&"goldfish", "far dark corner", far_dark, [&"chimes", 8, 9], [&"lantern", 8, 10]),
+		&"glories": _against(&"mood", "busy lane, enough seats", seated, [&"glories", 5, 6], [&"bench", 5, 7, UP])
+				+ _against(&"mood", "meals, off the lane", meals, [&"glories", 5, 8], [&"bench", 5, 8, UP]),
+		&"tub": _against(&"stay", "busy lane, no meals", snacks, [&"tub", 5, 6], [&"bench", 5, 6, UP])
+				+ _against(&"mood", "meals, no seats", meals, [&"tub", 4, 6], [&"bench", 4, 6, UP]),
+	}
+
+
+## A market as it is, with a decoration, and with something else instead.
+static func _against(watch: StringName, name: String, market: Array, decoration: Array, other: Array, size := Land.SMALLEST) -> Array[Sample]:
+	return [
+		Sample.new(name, watch, market, size),
+		Sample.new("the same, %s" % decoration[0], watch, market + [decoration], size),
+		Sample.new("the same, %s" % other[0], watch, market + [other], size),
+	]
+
+
+## The street, and the same with ten of one decoration in one place, or the money for
+## lanterns and benches spent on decorations.
+static func ten_of_a_kind() -> Array[Sample]:
+	var street := []
+	for item in whole_markets()[0].layout.items():
+		street.append([item.type.id, item.cell.x, item.cell.y, item.facing])
+	var samples: Array[Sample] = [Sample.new("street", &"", street)]
+	for id: StringName in [&"banner", &"chimes", &"glories", &"tub"]:
+		for count: int in [1, 10]:
+			var more := []
+			for i in count:
+				@warning_ignore("integer_division")
+				more.append([id, 7 + i % 5, 9 + i / 5])
+			samples.append(Sample.new("%d × %s" % [count, id], &"takings", street + more))
+			if count == 10:
+				samples[-1].against = samples.size() - 2
+	return samples
+
+
 ## By name: what is there already, and where one more stall goes.
 static func spots() -> Dictionary[String, Array]:
 	var market := _room_for_one()

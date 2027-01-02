@@ -233,8 +233,8 @@ func test_the_version_goes_up_with_what_is_saved() -> String:
 	var keys: Array = data.keys() + data.layout.keys() + data.layout.items[0].keys()
 	keys.sort()
 	var things := Catalogue.all().map(func(type: ItemType) -> String: return String(type.id))
-	var known := [3, ["cell", "crowd", "evening", "facing", "id", "items", "layout", "money", "next_id", "seed", "size", "type", "version"],
-			["yakitori", "ramen", "goldfish", "taiyaki", "shooting", "toys", "lantern", "bench", "path"]]
+	var known := [4, ["cell", "crowd", "evening", "facing", "id", "items", "layout", "money", "next_id", "seed", "size", "type", "version"],
+			["yakitori", "ramen", "goldfish", "taiyaki", "shooting", "toys", "lantern", "bench", "path", "banner", "chimes", "glories", "tub"]]
 	return "" if [SavedMarket.VERSION, keys, things] == known else "raise SavedMarket.VERSION, then bring this test up to date"
 
 
@@ -257,6 +257,21 @@ func test_both_older_versions_open_and_take_the_later_stalls() -> String:
 		if again.layout.to_dict() != saved.layout.to_dict() or again.layout.items().size() != 5:
 			return "version %d: the new stalls weren't kept" % case[0]
 	return ""
+
+
+## As written by version 3, before there were decorations.
+func test_a_market_from_before_decorations_opens_and_takes_them() -> String:
+	var old := ('{"version": 3, "evening": 4, "money": 1234, "crowd": 75, "seed": 7, "layout": {"size": [12, 12], "next_id": 3, "items": ['
+			+ '{"id": 1, "type": "toys", "cell": [5, 5], "facing": 1}, {"id": 2, "type": "bench", "cell": [4, 5], "facing": 0}]}}')
+	var saved := SavedMarket.from_text(old)
+	if saved.problem != SavedMarket.Problem.NONE or saved.number != 4 or saved.layout.items().size() != 2 or saved.layout.find(1).type.id != &"toys":
+		return "it didn't open as it was"
+	var x := 5
+	for type: StringName in [&"banner", &"chimes", &"glories", &"tub"]:
+		saved.layout.place(type, Vector2i(x, 8))
+		x += 1
+	var again := SavedMarket.from_text(saved.to_text())
+	return "" if again.layout.to_dict() == saved.layout.to_dict() and again.layout.items().size() == 6 else "the decorations weren't kept"
 
 
 func test_a_crash_while_writing_ruins_nothing() -> String:
