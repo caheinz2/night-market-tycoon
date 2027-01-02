@@ -12,6 +12,7 @@ const SHADER := "
 shader_type canvas_item;
 uniform sampler2D cover : filter_nearest;
 uniform vec2 cover_at;
+uniform vec2 cover_size;
 uniform vec4 line : source_color;
 uniform vec4 edge : source_color;
 varying vec2 at;
@@ -20,7 +21,7 @@ void vertex() {
 }
 void fragment() {
 	vec4 person = texture(TEXTURE, UV);
-	vec2 spot = (at - cover_at) / vec2(textureSize(cover, 0));
+	vec2 spot = (at - cover_at) / cover_size;
 	bool on_cover = all(greaterThan(spot, vec2(0.0))) && all(lessThan(spot, vec2(1.0)));
 	bool hidden = on_cover && textureLod(cover, spot, 0.0).a > 0.99 && person.a > 0.99;
 	bool outline = distance(person.rgb, edge.rgb) < 0.02;
@@ -44,9 +45,11 @@ func _init() -> void:
 
 
 ## The picture that hides them, and where it is within the ItemView.
-func set_cover(texture: Texture2D, at: Vector2) -> void:
-	(material as ShaderMaterial).set_shader_parameter("cover", texture)
-	(material as ShaderMaterial).set_shader_parameter("cover_at", at)
+func set_cover(texture: Texture2D, area: Rect2) -> void:
+	var see_through := material as ShaderMaterial
+	see_through.set_shader_parameter("cover", texture)
+	see_through.set_shader_parameter("cover_at", area.position)
+	see_through.set_shader_parameter("cover_size", area.size)
 
 
 func show_people(behind: Array[PersonView]) -> void:

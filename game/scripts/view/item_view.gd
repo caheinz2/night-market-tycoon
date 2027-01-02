@@ -13,17 +13,22 @@ const SELECTED_COLOR := Color("fff0a0")
 ## Recolours the outermost solid pixels. The edge of the picture counts as empty.
 const OUTLINE_SHADER := "
 uniform vec4 line : source_color;
+varying float detail;
 // A macro, because TEXTURE can't be passed to a function.
 #define SOLID(uv) (all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0))) && textureLod(TEXTURE, uv, 0.0).a > 0.99)
 varying vec2 spot;
 void vertex() {
 	spot = on_map(vec2((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).x, MODEL_MATRIX[3].y));
+	detail = pixels_to_unit(MODEL_MATRIX);
 }
 void fragment() {
 	vec2 p = TEXTURE_PIXEL_SIZE;
 	vec2 across = vec2(p.x, 0.0);
 	vec2 down = vec2(0.0, p.y);
 	bool inner = SOLID(UV + across) && SOLID(UV - across) && SOLID(UV + down) && SOLID(UV - down);
+	if (detail > 1.5) { // As thick as around what has half the detail.
+		inner = inner && SOLID(UV + across * 2.0) && SOLID(UV - across * 2.0) && SOLID(UV + down * 2.0) && SOLID(UV - down * 2.0);
+	}
 	vec4 texel = texture(TEXTURE, UV);
 	vec3 lit = glows(texel.a) ? texel.rgb : in_light(texel.rgb, spot);
 	COLOR = SOLID(UV) && !inner ? line : vec4(lit, texel.a);
@@ -44,6 +49,8 @@ var type: ItemType
 var cell: Vector2i
 var facing: int
 var preview := Preview.NONE
+## Whether to use the pictures for small windows. Show the item again to apply it.
+var small := false
 var highlight := Highlight.NONE:
 	set(value):
 		if value != highlight:
@@ -58,6 +65,7 @@ var glow: Sprite2D
 
 static var _shader: Shader
 static var _adding: CanvasItemMaterial
+var _art: SolidModel.Picture
 var _picture := Sprite2D.new()
 var _marks := Node2D.new()
 
@@ -81,14 +89,17 @@ func show_item(id: StringName, at: Vector2i, new_facing := 0, new_preview := Pre
 	# The parent sorts by y, so the tie-break goes into the position and is
 	# taken out again below to keep the picture on whole pixels.
 	position = Vector2(_middle(cells).x, sort_y(cells))
-	var art := ItemArt.picture(id, facing)
-	_picture.texture = art.texture
-	_picture.offset = IsoGrid.cell_to_screen(cell) - position + art.offset
+	_art = GroundArt.path(cell, small) if id == &"path" else ItemArt.picture(id, facing, small)
+	var corner := picture_rect().position - position
+	_picture.texture = _art.texture
+	_picture.scale = Vector2.ONE / _art.detail
+	# In the picture's own pixels, as the scale applies to it too.
+	_picture.offset = corner * _art.detail
 	if type.is_stall() and preview == Preview.NONE:
 		if hidden_people == null:
 			hidden_people = HiddenPeople.new()
 			_picture.add_sibling(hidden_people)
-		hidden_people.set_cover(art.texture, _picture.offset)
+		hidden_people.set_cover(_art.texture, Rect2(corner, _art.size()))
 	if SMOKE.has(id) and preview == Preview.NONE:
 		if smoke == null:
 			smoke = Smoke.new()
@@ -96,7 +107,7 @@ func show_item(id: StringName, at: Vector2i, new_facing := 0, new_preview := Pre
 			add_child(smoke)
 		smoke.clear()
 		smoke.color = SMOKE[id]
-		smoke.from = IsoGrid.cell_to_screen(cell) - position + art.vent
+		smoke.from = IsoGrid.cell_to_screen(cell) - position + _art.vent
 	if type.kind == ItemType.Kind.LIGHT and preview == Preview.NONE:
 		if glow == null:
 			glow = Sprite2D.new()
@@ -112,13 +123,13 @@ func show_item(id: StringName, at: Vector2i, new_facing := 0, new_preview := Pre
 
 ## Where the picture is, in the parent's coordinates.
 func picture_rect() -> Rect2:
-	return Rect2(position + _picture.offset, _picture.texture.get_size())
+	return Rect2(IsoGrid.cell_to_screen(cell) + _art.offset, _art.size())
 
 
 ## Whether a point, in the parent's coordinates, is on a solid part of the
 ## picture.
 func covers(point: Vector2) -> bool:
-	return ItemArt.picture(type.id, facing).is_solid(Vector2i((point - position - _picture.offset).floor()))
+	return _art.is_solid(point - picture_rect().position)
 
 
 func _apply_highlight() -> void:

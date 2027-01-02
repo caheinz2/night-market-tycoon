@@ -33,13 +33,18 @@ func test_light_ends_a_little_outside_the_lot() -> String:
 
 func test_the_sky_darkens_and_lamps_outshine_it() -> String:
 	var before := INF
+	var colors: Dictionary[GroundArt.Kind, Color] = {}
+	for kind: GroundArt.Kind in GroundArt.Kind.values():
+		var tile := GroundArt.sheet(true).get_region(Rect2i(GroundArt.tile(kind, Vector2i.ZERO) * GroundArt.SIZE, GroundArt.SIZE))
+		tile.resize(1, 1, Image.INTERPOLATE_BILINEAR)
+		colors[kind] = tile.get_pixel(0, 0)
 	for i in 21:
 		var sky := EveningLight.sky_at(i / 20.0)
 		if sky.get_luminance() >= before:
 			return "the sky gets no darker at %d%% of the evening" % (i * 5)
 		before = sky.get_luminance()
-		for ground: GroundArt.Kind in GroundArt.COLORS:
-			var color := GroundArt.COLORS[ground] * SolidModel.DUSK
+		for ground in colors:
+			var color := colors[ground]
 			if (color * EveningLight.LAMP).get_luminance() <= (color * sky).get_luminance():
 				return "light makes ground %d darker at %d%% of the evening" % [ground, i * 5]
 	return ""

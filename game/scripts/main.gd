@@ -21,18 +21,20 @@ var summary_ui := SummaryUi.new(evenings)
 
 
 func _ready() -> void:
-	RenderingServer.set_default_clear_color(Surroundings.NIGHT)
 	var window := get_window()
 	window.min_size = SMALLEST_WINDOW
 	window.size_changed.connect(_fit_window)
 	_fit_window()
 	camera.lot_size = LOT_SIZE
 	camera.covered_below = BuildUi.BAR_HEIGHT + BuildUi.MARGIN
-	add_child(Surroundings.new(false, LOT_SIZE))
+	var behind := Surroundings.new(false, LOT_SIZE)
+	add_child(behind)
 	add_child(lot)
 	EveningLight.show_layout(layout)
 	Surroundings.add_gate(lot.things)
 	add_child(Surroundings.new(true, LOT_SIZE))
+	camera.detail_changed.connect(lot.show_detail)
+	camera.detail_changed.connect(behind.show_detail)
 	add_child(camera)
 	add_child(build_input)
 	add_child(build_ui)

@@ -1,10 +1,13 @@
 class_name ViewCamera
 extends Camera2D
 ## Moves the view with the middle mouse button, WASD or the arrow keys, and
-## zooms with the wheel. An art pixel always covers a whole number of window
-## pixels, so that they all stay square and even.
+## zooms with the wheel. A unit of the lot always covers a whole number of window
+## pixels, so that the pixels of every picture stay square and even.
 
-## The picture the game is designed for, in art pixels.
+## Another set of pictures is needed now: see shows_small.
+signal detail_changed(small: bool)
+
+## The picture the game is designed for, in units.
 const BASE_SIZE := Vector2(1280, 720)
 ## How much closer than the base picture the view can go.
 const CLOSEST := 4.0
@@ -14,13 +17,14 @@ const KEY_SPEED := 320.0
 const START_GAP := 10.0
 
 var lot_size := Vector2i(12, 12)
-## How many window pixels an art pixel is wide and high.
+## How many window pixels a unit is wide and high. One, or an even number: the
+## full pictures have two pixels to a unit, and would be uneven at 3.
 var pixel_size := 1
 ## The height of what covers the bottom of the window, in units of the interface.
 var covered_below := 0.0
 # Whether the player has left the view as the game set it.
 var _at_start := true
-# How much closer than at the start the player wants it, even where the window
+# How many steps closer than at the start the player wants it, even where the window
 # doesn't allow that now.
 var _closer := 0
 ## Where the view is centred, before snapping to whole pixels.
@@ -31,6 +35,7 @@ var _window: Vector2
 func _ready() -> void:
 	_window = _window_size()
 	pixel_size = first_pixel_size(_window)
+	detail_changed.emit(shows_small())
 	_show_lot()
 	get_viewport().size_changed.connect(_fit_window)
 
@@ -66,16 +71,28 @@ func look_at_cell(cell: Vector2) -> void:
 	_go_to(IsoGrid.point_to_screen(cell))
 
 
+## Whether the view is so far out that only the small pictures fit their pixels.
+func shows_small() -> bool:
+	return pixel_size < PaintedArt.FULL_DETAIL
+
+
+func _set_pixel_size(size: int) -> void:
+	var before := shows_small()
+	pixel_size = size
+	if shows_small() != before:
+		detail_changed.emit(shows_small())
+
+
 ## Zooms by whole steps, keeping what is under `pointer` where it is.
 func zoom_by(steps: int, pointer: Vector2) -> void:
-	var size := _within_limits(pixel_size + steps)
+	var size := _within_limits(size_at(step_of(pixel_size) + steps))
 	if size == pixel_size:
 		return
 	_at_start = false
-	_closer = size - first_pixel_size(_window)
+	_closer = step_of(size) - step_of(first_pixel_size(_window))
 	var from_middle := pointer - get_viewport_rect().size / 2.0
 	var under := _center + from_middle / zoom.x
-	pixel_size = size
+	_set_pixel_size(size)
 	_go_to(under)  # Sets the zoom, which the next line needs.
 	_go_to(under - from_middle / zoom.x)
 
@@ -84,7 +101,7 @@ func zoom_by(steps: int, pointer: Vector2) -> void:
 ## once there is room for it again.
 func _fit_window() -> void:
 	_window = _window_size()
-	pixel_size = _within_limits(first_pixel_size(_window) + _closer)
+	_set_pixel_size(_within_limits(size_at(step_of(first_pixel_size(_window)) + _closer)))
 	# A window is often made larger right after the game starts.
 	if _at_start:
 		_show_lot()
@@ -114,10 +131,21 @@ static func _fit(window: Vector2) -> float:
 	return minf(window.x / BASE_SIZE.x, window.y / BASE_SIZE.y)
 
 
-## What the game starts with. Rounds up from a third, so that a 1080p screen
-## gets 2×, also when a title bar and a taskbar take some of its height.
+## The sizes there are, from the smallest: 1, 2, 4, 6 and so on.
+static func size_at(step: int) -> int:
+	return maxi(1, step * 2)
+
+
+## The step of a size, or of the next smaller one there is.
+static func step_of(size: int) -> int:
+	return size / 2
+
+
+## What the game starts with. May be larger than what fits the whole base picture,
+## so that a 1080p screen gets 2×, also when a title bar and a taskbar take some of
+## its height, and a 4K one 4×.
 static func first_pixel_size(window: Vector2) -> int:
-	return maxi(1, floori(_fit(window) + 2.0 / 3.0))
+	return size_at(step_of(floori(_fit(window) * 1.45)))
 
 
 ## Where to centre the view so that the whole lot can be seen: in the middle, or
@@ -133,11 +161,11 @@ static func first_center(window: Vector2, pixels: int, size: Vector2i, covered: 
 
 ## Any smaller would show more around the lot than there is.
 static func smallest_pixel_size(window: Vector2) -> int:
-	return maxi(1, floori(_fit(window)))
+	return size_at(step_of(floori(_fit(window))))
 
 
 static func largest_pixel_size(window: Vector2) -> int:
-	return maxi(int(CLOSEST), roundi(_fit(window) * CLOSEST))
+	return maxi(int(CLOSEST), size_at(step_of(roundi(_fit(window) * CLOSEST))))
 
 
 ## The nearest point over the lot. Clamping by cell rather than by screen
@@ -147,8 +175,8 @@ static func keep_on_lot(point: Vector2, size: Vector2i) -> Vector2:
 	return IsoGrid.point_to_screen(cell.clamp(Vector2.ZERO, Vector2(size - Vector2i.ONE)))
 
 
-## Moves a centre so that art pixels start exactly on window pixels.
-## `window` is in window pixels; `pixel_scale` is how many make an art pixel.
+## Moves a centre so that units start exactly on window pixels. `window` is in
+## window pixels; `pixel_scale` is how many make a unit.
 static func snap(point: Vector2, window: Vector2, pixel_scale: float) -> Vector2:
 	return (window / 2.0 - (window / 2.0 - point * pixel_scale).round()) / pixel_scale
 

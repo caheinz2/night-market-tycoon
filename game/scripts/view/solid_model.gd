@@ -5,7 +5,7 @@ extends RefCounted
 ## Painting models rather than drawing each picture by hand keeps the four
 ## facings of an item consistent, and puts light and dusk in one place.
 ##
-## Units are art pixels: a cell is 32×32, z is up. Models are written with their
+## Each unit of the lot is one pixel: a cell is 32×32, z is up. Models are written with their
 ## front at the +y side (Facing.DOWN_LEFT) and turned from there.
 
 const CELL := 32.0
@@ -25,7 +25,7 @@ const HOLE := "_"
 var size: Vector2
 ## Where smoke leaves the model, if it has any.
 var vent: Vector3
-## Art pixels in one unit of the numbers passed in.
+## Pixels in one unit of the numbers passed in.
 var _unit := 1.0
 var _solids: Array[Solid] = []
 var _figures: Array[Figure] = []
@@ -115,22 +115,30 @@ class Figure:
 		return self
 
 
-## A finished picture. `offset` is where its top-left pixel goes, relative to
-## the centre of the model's first cell.
+## A finished picture. `offset` is where its top-left pixel goes, in units
+## relative to the centre of the model's first cell.
 class Picture:
 	var image: Image
 	var texture: Texture2D
 	var offset: Vector2
+	## Pixels to a unit, each way.
+	var detail: int
 	## Where smoke leaves it, relative to the same centre.
 	var vent: Vector2
 
-	func _init(p_image: Image, p_offset: Vector2) -> void:
+	func _init(p_image: Image, p_offset: Vector2, p_detail := 1) -> void:
 		image = p_image
 		texture = ImageTexture.create_from_image(image)
 		offset = p_offset
+		detail = p_detail
 
-	## Whether there is anything at a pixel.
-	func is_solid(pixel: Vector2i) -> bool:
+	## In units.
+	func size() -> Vector2:
+		return Vector2(image.get_size()) / detail
+
+	## Whether there is anything at a spot, in units from the top left.
+	func is_solid(spot: Vector2) -> bool:
+		var pixel := Vector2i((spot * detail).floor())
 		return Rect2i(Vector2i.ZERO, image.get_size()).has_point(pixel) and image.get_pixelv(pixel).a > 0.5
 
 

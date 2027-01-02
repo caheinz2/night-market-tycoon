@@ -13,7 +13,7 @@ const SHOWN_FOR := 1.3
 const MOST := 6
 ## Noticing happens so often that it would crowd out the rest.
 const MOST_NOTICED := 2
-## In art pixels.
+## In units of the lot.
 const APART := Vector2(22, 20)
 
 

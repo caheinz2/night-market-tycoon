@@ -28,7 +28,8 @@ static func use() -> void:
 		var about := "Something that isn't in the game, made up to see whether there is room."
 		types.append(ItemType.new(extra[0], extra[1], extra[2], extra[3], extra[4], about, extra[5]))
 		for facing in 4:
-			ItemArt._pictures["%s %d" % [extra[0], facing]] = ItemArt.picture(extra[6], facing)
+			for small: bool in [false, true]:
+				ItemArt._pictures["%s %d%s" % [extra[0], facing, " small" if small else ""]] = ItemArt.picture(extra[6], facing, small)
 	Catalogue._all = types
 
 
