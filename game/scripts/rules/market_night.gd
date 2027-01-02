@@ -212,8 +212,11 @@ func _look_around(visitor: Visitor) -> void:
 			tallies[stall.id].add_later_look(visitor.id, _senses.chances_if_changed(stall, visitor.pos))
 			continue
 		var chance := _senses.chance_to_notice(stall, visitor.pos)
-		if visitor.pos.distance_to(stall.middle) <= CrowdTuning.SIGHT_DARK:
+		var distance := visitor.pos.distance_to(stall.middle)
+		if distance <= CrowdTuning.SIGHT_DARK:
 			tallies[stall.id].add_near(visitor.id)
+		if distance <= StallTally.LANTERN_DRAWS_FROM:
+			tallies[stall.id].add_in_reach(visitor.id)
 		if visitor.rng.randf() < chance:
 			visitor.known[stall.id] = true
 			visitor.stay_interested(time())

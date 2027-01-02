@@ -17,12 +17,16 @@ var brightness: float
 var lanterns := 0
 ## How many stalls of its kind there are, with itself.
 var alike := 0
+## Whether a path leads up to its front, or at least lies there.
+var paved := false
 
 
 func _init(layout: MarketLayout, item: PlacedItem, p_brightness: float) -> void:
 	cell = item.cell
 	facing = item.facing
 	brightness = p_brightness
+	for front in layout.front_cells(item.id):
+		paved = paved or layout.ground_at(front) != null
 	for other in layout.items():
 		if other.type == item.type:
 			alike += 1
