@@ -5,7 +5,7 @@ extends RefCounted
 
 enum Step { CAME, NEAR, NOTICED, QUEUED, BOUGHT }
 ## Why most people were lost at the worst step.
-enum Cause { OUT_OF_THE_WAY, TOO_DARK, FACES_AWAY, PASSED_BY, QUEUE, NO_APPETITE, CLOSING, BLOCKED }
+enum Cause { OUT_OF_THE_WAY, TOO_DARK, FACES_AWAY, PASSED_BY, QUEUE, NO_APPETITE, CLOSING, CUT_OFF, BLOCKED }
 ## What a player could do. Each has been followed in replayed nights, in
 ## test_stall_report.gd, so add a test with every new one.
 enum Advice { NONE, LANTERN, TURN, ANOTHER }
@@ -26,6 +26,9 @@ var advice := Advice.NONE
 var followed := false
 ## About how many more people could get past the step that the advice is about.
 var gain := 0.0
+## For Advice.TURN, how many presses of the button that takes. It skips ways that
+## don't fit, and another way than the best one may make things worse.
+var turns := 0
 
 var _tally: StallTally
 var _layout: MarketLayout
@@ -65,7 +68,7 @@ func did_well() -> bool:
 ## One line, two in the panel at most, on what happened and what would help.
 func line() -> String:
 	if did_well():
-		return "It did well. Most of the others had no appetite for it." if _is_food() else "It did well. Most of the others didn't fancy a game."
+		return "It did well. Some had no appetite for it." if _is_food() else "It did well. Some didn't fancy a game."
 	var said := _say_cause()
 	if advice == Advice.NONE:
 		return said
@@ -75,17 +78,19 @@ func line() -> String:
 func _say_cause() -> String:
 	match cause:
 		Cause.OUT_OF_THE_WAY:
-			return "Few people came this way."
+			return "Many never came this way."
 		Cause.TOO_DARK:
 			return "It was too dark for many to notice."
 		Cause.FACES_AWAY:
-			return "It faced away from where people walked."
+			return "It faced away from many people."
 		Cause.PASSED_BY:
 			return "Many passed without noticing it."
 		Cause.QUEUE:
 			return "The queue put many off."
 		Cause.CLOSING:
 			return "Many were still in the queue at closing."
+		Cause.CUT_OFF:
+			return "Its front was cut off for part of the evening."
 		Cause.BLOCKED:
 			return "Nobody could reach its front."
 	return "Many had no appetite for it." if _is_food() else "Many didn't fancy a game."
@@ -100,7 +105,8 @@ func _say_advice() -> String:
 				return "A lantern beside it would draw them."
 			return "With a lantern, more would notice it." if also else "A lantern beside it would help."
 		Advice.TURN:
-			return "Facing another way, more would notice it." if also else "Turning it would help."
+			var times: String = ["once", "twice", "three times"][turns - 1]
+			return ("Turned %s, more would notice it." if also else "Turning it %s would help.") % times
 		Advice.ANOTHER:
 			return "Another %s would share it." % _tally.type.called
 	return ""
@@ -114,6 +120,10 @@ func _find_cause() -> void:
 	if not _tally.could_be_reached:
 		# What to do about it is in Builder.warning(), for as long as it is so.
 		cause = Cause.BLOCKED
+		return
+	if _tally.was_cut_off:
+		# Those it lost then would look as if they had no appetite.
+		cause = Cause.CUT_OFF
 		return
 	match worst:
 		Step.NEAR:
@@ -136,7 +146,7 @@ func _find_cause() -> void:
 				cause = Cause.NO_APPETITE
 				_advise_on_noticing()
 		Step.BOUGHT:
-			if _tally.gave_up >= _tally.went_home:
+			if _tally.gave_up > 0 and _tally.gave_up >= _tally.went_home:
 				_blame_queue(lost_at(Step.BOUGHT))
 			else:
 				cause = Cause.CLOSING
@@ -144,8 +154,9 @@ func _find_cause() -> void:
 
 func _blame_queue(put_off: int) -> void:
 	cause = Cause.QUEUE
-	advice = Advice.ANOTHER
 	gain = put_off
+	if _has_room_for_another():
+		advice = Advice.ANOTHER
 
 
 func _clear_gain() -> float:
@@ -157,11 +168,14 @@ func _advise_on_noticing() -> void:
 	if lit >= _clear_gain() and _has_room_for_lantern():
 		advice = Advice.LANTERN
 		gain = lit
-	for quarters: int in [1, 2, 3]:
-		var turned := _tally.would_have_noticed(quarters as StallSpot.Change)
-		if turned >= _clear_gain() and turned > gain and _can_face(_item.facing + quarters):
+	var presses := 0
+	for turn: int in [1, 2, 3]:
+		presses += int(_layout.why_not(_item.type.id, _item.cell, _item.facing + turn, _item.id) == "")
+		var turned := _tally.would_have_noticed(turn as StallSpot.Change)
+		if turned >= _clear_gain() and turned > gain and _can_face(_item.facing + turn):
 			advice = Advice.TURN
 			gain = turned
+			turns = presses
 
 
 ## Whether a lantern could stand beside or behind it.
@@ -171,9 +185,17 @@ func _has_room_for_lantern() -> bool:
 		for side in WalkMap.AROUND:
 			if _layout.is_walkable(cell + side) and not cell + side in front and not cell + side in MarketLayout.GATE:
 				return true
-	# It may have been put in the last free place since, which _is_followed() tells.
-	return _layout.items().any(func(item: PlacedItem) -> bool:
-		return item.type.kind == ItemType.Kind.LIGHT and item.middle().distance_to(_item.middle()) <= StallSpot.AROUND)
+	# One put in the last free place since is advice that was followed.
+	return StallSpot.of(_layout, _item.id).lanterns > _tally.spot.lanterns
+
+
+func _has_room_for_another() -> bool:
+	for y in _layout.size.y:
+		for x in _layout.size.x:
+			for facing: int in [Facing.DOWN_LEFT, Facing.DOWN_RIGHT]:
+				if _layout.why_not(_item.type.id, Vector2i(x, y), facing) == "":
+					return true
+	return false
 
 
 ## Whether it fits that way round, and people could then get to its front.

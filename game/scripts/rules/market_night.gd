@@ -209,6 +209,7 @@ func _calls_it_a_night(visitor: Visitor) -> bool:
 func _look_around(visitor: Visitor) -> void:
 	for stall in _senses.stalls:
 		if visitor.known.has(stall.id):
+			tallies[stall.id].add_later_look(visitor.id, _senses.chances_if_changed(stall, visitor.pos))
 			continue
 		var chance := _senses.chance_to_notice(stall, visitor.pos)
 		if visitor.pos.distance_to(stall.middle) <= CrowdTuning.SIGHT_DARK:
@@ -217,6 +218,7 @@ func _look_around(visitor: Visitor) -> void:
 			visitor.known[stall.id] = true
 			visitor.stay_interested(time())
 			tallies[stall.id].add_noticed(visitor.id)
+			tallies[stall.id].add_caught(visitor.id, chance, _senses.chances_if_changed(stall, visitor.pos))
 			_report(CrowdEvent.Kind.NOTICED, visitor, stall.id)
 		else:
 			tallies[stall.id].add_missed(visitor.id, chance, _senses.chances_if_changed(stall, visitor.pos))
@@ -543,8 +545,12 @@ func _take_in_changes() -> void:
 			_benches[item.id].lay_line(_layout, _map)
 	for id in _stalls:
 		var line := _stalls[id].line
-		if is_open() and not line.is_empty() and _map.leads_out(line[0]):
+		if not is_open():
+			continue
+		if not line.is_empty() and _map.leads_out(line[0]):
 			tallies[id].could_be_reached = true
+		else:
+			tallies[id].was_cut_off = true
 
 
 ## People look up at a lantern that appears near them. Only for the screen: what

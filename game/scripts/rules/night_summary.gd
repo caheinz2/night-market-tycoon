@@ -226,14 +226,20 @@ func _on_spots(fair: Array[int]) -> String:
 		if report.advice != StallReport.Advice.NONE and not report.followed and (most_to_gain == 0 or report.gain > reports[most_to_gain].gain):
 			most_to_gain = id
 	if most_to_gain != 0:
-		var called := _the(most_to_gain)
 		var start := "%s could do better" if fair.size() == 1 else "%s has the most to gain"
 		return "%s: %d of %d visitors bought there. %s" % [
-			start % (called.left(1).to_upper() + called.substr(1)), reports[most_to_gain].people[-1], visitors, reports[most_to_gain].line()]
+			start % _the_at_start(most_to_gain), reports[most_to_gain].people[-1], visitors, reports[most_to_gain].line()]
 	if not reports[best].did_well():
 		return ""
-	return "%s in a good spot. %d of %d visitors bought at %s, and most of the others had no appetite for it." % [
-		"Your stall is" if fair.size() == 1 else "Your stalls are", reports[best].people[-1], visitors, _the(best)]
+	var start := "%s did best" % _the_at_start(best)
+	if reports.values().all(func(report: StallReport) -> bool: return report.did_well()):
+		start = "Your stall is in a good spot" if fair.size() == 1 else "Your stalls are in good spots, and %s did best" % _the(best)
+	return "%s: %d of %d visitors bought there." % [start, reports[best].people[-1], visitors]
+
+
+func _the_at_start(id: int) -> String:
+	var called := _the(id)
+	return called.left(1).to_upper() + called.substr(1)
 
 
 ## The id of the stall that fewest people noticed, or 0 if there is none.

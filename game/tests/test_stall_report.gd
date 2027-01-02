@@ -140,7 +140,92 @@ func test_no_lantern_is_suggested_where_none_fits() -> String:
 	var full := StallReport.about(tally, 60, layout, id)
 	layout.remove(around[0])
 	var free := StallReport.about(tally, 60, layout, id)
-	return "" if full.advice == Advice.NONE and free.advice == Advice.LANTERN else "'%s' and '%s'" % [full.line(), free.line()]
+	if full.advice != Advice.NONE or free.advice != Advice.LANTERN:
+		return "'%s' and '%s'" % [full.line(), free.line()]
+	# One that stood there all evening doesn't make room for another.
+	layout.place(&"lantern", Vector2i(4, 10))
+	tally.spot = StallSpot.of(layout, id)
+	for i in 60:
+		tally.add_missed(i, 0.0, PackedFloat64Array([1.0, 0.0, 0.0, 0.0]))
+		tally.add_near(i)
+	full = StallReport.about(tally, 60, layout, id)
+	return "" if full.advice == Advice.NONE else "with a lantern already: '%s'" % full.line()
+
+
+func test_turning_counts_those_it_would_lose() -> String:
+	var gains: Array[float] = []
+	for behind: int in [10, 30]:
+		var tally := StallTally.new(Catalogue.find(&"ramen"))
+		for i in 30:
+			tally.add_noticed(i)
+			tally.add_caught(i, 0.5, PackedFloat64Array([0.5, 0.0, 0.0, 0.25]))
+		for i in range(30, 30 + behind):
+			tally.add_missed(i, 0.0, PackedFloat64Array([0.0, 0.0, 1.0, 0.0]))
+		gains.append(tally.would_have_noticed(StallSpot.Change.TURN_2))
+		if absf(tally.would_have_noticed(StallSpot.Change.TURN_3) + 15.0) > 0.001:
+			return "half the chance should lose half: %f" % tally.would_have_noticed(StallSpot.Change.TURN_3)
+		tally.add_later_look(0, PackedFloat64Array([0.0, 0.0, 1.0, 0.0]))
+		if absf(tally.would_have_noticed(StallSpot.Change.TURN_2) - gains[-1] - 1.0) > 0.001:
+			return "someone who would have seen it later isn't lost"
+	return "" if gains == [-20.0, 0.0] else str(gains)
+
+
+## Follows it with the button, as a player would.
+func test_it_says_how_often_to_press_turn() -> String:
+	var layout := MarketLayout.new()
+	var id := layout.place(&"ramen", Vector2i(5, 5), UP)
+	# In the way of a quarter turn.
+	layout.place(&"lantern", Vector2i(5, 6))
+	var tally := StallTally.new(layout.find(id).type, StallSpot.of(layout, id))
+	tally.could_be_reached = true
+	for i in 60:
+		tally.add_near(i)
+		tally.add_missed(i, 0.0, PackedFloat64Array([0.0, 0.9, 0.8, 0.0]))
+	var report := StallReport.about(tally, 60, layout, id)
+	if report.line() != "It faced away from many people. Turning it once would help.":
+		return "'%s'" % report.line()
+	var builder := Builder.new(layout, Purse.new())
+	builder.point_at(Vector2i(5, 5), [id])
+	builder.press()
+	builder.release()
+	builder.turn()
+	return "" if layout.find(id).facing == DOWN else "that made it face %d" % layout.find(id).facing
+
+
+func test_a_stall_cut_off_for_a_while_is_not_said_to_lack_appetite() -> String:
+	var layout := SampleNights.facing()[0].layout
+	var id := _find(layout, &"ramen")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var night := MarketNight.new(layout, rng)
+	var benches: Array[int] = []
+	while not night.is_over():
+		night.step()
+		if benches.is_empty() and night.time() > 90.0:
+			for x: int in [6, 7]:
+				benches.append(layout.place(&"bench", Vector2i(x, 4)))
+	for bench in benches:
+		layout.remove(bench)
+	var line := StallReport.about(night.tallies[id], night.arrived, layout, id).line()
+	return "" if line == "Its front was cut off for part of the evening." else "'%s'" % line
+
+
+func test_no_other_stall_is_suggested_on_a_full_lot() -> String:
+	var layout := MarketLayout.new()
+	var id := layout.place(&"ramen", Vector2i(3, 3), DOWN)
+	var tally := StallTally.new(layout.find(id).type, StallSpot.of(layout, id))
+	tally.could_be_reached = true
+	for i in 30:
+		tally.add_noticed(i)
+		tally.add_put_off_by_queue(i)
+	if StallReport.about(tally, 30, layout, id).advice != Advice.ANOTHER:
+		return "on an empty lot it should be"
+	for y in 12:
+		for x in 12:
+			if (x + y) % 2 == 0:
+				layout.place(&"lantern", Vector2i(x, y))
+	var line := StallReport.about(tally, 30, layout, id).line()
+	return "" if line == "The queue put many off." else "'%s'" % line
 
 
 # --- Which evening it is about ---
@@ -238,6 +323,7 @@ func test_every_line_fits_the_panel() -> String:
 					report.cause = cause
 					report.advice = advice
 					report.followed = followed
+					report.turns = 3
 					label.text = report.line()
 					await root.get_tree().process_frame
 					if label.get_line_count() > 2 and _is_possible(cause, advice):
@@ -267,5 +353,34 @@ func test_a_good_evening_names_the_stall_with_the_most_to_gain() -> String:
 	for spot in spots:
 		var remark := NightSummary.new(_night(spot[0]), spot[0]).observation
 		if not remark.begins_with(spot[1]) or not remark.ends_with(spot[2]):
+			return "'%s'" % remark
+	return ""
+
+
+func test_good_spots_are_only_praised_together_if_all_are() -> String:
+	for all_well: bool in [true, false]:
+		var layout := MarketLayout.new()
+		var ramen := layout.place(&"ramen", Vector2i(4, 4), DOWN)
+		var goldfish := layout.place(&"goldfish", Vector2i(9, 10), UP)
+		layout.place(&"lantern", Vector2i(8, 10))
+		var night := MarketNight.new(layout, RandomNumberGenerator.new())
+		night.arrived = 60
+		for i in 60:
+			night.tallies[ramen].add_near(i)
+			if i < 27 or all_well:
+				night.tallies[goldfish].add_near(i)
+			if i < 55:
+				night.tallies[ramen].add_noticed(i)
+			if i < 30:
+				night.tallies[ramen].add_queued(i)
+				night.tallies[ramen].add_sale(i)
+			if i < (55 if all_well else 25):
+				night.tallies[goldfish].add_noticed(i)
+			if i < (29 if all_well else 11):
+				night.tallies[goldfish].add_queued(i)
+				night.tallies[goldfish].add_sale(i)
+		var remark := NightSummary.new(night, layout).observation
+		var expected := "Your stalls are in good spots, and the ramen cart did best: " if all_well else "The ramen cart did best: "
+		if remark != expected + "30 of 60 visitors bought there.":
 			return "'%s'" % remark
 	return ""
