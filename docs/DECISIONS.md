@@ -2,6 +2,7 @@
 
 Newest first. Each entry: date, what was decided, why, who decided, and how hard it is to undo.
 
+- **2027-01-02 · The tub stays, though it hardly shows in takings** (PM guess). People stay a fifth longer and it is seen to work, which is enough for ¥80 in a cosy game. The playtest asks whether decorating feels worth it. Easy to change: it is in the `Catalogue`.
 - **2027-01-02 · Each decoration works once for a person, or not at all on top of another** (Claude). One banner counts for a stall, chimes near some already followed are nothing new, and flowers and the tub work once an evening. So ten in one place do no more than one. Easy to change: it is in `MarketNight` and `Decorations`.
 - **2027-01-02 · A banner counts more the better its stall is lit** (Claude). At first it did nearly all a lantern does in the dark, and more far off. Now a dim stall needs a lantern first, and a lit one far away a banner. Easy to change: it is in `MarketSenses`.
 - **2027-01-02 · Flowers don't count for people who came less than 20 seconds ago** (Claude). Otherwise one pot beside the gate would cheer up everybody, wherever the rest stands. Easy to change: `CrowdTuning.EYES_FOR_FLOWERS_AFTER`.
