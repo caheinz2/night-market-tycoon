@@ -249,6 +249,10 @@ func test_dictionaries_that_break_the_rules_are_refused() -> String:
 		"no id": [lantern.merged({"id": 0}, true)],
 		"unknown item": [lantern.merged({"type": "pachinko"}, true)],
 		"off the lot": [lantern.merged({"cell": [12, 3]}, true)],
+		"half a cell": [lantern.merged({"cell": [3.5, 3]}, true)],
+		"no cell": [{"id": 1, "type": "lantern", "facing": 0}],
+		"a word for a facing": [lantern.merged({"facing": "left"}, true)],
+		"not an item": [7],
 	}
 	for what: String in bad:
 		if MarketLayout.from_dict({"size": [12, 12], "next_id": 3, "items": bad[what]}) != null:

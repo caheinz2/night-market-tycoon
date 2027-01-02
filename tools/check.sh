@@ -37,5 +37,7 @@ pids=()
 awk -f ../tools/test-report.awk "$work"/tests-*.log || status=1
 if [ $status -ne 0 ]; then echo "FAILED: see above (exit code $status)"; exit 1; fi
 
-run "smoke test" --fixed-fps 60 --quit-after 120
+# The game itself, but not with the market of whoever plays on this machine.
+run "smoke test" --fixed-fps 60 --quit-after 120 -- "save=$work/market.json"
+[ -s "$work/market.json" ] || { echo "FAILED: the game didn't save its market"; exit 1; }
 echo "all checks passed in $SECONDS s"
