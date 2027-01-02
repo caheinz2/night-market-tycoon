@@ -19,6 +19,8 @@ var lanterns := 0
 var alike := 0
 ## How many can queue at a stall whose queue needs room in front, or -1 for any other.
 var places := -1
+## Whether a path leads up to its front, or at least lies there.
+var paved := false
 
 
 func _init(layout: MarketLayout, item: PlacedItem, p_brightness: float) -> void:
@@ -26,6 +28,8 @@ func _init(layout: MarketLayout, item: PlacedItem, p_brightness: float) -> void:
 	facing = item.facing
 	brightness = p_brightness
 	places = places_if_straight(layout, item)
+	for front in layout.front_cells(item.id):
+		paved = paved or layout.ground_at(front) != null
 	for other in layout.items():
 		if other.type == item.type:
 			alike += 1

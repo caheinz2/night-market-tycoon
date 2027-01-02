@@ -229,7 +229,8 @@ func _how_to_place(type: ItemType) -> String:
 ## On the first evening, and whenever nothing on the lot could earn a thing.
 func _show_advice() -> void:
 	var has_stall := builder.layout.items().any(func(item: PlacedItem) -> bool: return item.type.is_stall())
-	advice.visible = not panel.visible and evenings.is_arranging() and (evenings.number == 1 or not has_stall)
+	# Whoever has bought land knows all this, and it would cover the price of more.
+	advice.visible = not panel.visible and evenings.is_arranging() and builder.layout.size == Land.SMALLEST and (evenings.number == 1 or not has_stall)
 	if not has_stall:
 		_advice_text.text = "Pick a stall below and place it near the gate, where people come in.\nThe market gets %d%% of what it sells." % Purse.SHARE_PERCENT
 	else:

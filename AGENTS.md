@@ -32,9 +32,15 @@
   add it to `ThingEffect` too, and take the numbers from the rules.
 - `StallReport` says why a stall did well or badly. When a new rule decides who notices, queues or
   buys, see that its lines stay true. New advice needs a test that follows it in replayed nights.
+- What sets a stall apart is data on its `ItemType`, set in the `Catalogue`. Rules ask for that or for
+  its kind, never for its id. Parts 12 and 13 of `tools/replay-nights.sh` show whether each still has a
+  spot of its own.
 - Each thing in the `Catalogue` has a line, `about`, that says what it does for the market.
   Keep it true to the rules when they change, and to two lines in the panel. Up to eight
   stalls and eight other things fit in the toolbar; `sixteen` in `tools/screenshot.sh` shows that many.
+- The lot has nine possible sizes: see `Land`. Take its size from the layout, never as 12×12, and
+  try what you change on the largest one too. What stands around it asks `Neighbourhood.is_free`
+  whether a place is free at the current size, and stays where it is when the lot grows.
 - Randomness comes from a seeded `RandomNumberGenerator` passed in, so a night can be replayed.
 - Tests are `test_*` methods in `game/tests/test_*.gd`. They return `""` to pass or a message to fail.
   They run in several processes at once and in no fixed order, so a test can't lean on another one.

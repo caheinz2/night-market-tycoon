@@ -6,7 +6,7 @@ extends RefCounted
 ## Goes up whenever an older game would misread or lose something a newer one
 ## writes, so also with every new key and every new thing in the Catalogue. A file
 ## with a lower version is still read: give what it lacks a default.
-const VERSION := 2
+const VERSION := 3
 ## JSON only has floating point numbers, which are exact up to here.
 const LARGEST := 1 << 53
 
@@ -24,8 +24,8 @@ var problem := Problem.NONE
 
 
 ## A market nobody has touched yet.
-func _init(size: Vector2i, p_market_seed := 0) -> void:
-	layout = MarketLayout.new(size)
+func _init(p_market_seed := 0) -> void:
+	layout = MarketLayout.new(Land.SMALLEST)
 	market_seed = p_market_seed
 
 
@@ -40,10 +40,10 @@ func to_text() -> String:
 	}, "\t")
 
 
-## What to_text() wrote, for a lot of this size. The text may be anything at
-## all: if it isn't a market, the result has a problem and is otherwise new.
-static func from_text(text: String, size: Vector2i) -> SavedMarket:
-	var saved := SavedMarket.new(size)
+## What to_text() wrote. The text may be anything at all: if it isn't a market,
+## the result has a problem and is otherwise new.
+static func from_text(text: String) -> SavedMarket:
+	var saved := SavedMarket.new()
 	saved.problem = Problem.DAMAGED
 	# Unlike JSON.parse_string, this doesn't report an error to the log.
 	var json := JSON.new()
@@ -60,13 +60,13 @@ static func from_text(text: String, size: Vector2i) -> SavedMarket:
 			and data.get("layout") is Dictionary):
 		return saved
 	var layout := MarketLayout.from_dict(data.layout)
-	if layout == null or layout.size != size:
+	if layout == null or not Land.is_a_size(layout.size):
 		return saved
 	saved.layout = layout
 	saved.number = int(data.evening)
 	saved.money = int(data.money)
 	# The limits may have been tuned since.
-	saved.crowd = clampi(int(data.crowd), WordOfMouth.USUAL, CrowdTuning.MOST_VISITORS)
+	saved.crowd = clampi(int(data.crowd), WordOfMouth.USUAL, Land.most_visitors(layout.size))
 	saved.market_seed = int(data.seed)
 	saved.problem = Problem.NONE
 	return saved

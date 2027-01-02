@@ -20,16 +20,14 @@ func _init(layout: MarketLayout, seeds: int, first_seed := 1, area := Rect2i()) 
 		_add(&"mood", night.average_mood())
 		_add(&"seats", night.seats_used)
 		_add(&"visitors", night.arrived)
-		var by_type: Dictionary[StringName, Array] = {}
+		# Stalls are told apart by type. Two of a kind are counted together.
+		var sums: Dictionary[StringName, int] = {}
 		for tally: StallTally in night.tallies.values():
-			by_type.get_or_add(tally.type.id, []).append(tally)
-		for type in by_type:
-			var same: Array[StallTally] = []
-			same.assign(by_type[type])
-			_add(type + &" noticed", StallTally.noticed_any(same))
-			_add(type + &" queued", same.reduce(func(sum: int, tally: StallTally) -> int: return sum + tally.queued, 0))
-			_add(type, same.reduce(func(sum: int, tally: StallTally) -> int: return sum + tally.bought, 0))
-			_add(type + &" gave up", same.reduce(func(sum: int, tally: StallTally) -> int: return sum + tally.gave_up, 0))
+			for count: Array in [[&" noticed", tally.noticed], [&" queued", tally.queued], [&"", tally.bought]]:
+				var measure: StringName = tally.type.id + count[0]
+				sums[measure] = sums.get(measure, 0) + count[1]
+		for measure in sums:
+			_add(measure, sums[measure])
 
 
 func _watch(night: MarketNight, layout: MarketLayout, area: Rect2i) -> void:

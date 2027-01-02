@@ -54,6 +54,19 @@ func test_a_lantern_helps_a_stall_few_people_come_to() -> String:
 			func(layout: MarketLayout, _id: int) -> void: layout.place(&"lantern", Vector2i(8, 10)), 2.0)
 
 
+## Beyond where people stroll, a lantern alone brings nobody.
+func test_a_lit_path_helps_a_stall_far_from_everyone() -> String:
+	var samples := SampleNights.out_of_the_way()
+	for start: int in [0, 2]:
+		var problem := _follow(samples[start].layout, &"goldfish", [Cause.OUT_OF_THE_WAY], Advice.LEAD_THERE,
+				func(layout: MarketLayout, _id: int) -> void:
+					for item in samples[4].layout.items():
+						layout.place(item.type.id, item.cell, item.facing), 10.0)
+		if problem != "":
+			return "%s: %s" % [samples[start].name, problem]
+	return ""
+
+
 func test_a_lantern_helps_a_dark_stall() -> String:
 	return _follow(SampleNights.piled_lanterns()[0].layout, &"ramen", [Cause.TOO_DARK], Advice.LANTERN,
 			func(layout: MarketLayout, _id: int) -> void: layout.place(&"lantern", Vector2i(9, 3)), 1.35)
@@ -137,6 +150,8 @@ func test_no_lantern_is_suggested_where_none_fits() -> String:
 		around.append(layout.place(&"bench", cell, UP))
 	var tally := StallTally.new(layout.find(id).type, StallSpot.of(layout, id))
 	tally.could_be_reached = true
+	for i in 60:
+		tally.add_in_reach(i)
 	var full := StallReport.about(tally, 60, layout, id)
 	layout.remove(around[0])
 	var free := StallReport.about(tally, 60, layout, id)
@@ -340,6 +355,8 @@ func _is_possible(cause: Cause, advice: Advice) -> bool:
 			return cause in [Cause.FACES_AWAY, Cause.NO_APPETITE]
 		Advice.ANOTHER:
 			return cause == Cause.QUEUE
+		Advice.LEAD_THERE:
+			return cause == Cause.OUT_OF_THE_WAY
 	return true
 
 
@@ -381,6 +398,7 @@ func test_good_spots_are_only_praised_together_if_all_are() -> String:
 		night.arrived = 60
 		for i in 60:
 			night.tallies[ramen].add_near(i)
+			night.tallies[goldfish].add_in_reach(i)
 			if i < 27 or all_well:
 				night.tallies[goldfish].add_near(i)
 			if i < 55:

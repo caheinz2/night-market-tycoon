@@ -3,7 +3,6 @@ extends RefCounted
 
 const Main := preload("res://scripts/main.gd")
 const SampleNights := preload("res://tests/sample_nights.gd")
-const SIZE := Vector2i(12, 12)
 const DOWN := Facing.DOWN_LEFT
 
 var _folder: DirAccess
@@ -12,7 +11,7 @@ var _path: String
 
 ## One sitting: what the main scene holds, without a screen.
 class Sitting:
-	var layout := MarketLayout.new(SIZE)
+	var layout := MarketLayout.new()
 	var purse := Purse.new()
 	var evenings: Evenings
 	var auto_save: AutoSave
@@ -118,7 +117,7 @@ func test_what_cannot_be_read_is_kept_and_said() -> String:
 	for change: Dictionary in [{"version": 0}, {"version": "1"}, {"evening": 0}, {"evening": 1.5}, {"evening": null},
 			{"money": -1}, {"money": "lots"}, {"money": 1e300}, {"crowd": []}, {"seed": {}}, {"layout": []}, {"layout": {}},
 			{"layout": {"size": [12, 12], "next_id": 1, "items": [[]]}},
-			{"layout": {"size": [20, 20], "next_id": 1, "items": []}}]:
+			{"layout": {"size": [13, 12], "next_id": 1, "items": []}}, {"layout": {"size": [24, 24], "next_id": 1, "items": []}}]:
 		texts.append(JSON.stringify(data.merged(change, true)))
 	for key: String in data:
 		var without := data.duplicate()
@@ -137,6 +136,51 @@ func test_what_cannot_be_read_is_kept_and_said() -> String:
 		if Sitting.new(_path, 13).told != "":
 			return "the new market after '%s' can't be read" % texts[i].left(200)
 	return ""
+
+
+func test_bought_land_and_its_crowd_are_still_there() -> String:
+	_new_folder()
+	for size in Land.sizes():
+		var sitting := Sitting.new(_path, 11)
+		sitting.layout.grow(size)
+		sitting.evenings.crowd = Land.most_visitors(size)
+		var far := sitting.layout.place(&"bench", size - Vector2i.ONE)
+		sitting.auto_save.keep_up()
+		var again := Sitting.new(_path, 12)
+		if again.told != "" or again.picture() != sitting.picture() or again.layout.size != size:
+			return "%s comes back as %s: '%s'" % [sitting.picture(), again.picture(), again.told]
+		if again.layout.find(far) == null:
+			return "the bench on the new land is gone"
+		DirAccess.remove_absolute(_path)
+	# A crowd that the lot can't have is brought down to what it can.
+	var small := SavedMarket.new()
+	small.crowd = 200
+	return "" if SavedMarket.from_text(small.to_text()).crowd == CrowdTuning.MOST_VISITORS else "a small lot kept a crowd of 200"
+
+
+## As 0.2 wrote them, before land could be bought.
+func test_a_market_from_before_still_opens() -> String:
+	_new_folder()
+	_put('{"version": 1, "evening": 4, "money": 777, "crowd": 95, "seed": 5, "layout": {"size": [12, 12], "next_id": 8, '
+			+ '"items": [{"id": 7, "type": "ramen", "cell": [3, 3], "facing": 0}]}}')
+	var sitting := Sitting.new(_path, 11)
+	if sitting.told != "" or sitting.layout.size != Land.SMALLEST or sitting.layout.find(7) == null:
+		return "it says '%s', with %s" % [sitting.told, sitting.picture()]
+	return "" if [sitting.purse.money, sitting.evenings.number, sitting.evenings.crowd] == [777, 4, 95] else str(sitting.picture())
+
+
+func test_land_alone_is_something_to_lose() -> String:
+	_new_folder()
+	var sitting := Sitting.new(_path, 11)
+	if sitting.auto_save.has_begun():
+		return "an untouched market has begun"
+	sitting.layout.grow(Vector2i(12, 16))
+	if not sitting.auto_save.has_begun():
+		return "empty land doesn't count"
+	sitting.auto_save.start_over(12)
+	if sitting.layout.size != Land.SMALLEST or sitting.auto_save.has_begun():
+		return "starting over keeps a lot of %s" % sitting.layout.size
+	return "" if Sitting.new(_path, 13).layout.size == Land.SMALLEST else "the land is back next time"
 
 
 func test_a_newer_file_is_kept_and_said() -> String:
@@ -180,30 +224,36 @@ func test_a_file_that_cannot_be_opened_or_moved_is_left_alone() -> String:
 ## An older game drops keys it doesn't know and can't place things it doesn't
 ## know. Only a higher version makes it leave the file alone.
 func test_the_version_goes_up_with_what_is_saved() -> String:
-	var saved := SavedMarket.new(SIZE)
+	var saved := SavedMarket.new()
 	saved.layout.place(&"bench", Vector2i(3, 3))
 	var data: Dictionary = JSON.parse_string(saved.to_text())
 	var keys: Array = data.keys() + data.layout.keys() + data.layout.items[0].keys()
 	keys.sort()
 	var things := Catalogue.all().map(func(type: ItemType) -> String: return String(type.id))
-	var known := [2, ["cell", "crowd", "evening", "facing", "id", "items", "layout", "money", "next_id", "seed", "size", "type", "version"],
+	var known := [3, ["cell", "crowd", "evening", "facing", "id", "items", "layout", "money", "next_id", "seed", "size", "type", "version"],
 			["yakitori", "ramen", "goldfish", "taiyaki", "shooting", "toys", "lantern", "bench", "path"]]
 	return "" if [SavedMarket.VERSION, keys, things] == known else "raise SavedMarket.VERSION, then bring this test up to date"
 
 
-## As written by version 1, before there were more than three stalls.
-func test_a_market_from_before_the_later_stalls_still_opens() -> String:
-	var old := '{"version": 1, "evening": 4, "money": 1234, "crowd": 75, "seed": 7, "layout": {"size": [12, 12], "next_id": 3, "items": [' \
-			+ '{"id": 1, "type": "goldfish", "cell": [5, 5], "facing": 1}, {"id": 2, "type": "lantern", "cell": [4, 5], "facing": 0}]}}'
-	var saved := SavedMarket.from_text(old, SIZE)
-	if saved.problem != SavedMarket.Problem.NONE or saved.number != 4 or saved.money != 1234 or saved.crowd != 75:
-		return "it didn't open"
-	if saved.layout.items().size() != 2 or saved.layout.find(1).type.id != &"goldfish":
-		return "something is missing from the lot"
-	for type: StringName in [&"taiyaki", &"shooting", &"toys"]:
-		saved.layout.place(type, Vector2i(5, [&"taiyaki", &"shooting", &"toys"].find(type) * 2 + 7), Facing.UP_RIGHT)
-	var again := SavedMarket.from_text(saved.to_text(), SIZE)
-	return "" if again.layout.to_dict() == saved.layout.to_dict() and again.layout.items().size() == 5 else "the new stalls weren't kept"
+## As written by version 1, before land could be bought, and by version 2, before
+## there were more than three stalls.
+func test_both_older_versions_open_and_take_the_later_stalls() -> String:
+	for case: Array in [[1, Vector2i(12, 12)], [2, Vector2i(16, 12)]]:
+		var old := ('{"version": %d, "evening": 4, "money": 1234, "crowd": 75, "seed": 7, "layout": {"size": [%d, %d], "next_id": 3, "items": [' % [case[0], case[1].x, case[1].y]
+				+ '{"id": 1, "type": "goldfish", "cell": [5, 5], "facing": 1}, {"id": 2, "type": "lantern", "cell": [4, 5], "facing": 0}]}}')
+		var saved := SavedMarket.from_text(old)
+		if saved.problem != SavedMarket.Problem.NONE or saved.number != 4 or saved.money != 1234 or saved.crowd != 75:
+			return "version %d didn't open" % case[0]
+		if saved.layout.size != case[1] or saved.layout.items().size() != 2 or saved.layout.find(1).type.id != &"goldfish":
+			return "version %d: something is missing from the lot" % case[0]
+		var y := 7
+		for type: StringName in [&"taiyaki", &"shooting", &"toys"]:
+			saved.layout.place(type, Vector2i(5, y), Facing.UP_RIGHT)
+			y += 2
+		var again := SavedMarket.from_text(saved.to_text())
+		if again.layout.to_dict() != saved.layout.to_dict() or again.layout.items().size() != 5:
+			return "version %d: the new stalls weren't kept" % case[0]
+	return ""
 
 
 func test_a_crash_while_writing_ruins_nothing() -> String:

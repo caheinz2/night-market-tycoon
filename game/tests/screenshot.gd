@@ -28,6 +28,8 @@ func _init() -> void:
 			main.night_ui.start_over_button.pressed.emit()
 		elif arg == "sample":
 			SampleMarket.fill(main.layout, main.lot)
+		elif arg == "later":
+			SampleMarket.fill(main.layout, main.lot, [&"taiyaki", &"shooting", &"toys"])
 		elif arg == "market":
 			SampleMarket.fill_market(main.layout, main.lot)
 		elif arg == "plain":
@@ -40,6 +42,15 @@ func _init() -> void:
 				if item.type.kind == ItemType.Kind.LIGHT:
 					main.layout.remove(item.id)
 			main.lot.show_layout(main.layout)
+		elif arg.begins_with("lot="):
+			var size := arg.trim_prefix("lot=").split("x")
+			main.layout.grow(Vector2i(int(size[0]), int(size[1])))
+		elif arg == "lanes":
+			for item in SampleNights.large_and_crammed()[1].layout.items():
+				main.layout.place(item.type.id, item.cell, item.facing)
+			main.lot.show_layout(main.layout)
+		elif arg.begins_with("money="):
+			main.purse.add(int(arg.trim_prefix("money=")) - main.purse.money)
 		elif arg == "first":
 			_buy(main, SampleNights.first_market())
 		elif arg == "dark":

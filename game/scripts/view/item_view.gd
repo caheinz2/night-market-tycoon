@@ -10,6 +10,13 @@ enum Highlight { NONE, HOVERED, SELECTED, LIFTED }
 const FITS_COLOR := Color("6dffb0")
 const BLOCKED_COLOR := Color("ff4a4a")
 const SELECTED_COLOR := Color("fff0a0")
+## The arrow on the ground that shows which side is the front: half its outline, as
+## cells out from the front edge and aside from the middle. Long enough to be seen
+## over the counter of a stall from behind.
+const ARROW: Array[Vector2] = [Vector2(0.25, 0.12), Vector2(0.9, 0.12), Vector2(0.9, 0.34), Vector2(1.45, 0.0)]
+## For a bench, which is lower and may have little room in front.
+const SHORT_ARROW: Array[Vector2] = [Vector2(0.15, 0.09), Vector2(0.45, 0.09), Vector2(0.45, 0.26), Vector2(0.85, 0.0)]
+const ARROW_RIM := Color(0.1, 0.07, 0.15, 0.7)
 ## Recolours the outermost solid pixels. The edge of the picture counts as empty.
 const OUTLINE_SHADER := "
 uniform vec4 line : source_color;
@@ -154,6 +161,7 @@ func _apply_highlight() -> void:
 	if smoke != null:
 		smoke.visible = highlight != Highlight.LIFTED
 	_marks.queue_redraw()
+	queue_redraw()
 
 
 ## Where an item sorts among things ordered by y: larger is nearer the viewer.
@@ -176,6 +184,32 @@ static func _middle(cells: Array[Vector2i]) -> Vector2:
 func _draw() -> void:
 	if preview != Preview.NONE:
 		_draw_on_cells(self, GroundArt.wash(_preview_color()))
+	# On the ground, so that from behind the stall covers what is beneath it.
+	if shows_front():
+		_draw_on_cells(self, GroundArt.front_edge(facing, Color.WHITE))
+		var outline := front_arrow()
+		draw_colored_polygon(outline, Color.WHITE)
+		outline.append(outline[0])
+		draw_polyline(outline, ARROW_RIM, 1.0)
+
+
+func shows_front() -> bool:
+	return type.has_front() and (preview != Preview.NONE or highlight == Highlight.SELECTED)
+
+
+## Its outline, from where this stands.
+func front_arrow() -> PackedVector2Array:
+	var cells := type.cells(cell, facing)
+	var ahead := Vector2(Facing.ahead(facing))
+	var aside := Vector2(-ahead.y, ahead.x)
+	var edge := (Vector2(cells[0]) + Vector2(cells[-1])) / 2.0 + ahead * 0.5
+	var half := ARROW if type.is_stall() else SHORT_ARROW
+	var outline := PackedVector2Array()
+	for spot in half:
+		outline.append(IsoGrid.point_to_screen(edge + ahead * spot.x + aside * spot.y) - position)
+	for i in range(half.size() - 2, -1, -1):
+		outline.append(IsoGrid.point_to_screen(edge + ahead * half[i].x - aside * half[i].y) - position)
+	return outline
 
 
 ## Marks that go over the picture, which would hide too much of them.
@@ -183,8 +217,6 @@ func _draw_marks() -> void:
 	# A cross, so that it doesn't take colour vision to see it won't fit.
 	if preview == Preview.BLOCKED:
 		_draw_on_cells(_marks, GroundArt.cross(BLOCKED_COLOR))
-	if (preview != Preview.NONE or highlight == Highlight.SELECTED) and type.has_front():
-		_draw_on_cells(_marks, GroundArt.front_edge(facing, Color.WHITE))
 
 
 func _draw_on_cells(canvas: Node2D, tile: Texture2D) -> void:

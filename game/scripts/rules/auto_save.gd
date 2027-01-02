@@ -35,7 +35,7 @@ func carry_on() -> String:
 	var text: Variant = file.read()
 	if text == null:
 		return "Your saved market could not be opened just now, so this is a new one that will not be saved; closing the game and starting it again may bring yours back."
-	var saved := SavedMarket.from_text(text, layout.size)
+	var saved := SavedMarket.from_text(text)
 	if saved.problem == SavedMarket.Problem.NONE:
 		_use(saved)
 		_kept = _state()
@@ -59,7 +59,7 @@ func keep_up(last_chance := false) -> void:
 		return
 	_kept = _state()
 	_tried_at = Time.get_ticks_msec()
-	var saved := SavedMarket.new(layout.size, evenings.market_seed)
+	var saved := SavedMarket.new(evenings.market_seed)
 	saved.layout = layout
 	saved.money = purse.money
 	saved.number = evenings.number
@@ -69,12 +69,13 @@ func keep_up(last_chance := false) -> void:
 
 ## Whether there is a market to lose.
 func has_begun() -> bool:
-	return evenings.number > 1 or not layout.items().is_empty()
+	return evenings.number > 1 or layout.size != Land.SMALLEST or not layout.items().is_empty()
 
 
+## Back to an empty lot of the smallest size.
 func start_over(market_seed: int) -> void:
 	if evenings.is_arranging():
-		_use(SavedMarket.new(layout.size, market_seed))
+		_use(SavedMarket.new(market_seed))
 		keep_up()
 
 

@@ -12,7 +12,8 @@ class Sample:
 	var layout := MarketLayout.new()
 
 
-	func _init(p_name: String, p_watch: StringName, items: Array) -> void:
+	func _init(p_name: String, p_watch: StringName, items: Array, size := Land.SMALLEST) -> void:
+		layout.grow(size)
 		name = p_name
 		watch = p_watch
 		for item: Array in items:
@@ -215,6 +216,94 @@ static func spots() -> Dictionary[String, Array]:
 		"dim spot by the gate": [market, [1, 8, UP]],
 		"far dark corner": [market, [9, 10, UP]],
 	}
+
+
+## Two lanes and a way between them on all the land there is, and the same stalls,
+## lanterns and benches crammed into the smallest lot. What is saved on paths isn't
+## spent: there is no room for anything else.
+static func large_and_crammed() -> Array[Sample]:
+	var large := _paths(0, 19, 5) + _paths(0, 19, 6) + _paths(1, 19, 14) + _paths(1, 19, 15)
+	for y in range(7, 14):
+		large += _paths(9, 11, y)
+	large += [
+		[&"yakitori", 2, 4, DOWN], [&"goldfish", 7, 4, DOWN], [&"ramen", 13, 4, DOWN],
+		[&"ramen", 4, 8, UP], [&"yakitori", 13, 8, UP],
+		[&"goldfish", 3, 13, DOWN], [&"yakitori", 12, 13, DOWN],
+		[&"ramen", 6, 17, UP], [&"goldfish", 13, 17, UP],
+	]
+	for cell: Vector2i in [Vector2i(4, 4), Vector2i(9, 4), Vector2i(12, 4), Vector2i(3, 8), Vector2i(8, 8), Vector2i(15, 8), Vector2i(17, 4),
+			Vector2i(8, 11), Vector2i(5, 13), Vector2i(14, 13), Vector2i(8, 17), Vector2i(12, 17), Vector2i(2, 17), Vector2i(17, 17)]:
+		large.append([&"lantern", cell.x, cell.y])
+	for cell: Vector2i in [Vector2i(5, 4), Vector2i(6, 4), Vector2i(11, 4), Vector2i(15, 4), Vector2i(16, 4), Vector2i(7, 13), Vector2i(8, 13), Vector2i(15, 13)]:
+		large.append([&"bench", cell.x, cell.y, DOWN])
+	for cell: Vector2i in [Vector2i(6, 8), Vector2i(7, 8), Vector2i(12, 8), Vector2i(16, 8), Vector2i(4, 17), Vector2i(5, 17), Vector2i(10, 17), Vector2i(11, 17)]:
+		large.append([&"bench", cell.x, cell.y, UP])
+	var crammed := _paths(0, 12, 5) + _paths(0, 12, 6) + _paths(3, 12, 10) + _paths(3, 12, 1) + [
+		[&"yakitori", 1, 4, DOWN], [&"goldfish", 4, 4, DOWN], [&"ramen", 7, 4, DOWN],
+		[&"ramen", 1, 8, UP], [&"goldfish", 4, 8, UP], [&"yakitori", 7, 8, UP],
+		[&"yakitori", 4, 9, DOWN], [&"goldfish", 7, 9, DOWN], [&"ramen", 7, 2, UP],
+	]
+	for cell: Vector2i in [Vector2i(0, 4), Vector2i(3, 4), Vector2i(6, 4), Vector2i(9, 4), Vector2i(0, 8), Vector2i(3, 8), Vector2i(6, 8), Vector2i(9, 8),
+			Vector2i(6, 9), Vector2i(9, 9), Vector2i(3, 11), Vector2i(8, 11), Vector2i(6, 2), Vector2i(9, 2)]:
+		crammed.append([&"lantern", cell.x, cell.y])
+	for cell: Vector2i in [Vector2i(10, 4), Vector2i(11, 4), Vector2i(3, 2), Vector2i(4, 2)]:
+		crammed.append([&"bench", cell.x, cell.y, DOWN if cell.y == 4 else UP])
+	for cell: Vector2i in [Vector2i(10, 8), Vector2i(11, 8), Vector2i(4, 11), Vector2i(5, 11), Vector2i(6, 11), Vector2i(7, 11), Vector2i(9, 11), Vector2i(10, 11),
+			Vector2i(1, 9), Vector2i(2, 9), Vector2i(5, 2), Vector2i(10, 2)]:
+		crammed.append([&"bench", cell.x, cell.y, DOWN if cell.y == 9 else UP])
+	return [
+		Sample.new("crammed into 12×12", &"takings", crammed),
+		Sample.new("lanes on 20×20", &"takings", large, Land.LARGEST),
+	]
+
+
+## A stall on the largest lot that can't be seen from the street with the others.
+static func out_of_the_way() -> Array[Sample]:
+	var market := _paths(0, 12, 5) + _paths(0, 12, 6) + [
+		[&"yakitori", 3, 4, DOWN], [&"ramen", 7, 4, DOWN], [&"lantern", 5, 4], [&"lantern", 9, 4],
+		[&"bench", 2, 4, DOWN], [&"bench", 6, 4, DOWN], [&"goldfish", 6, 17, UP],
+	]
+	var path := []
+	for y in range(7, 17):
+		path += _paths(6, 8, y)
+	var at_stall := [[&"lantern", 5, 17]]
+	var on_the_way := [[&"lantern", 5, 9], [&"lantern", 8, 13]]
+	return [
+		Sample.new("nothing leads there", &"goldfish", market, Land.LARGEST),
+		Sample.new("a path to it", &"goldfish", market + path, Land.LARGEST),
+		Sample.new("a lantern beside it", &"goldfish", market + at_stall, Land.LARGEST),
+		Sample.new("three lanterns, no path", &"goldfish", market + at_stall + on_the_way, Land.LARGEST),
+		Sample.new("a path and three lanterns", &"goldfish", market + path + at_stall + on_the_way, Land.LARGEST),
+	]
+
+
+## The same money twice: the street with the later stalls, and then a strip of land
+## with a few more things on it, or only more things on the smallest lot.
+static func land_or_more_stalls() -> Array[Sample]:
+	var market := []
+	for item in whole_markets()[0].layout.items():
+		market.append([item.type.id, item.cell.x, item.cell.y, item.facing])
+	market += [[&"taiyaki", 9, 8, UP], [&"toys", 8, 4, DOWN]]
+	# For 4080, and 3340 for what stands on it.
+	var strip := _paths(12, 16, 5) + _paths(12, 16, 6) + [
+		[&"shooting", 14, 9, UP], [&"ramen", 12, 4, DOWN], [&"yakitori", 12, 8, UP],
+		[&"lantern", 11, 4], [&"lantern", 14, 4], [&"lantern", 11, 8],
+		[&"bench", 15, 4, DOWN], [&"bench", 15, 8, UP],
+	]
+	# For 7420 as well, on lanes behind the stalls of the street.
+	var more := _paths(1, 12, 2) + _paths(1, 12, 10) + [
+		[&"shooting", 9, 1, DOWN], [&"shooting", 9, 11, UP], [&"ramen", 1, 1, DOWN], [&"ramen", 3, 11, UP],
+		[&"yakitori", 5, 1, DOWN], [&"goldfish", 6, 11, UP], [&"taiyaki", 0, 4, DOWN],
+		[&"lantern", 3, 1], [&"lantern", 4, 1], [&"lantern", 7, 1], [&"lantern", 8, 1], [&"lantern", 5, 11], [&"lantern", 8, 11],
+		[&"goldfish", 0, 11, UP],
+		[&"bench", 0, 8, UP], [&"bench", 1, 8, UP], [&"bench", 11, 4, DOWN],
+	]
+	var samples: Array[Sample] = [
+		Sample.new("more on 12×12", &"takings", market + more),
+		Sample.new("one strip, filled", &"takings", market + strip, Vector2i(16, 12)),
+		Sample.new("neither", &"takings", market),
+	]
+	return samples
 
 
 ## Left as they are for several evenings, to see what word of mouth does.

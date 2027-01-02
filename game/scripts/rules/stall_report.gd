@@ -8,11 +8,13 @@ enum Step { CAME, NEAR, NOTICED, QUEUED, BOUGHT }
 enum Cause { OUT_OF_THE_WAY, TOO_DARK, FACES_AWAY, PASSED_BY, QUEUE, NO_ROOM, NO_APPETITE, CLOSING, CUT_OFF, BLOCKED }
 ## What a player could do. Each has been followed in replayed nights, in
 ## test_stall_report.gd, so add a test with every new one.
-enum Advice { NONE, LANTERN, TURN, ANOTHER }
+enum Advice { NONE, LANTERN, TURN, ANOTHER, LEAD_THERE }
 
 const STEP_NAMES: Array[String] = ["Came", "Near", "Noticed", "Queued", "Bought"]
 ## Advice must win at least this part of all visitors.
 const CLEAR_GAIN := 0.1
+## A lantern only draws enough people if this part of all visitors came within its reach.
+const MANY_IN_REACH := 0.5
 ## A stall does well if this part of all visitors bought there.
 const DOES_WELL := 0.4
 
@@ -120,6 +122,8 @@ func _say_advice() -> String:
 			return ("Turned %s, more would notice it." if also else "Turning it %s would help.") % times
 		Advice.ANOTHER:
 			return "Another %s would share it." % _tally.type.called
+		Advice.LEAD_THERE:
+			return "A path with lanterns would lead them to it."
 	return ""
 
 
@@ -135,7 +139,11 @@ func _find_cause() -> void:
 	match worst:
 		Step.NEAR:
 			cause = Cause.OUT_OF_THE_WAY
-			if _tally.spot.lanterns == 0 and _has_room_for_lantern():
+			if _tally.people_in_reach() < people[Step.CAME] * MANY_IN_REACH:
+				# Nobody would see a lantern out there.
+				advice = Advice.LEAD_THERE
+				gain = lost_at(Step.NEAR)
+			elif _tally.spot.lanterns == 0 and _has_room_for_lantern():
 				advice = Advice.LANTERN
 				gain = lost_at(Step.NEAR)
 		Step.NOTICED:
@@ -222,4 +230,6 @@ func _is_followed() -> bool:
 			return now.brightness - then.brightness >= ThingEffect.CLEARLY_LIGHTER
 		Advice.ANOTHER:
 			return now.alike > then.alike
+		Advice.LEAD_THERE:
+			return now.lanterns > then.lanterns if then.paved else now.paved
 	return false

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Usage: tools/screenshot.sh <absolute path.png> [frames to wait] [option]...
-# Options run in order: `sample` fills the lot with every item, `previews` adds
-# some of those, `market` builds a likelier one instead, and
+# Options run in order: `sample` fills the lot with things from every side, `later` does so
+# with the three later stalls, `previews` adds some of the first, `market` builds a likelier one instead, and
 # `unlit` takes its lanterns away. `first` and `dark` buy a
 # sensible and a poor first market, and `corner=3` builds the street with the 4th
 # thing that tools/replay-nights.sh adds to its empty corner (0 is nothing).
@@ -14,6 +14,8 @@
 # use the mouse at a cell, and `tool=bench` points at a tool button. `sixteen`
 # fills the toolbar with made-up things. `start-over` asks whether to, and `damaged`
 # starts with a saved market that can't be read.
+# `lot=20x16` gives the lot another size, and `lanes` fills the largest with a market of
+# several lanes. `money=9000` fills the purse.
 # SIZE=1920x1080 before the command sets the window size. Needs xvfb.
 set -euo pipefail
 : "${1:?usage: tools/screenshot.sh <absolute path.png> [frames] [option]...}"
