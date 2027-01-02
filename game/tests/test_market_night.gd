@@ -680,9 +680,20 @@ func test_old_ways_are_used_only_for_a_moment() -> String:
 			for y: int in [3, 10, 16]:
 				var to := Vector2i(x, y)
 				old += int(map.route_to(to, from)._changes != map._touched.size())
-				if map.route_to(to, Vector2i(7, y))._changes != map._touched.size():
-					return "the old way leads straight into a lantern"
-	return "" if steps > 1 and steps <= 15 else "it took %d steps" % steps
+		if steps > 15:
+			return "%d ways are still old after %d steps" % [old, steps]
+	if steps == 1:
+		return "there was time for everything at once"
+	# Only now, as this brings a way up to date whether or not there is time.
+	layout.place(&"lantern", Vector2i(8, 0))
+	layout.remove(layout.standing_at(Vector2i(8, 10)).id)
+	map.take_in(layout)
+	map._work_left = 0
+	for x in range(9, 20):
+		var next := map.next_on(map.route_to(Vector2i(x, 3), Vector2i(7, 0)), Vector2i(7, 0))
+		if not map.is_step(Vector2i(7, 0), next):
+			return "the old way leads straight into a lantern"
+	return ""
 
 
 # --- Closing time ---
