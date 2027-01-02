@@ -21,7 +21,7 @@ const STOPS_AT := 13.5
 const CARS := 3
 const CAR_LENGTH := 5.0
 
-const WALKERS := 4
+const WALKERS := 1
 const CYCLISTS := 3
 const WALKING := 0.85
 const CYCLING := 3.2
@@ -64,16 +64,19 @@ static func _way(seconds: float) -> float:
 
 
 ## Who walks along the street this evening, or cycles. Each in a part of the evening of their own,
-## so that they never come in a crowd.
+## so that they never come in a crowd. The last of them is gone when the market closes, beside any
+## lot: the street starts over with the next evening, and nobody should vanish from it.
 static func passers(evening: int, cycling: bool) -> Array[Passer]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([evening, cycling])
 	var count := CYCLISTS if cycling else WALKERS
+	var usual := CYCLING if cycling else WALKING
+	var last_start := CrowdTuning.OPEN_FOR - (Land.LARGEST.y + 2.0 * OUT_OF_SIGHT) / (usual * 0.9)
 	var all: Array[Passer] = []
 	for i in count:
 		var passer := Passer.new()
-		passer.starts = (i + rng.randf_range(0.1, 0.7)) * 150.0 / count
-		passer.speed = (CYCLING if cycling else WALKING) * rng.randf_range(0.9, 1.1) * (1 if rng.randf() < 0.5 else -1)
+		passer.starts = (i + rng.randf_range(0.1, 1.0)) * last_start / count
+		passer.speed = usual * rng.randf_range(0.9, 1.1) * (1 if rng.randf() < 0.5 else -1)
 		passer.random_seed = rng.randi()
 		all.append(passer)
 	return all

@@ -27,6 +27,7 @@ var _was_empty := true
 
 func _init(kind: Kind) -> void:
 	_kind = kind
+	y_sort_enabled = kind == Kind.WALKERS  # Two may meet.
 
 
 ## Shows the moment `time` seconds into the night.
@@ -94,7 +95,9 @@ func _draw() -> void:
 			# A picture goes by the middle of its first cell, and the front is at the edge of the last.
 			_add(pieces, "train-front-0" if car == 0 else "train-car-0", front - (car + 1) * TownEvening.CAR_LENGTH)
 	else:
-		for passer in _passers:
+		var from_the_back := _passers.duplicate()
+		from_the_back.sort_custom(func(a: TownEvening.Passer, b: TownEvening.Passer) -> bool: return a.at(_time, _lot.y) < b.at(_time, _lot.y))
+		for passer: TownEvening.Passer in from_the_back:
 			if passer.is_there(_time, _lot.y):
 				var y := passer.at(_time, _lot.y)
 				var turned := posmod(floori(y / PEDAL), 2) == 1

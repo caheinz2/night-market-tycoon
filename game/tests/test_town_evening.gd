@@ -118,21 +118,48 @@ func test_windows_of_a_train_don_t_flicker_at_four_times_the_speed() -> String:
 	return "" if a_frame < BETWEEN_DOORS / 2.0 else "a train moves %.0f units a frame" % a_frame
 
 
+## Now and then, and never in a crowd. All are gone by closing, as the street then starts over.
 func test_a_few_people_pass_every_evening() -> String:
-	for evening in range(1, 30):
-		var all := TownEvening.passers(evening, false) + TownEvening.passers(evening, true)
-		for time in range(0, int(CrowdTuning.OPEN_FOR)):
-			var seen := 0
-			for passer in all:
-				if passer.is_there(time, LENGTH):
+	for length: int in [Land.SMALLEST.y, Land.LARGEST.y]:
+		for evening in range(1, 30):
+			var all := TownEvening.passers(evening, false) + TownEvening.passers(evening, true)
+			var busy := 0
+			for time in range(0, int(CrowdTuning.OPEN_FOR)):
+				var seen := 0
+				for passer in all:
 					# The dark at either end doesn't count.
-					seen += int(Surroundings.darkness(Vector2(-5, passer.at(time, LENGTH)), Land.SMALLEST) < 0.9)
-			if seen > 4:
-				return "%d people are on the street on evening %d" % [seen, evening]
-		for passer in all:
-			if Surroundings.darkness(Vector2(-2.7, passer.at(passer.starts, LENGTH)), Land.SMALLEST) < 1.0:
-				return "someone appears in plain sight"
+					if passer.is_there(time, length) and Surroundings.darkness(Vector2(-5, passer.at(time, length)), Vector2i(12, length)) < 0.7:
+						seen += 1
+				busy += int(seen > 0)
+				if seen > 3:
+					return "%d people are on the street on evening %d" % [seen, evening]
+			if busy < 30 or busy > CrowdTuning.OPEN_FOR * 2.0 / 3.0:
+				return "someone is on the street for %d s of evening %d" % [busy, evening]
+			for passer in all:
+				if passer.is_there(CrowdTuning.OPEN_FOR, length):
+					return "someone is still on the street at closing on evening %d" % evening
 	return ""
+
+
+func test_walkers_come_and_go() -> String:
+	var street := TownTraffic.new(TownTraffic.Kind.WALKERS)
+	var problem := ""
+	for evening in [1, 2]:
+		var passers := TownEvening.passers(evening, false)
+		for time in range(0, int(CrowdTuning.OPEN_FOR) + 1, 5):
+			street.show_at(time, evening, Land.SMALLEST, false)
+			var there := passers.filter(func(passer: TownEvening.Passer) -> bool: return passer.is_there(time, LENGTH)).size()
+			if street._figures.size() != there:
+				problem = "%d walkers are shown instead of %d" % [street._figures.size(), there]
+	# Back to an earlier moment of another evening, with someone on the way.
+	street.show_at(TownEvening.passers(1, false)[0].starts + 20.0, 1, Land.SMALLEST, false)
+	if street._figures.is_empty():
+		problem = "nobody walks by"
+	street.show_at(0.0, 2, Land.SMALLEST, false)
+	if not street._figures.is_empty():
+		problem = "someone stays on from the last evening"
+	street.free()
+	return problem
 
 
 ## Each window goes on or off once at most, so nothing can flash however fast the evening goes.
