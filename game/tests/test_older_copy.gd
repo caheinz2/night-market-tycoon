@@ -118,6 +118,11 @@ func test_the_copy_stays_an_evening_behind() -> String:
 	var last := _text()
 	# Also by a game that was started again in between.
 	sitting = Sitting.new(_path, 12)
+	sitting.layout.place(&"bench", Vector2i(4, 4))
+	sitting.auto_save.keep_up()
+	if _text(_copy) != copied or _text() == last:
+		return "the first change after starting the game again reached the copy"
+	last = _text()
 	_next_evening(sitting)
 	return "" if sitting.told == "" and _text(_copy) == last and _evening_in(_text()) == 4 else "the copy isn't the file from the evening before"
 
@@ -226,11 +231,58 @@ func test_starting_over_leaves_nothing_to_go_back_to() -> String:
 	_put(kept, _copy)
 	if Sitting.new(_path, 14).told != "" or FileAccess.file_exists(_copy):
 		return "a copy of another market stays beside the new one"
-	return "" if _text(_aside(_copy)) == kept else "a copy of another market is lost"
+	if _text(_aside(_copy)) != kept:
+		return "a copy of another market is lost"
+	# It can't be removed, but it can be renamed.
+	sitting = _play_to_third()
+	stuck = StuckCopy.new(_path)
+	stuck.can_be_renamed = true
+	sitting.auto_save.file = stuck
+	sitting.auto_save.start_over(12)
+	if FileAccess.file_exists(_copy):
+		return "a copy that can only be renamed stays"
+	_next_evening(sitting)
+	sitting.purse.add(1)
+	sitting.auto_save.keep_up(true)
+	return "" if _evening_in(_text(_copy)) == 1 else "the new market lost its own copy"
+
+
+func test_a_market_given_up_never_becomes_the_copy() -> String:
+	var sitting := _play_to_third()
+	# A folder in the way, so that the new market can't be written for a while.
+	# An empty one would be cleared away after the first try.
+	DirAccess.make_dir_absolute(_path + ".new")
+	_put("", _path + ".new/file")
+	sitting.auto_save.start_over(12)
+	for i in 3:
+		_next_evening(sitting)
+	if _evening_in(_text()) != 3:
+		return "the test needs the old market in the file"
+	DirAccess.remove_absolute(_path + ".new/file")
+	DirAccess.remove_absolute(_path + ".new")
+	sitting.auto_save.keep_up(true)
+	return "" if SavedMarket.from_text(_text()).market_seed == 12 and not FileAccess.file_exists(_copy) else "the old market is the copy now"
+
+
+func test_it_says_where_the_copy_went_if_only_that_could_be_moved() -> String:
+	_play_to_third()
+	_put("{\"version\": 999}")
+	var file := StuckMarket.new(_path)
+	var told := Sitting.new(_path, 12, file).told
+	return "" if told.contains("will not be saved") and told.contains(_aside(_copy).get_file()) else "it says '%s'" % told
+
+
+class StuckMarket extends MarketFile:
+	func _rename(from: String, to: String) -> bool:
+		return from != path and super(from, to)
 
 
 class StuckCopy extends MarketFile:
 	var is_stuck := true
+	var can_be_renamed := false
+
+	func _rename(from: String, to: String) -> bool:
+		return not (is_stuck and not can_be_renamed and from == copy_path()) and super(from, to)
 
 	func _remove(what: String) -> bool:
 		return not (is_stuck and what == copy_path()) and super(what)
@@ -292,7 +344,7 @@ func test_what_cannot_be_opened_or_moved_changes_nothing() -> String:
 ## After each step of every kind of writing, by a crash and by a power cut that
 ## empties what was only just written.
 func test_stopping_between_any_two_steps() -> String:
-	for what: String in ["next evening", "start over", "go back"]:
+	for what: String in ["next evening", "start over", "go back", "set aside"]:
 		for windows: bool in [false, true]:
 			for power_cut: bool in [false, true]:
 				var steps := 0
@@ -319,6 +371,10 @@ func _stop_during(what: String, steps: int, windows: bool) -> StoppingFile:
 		_put(HALF)
 		Sitting.new(_path, 12, file)
 		return file
+	if what == "set aside":
+		_put("{\"version\": 999}")
+		Sitting.new(_path, 12, file)
+		return file
 	sitting.auto_save.file = file
 	if what == "next evening":
 		_next_evening(sitting)
@@ -334,10 +390,12 @@ func _after_stopping(what: String, is_done: bool, power_cut: bool) -> String:
 	if what == "next evening":
 		if not (_is_at(again, 3) or _is_at(again, 4)) or (is_done and not power_cut and evening != 4):
 			return found
+		if not power_cut and again.told != "":
+			return found
 	elif what == "go back":
 		if not _is_at(again, 2):
 			return found
-	elif is_done and not _is_new(again):
+	elif (is_done or what == "set aside") and not _is_new(again):
 		return found
 	elif not _is_new(again) and not _is_at(again, 3):
 		return found

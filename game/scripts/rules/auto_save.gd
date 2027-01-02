@@ -88,7 +88,8 @@ func _begin_anew(newest: String, saved: SavedMarket, older: SavedMarket) -> Stri
 			continue
 		var aside := _set_aside(path)
 		if aside == "":
-			return told + ", and the file could not be moved out of the way, so this is a new one that will not be saved."
+			told += ", and the file could not be moved out of the way, so this is a new one that will not be saved."
+			return told if names.is_empty() else told + " Its older copy is now called %s." % names[0]
 		names.push_front("\"%s\"" % aside)
 	return told + ", so this is a new one, and the old %s kept as %s." % ["file is" if names.size() == 1 else "files are", " and ".join(names)]
 
@@ -132,13 +133,18 @@ func keep_up(last_chance := false) -> void:
 	_tried_at = Time.get_ticks_msec()
 	# Before the new market is written, or the old one could come back if that gets damaged.
 	if _copy_must_go:
-		_copy_must_go = not file.remove_copy()
+		# Under another name it can't come back either.
+		_copy_must_go = not file.remove_copy() and file.set_aside(file.copy_path()) == ""
 	var saved := SavedMarket.new(evenings.market_seed)
 	saved.layout = layout
 	saved.money = purse.money
 	saved.number = evenings.number
 	saved.crowd = evenings.crowd
-	if file.write(saved.to_text(), _evening_kept != evenings.number and _should_become_copy()):
+	var becomes_copy := _evening_kept != evenings.number and _should_become_copy()
+	if becomes_copy:
+		# The copy is this market's own from now on.
+		_copy_must_go = false
+	if file.write(saved.to_text(), becomes_copy):
 		_evening_kept = evenings.number
 
 
