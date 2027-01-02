@@ -46,14 +46,14 @@ Second half, ending in **0.3.0, the build the owner reviews**. They want more co
 - No hitch when something is moved on a large lot, and quicker checks (#60).
 - Three more stalls (#23), done. Then two more to make eight, for the quiet ends of a large lot (#59), after #50.
 - Four decorations, each with an effect of its own and a reason to pick it over a lantern (#50), after #60.
-- The neighbourhood, after #30: homes, lanes and the station in the new style (#57), then a bathhouse, a tobacco shop, a post box, a three-wheeled truck and a commuter train (#58). The trial's reviewer said that empty land around the market hurts more than the drawing, so give this real weight. If time runs short, cut from #58, not from #57.
+- The neighbourhood: homes, lanes and the station in the new style (#57), done. Then a bathhouse, a tobacco shop, a post box, a three-wheeled truck and a commuter train (#58). The trial's reviewer said that empty land around the market hurts more than the drawing, so give this real weight. If time runs short, cut from #58.
 - Save and carry on (#47, moved here from stage C), as there will be enough to do for more than one sitting. Done.
 - Another play through everything, like #34, last before 0.3.0 (#61). It also keeps the previous saved file, in case of a power cut while saving.
 - The player can see why a stall does well or badly (#49). Done.
 
-Done: #16 quicker checks (72 s to under 30 s on an idle machine), #19 mood brings people, #20 people go home one by one, #21 room in the toolbar, #23 three more stalls, #27 twice the detail, #28 paths and lanterns steer people, #29 see what a thing will do, #30 buying land, #31 evening light, #32 stalls and things of the time, #33 the visitors, #34 play through everything, #41 the art trial, #42 the new art's groundwork, #45 the stalls and gate in the new style, #47 saving, and #49 why a stall did well or badly.
+Done: #16 quicker checks (72 s to under 30 s on an idle machine), #19 mood brings people, #20 people go home one by one, #21 room in the toolbar, #23 three more stalls, #27 twice the detail, #28 paths and lanterns steer people, #29 see what a thing will do, #30 buying land, #31 evening light, #32 stalls and things of the time, #33 the visitors, #34 play through everything, #41 the art trial, #42 the new art's groundwork, #45 the stalls and gate in the new style, #47 saving, #49 why a stall did well or badly, and #57 the neighbourhood's homes, lanes and station.
 
-Order now (2027-01-02): #57 and #46 are being built, and #60 is ready. After #57: #58. After #60: #50, then #59, as these three change the rules or the catalogue. Last: #61, then 0.3.0. #51 (keys on Dvorak and Colemak) is for later.
+Order now (2027-01-02): #46 (waiting for its last review, in #65) and #58 are being built, and #60 is ready. After #60: #50, then #59, as these three change the rules or the catalogue. Last: #61, then 0.3.0. #51 (keys on Dvorak and Colemak) is for later.
 
 Measured on 2027-01-01, after #19 (12 markets, ten evenings):
 
@@ -85,7 +85,8 @@ For the project manager:
 - #49 was checked and approved on 2027-01-01. At 1080p the numbers of a selected stall hide half the gate and its sign; accepted, as it is only between evenings and while a stall is selected. It is the same with the new gate (#45). Looked at again after #30: the boards for land make way, and nothing overlaps.
 - #33 was checked and approved on 2027-01-02. Three people alike among 40 is left to chance (1 crowd in 500); accepted. A frame takes as long as before, about 150 ms at 1920×1080 on a busy machine without a graphics card. White cloth looks lavender in dark corners; #46 is to fix that.
 - #23 was checked and approved on 2027-01-02. Each of the three stalls has a spot where it does best, and none is the best buy everywhere. While 12×12 has room, more stalls take 14% more than land for the same money; accepted. Nobody who reads Japanese has checked the signs: say so in the playtest.
-- `tools/check.sh` took 56 and 65 s after #30 with builders at work (47 s before it), 103 s after #33 with two of them, and 130 s after #23. Nobody has timed it on a quiet machine since. #60 is to bring it well under 45 s. Don't raise the limit.
+- #57 was checked and approved on 2027-01-02. The bare ground of the lot is now the plainest thing on screen, most of all before anything is built. Look again after #50 and name it in the playtest. At 1920×1080 the station is nearly off screen at the start.
+- `tools/check.sh` took 60 s after #57 with one builder at work. Before that, it took 56 and 65 s after #30 with builders at work (47 s before it), 103 s after #33 with two of them, and 130 s after #23. Nobody has timed it on a quiet machine since. #60 is to bring it well under 45 s. Don't raise the limit.
 - For pictures: in `tools/screenshot.sh`, whole numbers in `click=` are the middle of a cell, so `click=9.5,10` is the middle of a stall at 9,10. To see a stall's numbers: `first evenings=3 go-on click=5.5,8`.
 - All issues for 0.3.0 are written. What is left is checking, removing `blocked` in the order above, and the release.
 - The owner was asked about the look in a comment on #41. If they answer, their answer wins: change #46 and #57 to match, and the visitors in an issue of their own. No answer means carry on.
