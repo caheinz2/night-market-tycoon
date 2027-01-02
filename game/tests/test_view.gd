@@ -105,7 +105,8 @@ func test_an_item_stays_on_whole_pixels_and_where_it_is() -> String:
 
 ## A click or a cell that fits one set has to fit the other.
 func test_both_sets_of_pictures_cover_the_same_spots() -> String:
-	for id: StringName in [&"bench", &"lantern", &"path"]:
+	for type in Catalogue.all():
+		var id := type.id
 		for facing in 4:
 			var full := ItemArt.picture(id, facing)
 			var small := ItemArt.picture(id, facing, true)
@@ -115,6 +116,44 @@ func test_both_sets_of_pictures_cover_the_same_spots() -> String:
 			if shared < 0.8:
 				return "%s facing %d: the sets share only %d%% of their shape" % [id, facing, shared * 100]
 	return ""
+
+
+## Only what cooks smokes, from the same spot in both sets, and not from thin air.
+func test_smoke_leaves_the_picture() -> String:
+	for type in Catalogue.all().filter(func(type: ItemType) -> bool: return type.is_stall()):
+		for facing in 4:
+			for small: bool in [false, true]:
+				var art := ItemArt.picture(type.id, facing, small)
+				if not ItemView.SMOKE.has(type.id):
+					if art.vent != Vector2.ZERO:
+						return "%s has a place for smoke" % type.id
+				elif not Rect2(art.offset, art.size()).grow(1.0).has_point(art.vent):
+					return "the smoke of %s facing %d starts at %s, outside its picture" % [type.id, facing, art.vent]
+	return ""
+
+
+## Halves that meet, with room for people to walk in between them.
+func test_the_gate_is_whole_and_can_be_walked_through() -> String:
+	var gate := GateView.new()
+	var problem := "" if gate.y_sort_enabled else "nobody can walk through the gate"
+	var right := gate.get_child(0) as Sprite2D
+	var left := gate.get_child(1) as Sprite2D
+	for small: bool in [true, false]:
+		gate.show_detail(small)
+		var art := PaintedArt.picture("gate-0", small)
+		var area := Rect2(left.position + left.offset * left.scale, left.region_rect.size * left.scale)
+		var other := Rect2(right.position + right.offset * right.scale, right.region_rect.size * right.scale)
+		if not is_equal_approx(area.end.x, other.position.x) or not is_equal_approx(area.position.y, other.position.y) \
+				or not area.merge(other).size.is_equal_approx(art.size()):
+			problem = "the halves of the gate are at %s and %s" % [area, other]
+		if area.position != area.position.round() or other.position != other.position.round():
+			problem = "the gate isn't on whole pixels"
+	# Someone in the middle of the gate is behind the near post and in front of the far one.
+	var between := IsoGrid.point_to_screen((Vector2(MarketLayout.GATE[0]) + Vector2(MarketLayout.GATE[1])) / 2.0 - Vector2(0.5, 0)).y
+	if not (right.position.y < between and between < left.position.y):
+		problem = "someone in the gate isn't between its posts"
+	gate.free()
+	return problem
 
 
 func test_the_view_picks_the_set_that_fits_its_pixels() -> String:

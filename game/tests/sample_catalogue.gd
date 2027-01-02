@@ -26,10 +26,12 @@ static func use() -> void:
 		[&"gravel", "Gravel", ItemType.Kind.GROUND, 1, 5, 0, &"path"],
 	]:
 		var about := "Something that isn't in the game, made up to see whether there is room."
-		types.append(ItemType.new(extra[0], extra[1], extra[2], extra[3], extra[4], about, extra[5]))
+		var type := ItemType.new(extra[0], extra[1], extra[2], extra[3], extra[4], about, extra[5])
+		types.append(type)
 		for facing in 4:
 			for small: bool in [false, true]:
-				ItemArt._pictures["%s %d%s" % [extra[0], facing, " small" if small else ""]] = ItemArt.picture(extra[6], facing, small)
+				var name := "%s-%d" % [type.id, facing] if type.has_front() else str(type.id)
+				PaintedArt._pictures[PaintedArt.file(name, small)] = ItemArt.picture(extra[6], facing, small)
 	Catalogue._all = types
 
 
