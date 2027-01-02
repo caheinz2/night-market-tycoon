@@ -46,6 +46,9 @@ THINGS = [
     Thing("yakitori", stalls.yakitori, size=(64, CELL), facings=(0, 1, 2, 3), vent=(20, 25, 54)),
     Thing("ramen", stalls.ramen, size=(64, CELL), facings=(0, 1, 2, 3), tall=90, vent=(51, 5, 85)),
     Thing("goldfish", stalls.goldfish, size=(64, CELL), facings=(0, 1, 2, 3)),
+    Thing("taiyaki", stalls.taiyaki, size=(64, CELL), facings=(0, 1, 2, 3), tall=90, vent=(20, 22, 30)),
+    Thing("shooting", stalls.shooting, size=(64, CELL), facings=(0, 1, 2, 3), tall=90),
+    Thing("toys", stalls.toys, size=(64, CELL), facings=(0, 1, 2, 3), tall=80),
     Thing("gate", stalls.gate, size=(64, CELL), facings=(0,), tall=90),
 ]
 
