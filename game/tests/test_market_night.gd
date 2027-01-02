@@ -3,6 +3,9 @@ extends RefCounted
 const Doing := Visitor.Doing
 const Kind := CrowdEvent.Kind
 
+# Filled by _seats_used.
+var _seats_counted: Dictionary[Vector3i, float] = {}
+
 
 # --- The night as a whole ---
 
@@ -518,7 +521,7 @@ func test_a_rest_lifts_the_mood_a_little_and_takes_no_food() -> String:
 	var before := visitor.mood
 	for i in 100:
 		night._act(visitor)
-		night._steps += 1
+		night._time += CrowdTuning.STEP
 		if visitor.doing == Doing.STROLLING:
 			break
 	if night.rests != 1 or night.seats_used != 0 or visitor.has_sat or visitor.resting or visitor.tired_at <= night.time():
@@ -891,6 +894,10 @@ func _choices_of_seat(layout: MarketLayout) -> Array[Vector2i]:
 ## How many sit down in an average night, with one bench and one stall whose
 ## customers stand at (3, 4).
 func _seats_used(bench: Vector2i, facing: int) -> float:
+	# Two tests ask about the same bench, and six nights take a while.
+	var asked := Vector3i(bench.x, bench.y, facing)
+	if _seats_counted.has(asked):
+		return _seats_counted[asked]
 	var layout := MarketLayout.new()
 	layout.place(&"yakitori", Vector2i(3, 3), Facing.DOWN_LEFT)
 	layout.place(&"bench", bench, facing)
@@ -899,7 +906,8 @@ func _seats_used(bench: Vector2i, facing: int) -> float:
 		var night := _night(layout, random_seed)
 		night.play_out()
 		total += night.seats_used
-	return total / 6.0
+	_seats_counted[asked] = total / 6.0
+	return _seats_counted[asked]
 
 
 func _market() -> MarketLayout:

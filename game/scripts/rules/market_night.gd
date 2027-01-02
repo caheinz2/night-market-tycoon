@@ -9,6 +9,7 @@ extends RefCounted
 ## tally, and someone just built over is still where they were.
 
 const Doing := Visitor.Doing
+const STEPS_TO_LOOK := roundi(CrowdTuning.LOOK_EVERY / CrowdTuning.STEP)
 
 ## Everyone on the lot now, in order of arrival.
 var visitors: Array[Visitor] = []
@@ -36,6 +37,8 @@ var _benches: Dictionary[int, AttendedItem] = {}
 # Where each lantern stands, to tell when one is new or has been moved.
 var _lanterns: Dictionary[int, Vector2i] = {}
 var _steps := 0
+# Asked for many times a step.
+var _time := 0.0
 # Who will come, in order of arrival. With their own random numbers the same
 # people come at the same times whatever the layout, so two layouts can be
 # compared fairly.
@@ -71,11 +74,11 @@ func _init(layout: MarketLayout, rng: RandomNumberGenerator, extra := 0) -> void
 
 ## Seconds since opening.
 func time() -> float:
-	return _steps * CrowdTuning.STEP
+	return _time
 
 
 func is_open() -> bool:
-	return time() < CrowdTuning.OPEN_FOR
+	return _time < CrowdTuning.OPEN_FOR
 
 
 func is_over() -> bool:
@@ -84,6 +87,7 @@ func is_over() -> bool:
 
 func step() -> void:
 	_steps += 1
+	_time = _steps * CrowdTuning.STEP
 	if _layout.version != _seen_version:
 		_take_in_changes()
 	while arrived < _coming.size() and _coming[arrived].time <= time():
@@ -165,7 +169,7 @@ func _act(visitor: Visitor) -> bool:
 		_let_go(visitor)
 	if _calls_it_a_night(visitor):
 		_go_home(visitor)
-	if is_open() and visitor.doing != Doing.LEAVING and (_steps + visitor.id) % roundi(CrowdTuning.LOOK_EVERY / CrowdTuning.STEP) == 0:
+	if (_steps + visitor.id) % STEPS_TO_LOOK == 0 and is_open() and visitor.doing != Doing.LEAVING:
 		_look_around(visitor)
 	match visitor.doing:
 		Doing.STROLLING:
@@ -192,7 +196,7 @@ func _act(visitor: Visitor) -> bool:
 
 ## Whether it is too late for someone. Whoever is served or eats finishes first.
 func _calls_it_a_night(visitor: Visitor) -> bool:
-	if not visitor.doing in [Doing.STROLLING, Doing.GOING_TO_STALL, Doing.QUEUEING]:
+	if visitor.doing != Doing.STROLLING and visitor.doing != Doing.GOING_TO_STALL and visitor.doing != Doing.QUEUEING:
 		return false
 	var late := visitor.queue_until if visitor.doing == Doing.QUEUEING else visitor.home_by
 	if not is_open():
@@ -284,6 +288,9 @@ func _somewhere_to_stroll(visitor: Visitor) -> Vector2i:
 		var on_path := CrowdTuning.PULL_PATH if _layout.ground_at(cell) != null else 0.0
 		pull += maxf(on_path, _senses.glow_at(cell) * CrowdTuning.PULL_LIGHT)
 		pull += _senses.smell_at(cell) * visitor.hunger * CrowdTuning.PULL_SMELL
+		# Where they have been only takes away from it.
+		if pull <= best_pull:
+			continue
 		for place in visitor.been:
 			if Vector2(place).distance_to(Vector2(cell)) < CrowdTuning.BEEN_THERE_REACH:
 				pull -= CrowdTuning.BEEN_THERE
