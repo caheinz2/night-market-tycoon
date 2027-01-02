@@ -68,6 +68,8 @@
 - What is kept between sittings is in `SavedMarket`. Check what you read: the file may be damaged.
   Raise its `VERSION` with every new key and every new thing in the `Catalogue`, or an older game would
   lose them without a word. Give a new key a default for files without it. A test reminds you.
+- `MarketFile` keeps an older copy beside the market. Change files on disk only through its `_put`, `_rename` and
+  `_remove`: `test_older_copy.gd` stops after each of those, as a crash or a power cut would.
 - The main scene only uses the player's own file when it is the game itself. A test that needs
   one sets `auto_save.file` before adding the scene; to run the game by hand, add `-- save=<path>`.
 - `tools/check.sh` should stay under 45 s on a quiet machine. It lists the slowest tests: look there first when it grows.

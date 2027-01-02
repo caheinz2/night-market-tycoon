@@ -13,7 +13,7 @@
 # `cell=x,y` centres the view, `key=R` presses a key, `point=x,y` and `click=x,y`
 # use the mouse at a cell, and `tool=bench` points at a tool button. `sixteen`
 # fills the toolbar with made-up things. `start-over` asks whether to, and `damaged`
-# starts with a saved market that can't be read.
+# starts with a saved market that can't be read, and `older` with one that has an older copy.
 # `people` shows thirty visitors in every pose instead of the game, others after `seed=7`.
 # `lot=20x16` gives the lot another size, and `lanes` fills the largest with a market of
 # several lanes. `money=9000` fills the purse.
