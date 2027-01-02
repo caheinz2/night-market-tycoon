@@ -1,7 +1,8 @@
 """Paints the game's art: python3 tools/art/paint.py
 
 Writes every picture to game/art/ twice, full size and half size in small/, and
-where each one goes to game/scripts/view/art_places.gd. Needs Python with numpy and Pillow.
+where each one goes to game/scripts/view/art_places.gd and, for the visitors,
+art_people.gd. Needs Python with numpy and Pillow.
 With nothing changed, the same pictures come out again.
 
     --check            only say whether the files are what the tool would make
@@ -18,11 +19,13 @@ import ground
 import looks
 import stalls
 import things
+import visitors
 from materials import Materials
 from painter import Painter
 
 GAME = pathlib.Path(__file__).parents[2] / "game"
 ART, PLACES = GAME / "art", GAME / "scripts/view/art_places.gd"
+PEOPLE = PLACES.with_name("art_people.gd")
 FULL, SMALL = 2, 1  # Pixels to a unit.
 GLOW = 254  # As SolidModel.GLOW_ALPHA.
 CELL = 32
@@ -105,8 +108,8 @@ def _on_diamond(tiles):
     return tiles
 
 
-def paint_all(scale):
-    """Pictures by name, and the places of those that stand and of their smoke."""
+def paint_all(scale, slots):
+    """Pictures by name, the places of those that stand and of their smoke, and where the visitors are in theirs."""
     m = Materials(Painter(1, 1, scale, (0, 0)))
     made = {
         "ground": paint_sheet(ground.tiles(m) + ground.grass_edges(m), ground.COLUMNS, m),
@@ -120,7 +123,13 @@ def paint_all(scale):
             made[name] = picture, faces
             if vent:
                 vents[name] = vent
-    return made, places, vents
+    for name in visitors.HELD:
+        color, there, normal, place = visitors.paint_held(name, scale)
+        made[f"held-{name}"] = _pixels(color, there * 255), _pixels((normal + 1) / 2, there * 255)
+        places[f"held-{name}"] = place
+    sheet, faces, people = visitors.pack(visitors.paint_all(slots, scale))
+    made["people"] = sheet, faces
+    return made, places, vents, people
 
 
 def write_places(places, vents):
@@ -132,6 +141,19 @@ def write_places(places, vents):
             lines += ["## Where smoke leaves it, counted in the same way."]
         lines += [f"const {name}: Dictionary[String, Vector2] = {{"]
         lines += [f'\t"{key}": Vector2({x}, {y}),' for key, (x, y) in of.items()] + ["}"]
+    return "\n".join(lines) + "\n"
+
+
+def write_people(slots, sets):
+    lines = ["class_name ArtPeople", "extends RefCounted", "## Made by tools/art/paint.py: don't change it here.", "",
+             "## What the pixels of people.png mean. Red is slot * STEP + how light it is, from 0 to TONES - 1.",
+             f"const STEP := {visitors.STEP_BITS}", f"const TONES := {visitors.TONES}",
+             "## The first are named for what PersonLook gives a colour. The others are the same for everyone.",
+             "const SLOTS: Array[String] = [" + ", ".join(f'"{code}"' for code in slots.slots) + "]",
+             "## By body/side/pose/arm or head/side, in pixels: left, top, width and height in people.png, where the top",
+             "## left goes from the feet or from the middle of the head, and for a body where its head and its hand are."]
+    for name, of in sets.items():
+        lines += [f"const {name}: Dictionary[String, Array] = {{"] + [f'\t"{key}": {value},' for key, value in of.items()] + ["}"]
     return "\n".join(lines) + "\n"
 
 
@@ -151,12 +173,12 @@ def main():
     options.add_argument("--faces", type=pathlib.Path)
     options.add_argument("--sheet", type=pathlib.Path)
     options = options.parse_args()
-    pictures, faces, places = {}, {}, {}
+    pictures, faces, places, people, slots = {}, {}, {}, {}, visitors.Slots()
     for scale, folder, name in ((FULL, "", "FULL"), (SMALL, "small/", "SMALL")):
-        made, places[name], vents = paint_all(scale)
+        made, places[name], vents, people[name] = paint_all(scale, slots)
         for key, (picture, facing) in made.items():
             pictures[f"{folder}{key}.png"], faces[f"{folder}{key}.png"] = picture, facing
-    code = write_places(places, vents)
+    code = {PLACES: write_places(places, vents), PEOPLE: write_people(slots, people)}
     if options.faces:
         for name, pixels in faces.items():
             (options.faces / name).parent.mkdir(parents=True, exist_ok=True)
@@ -166,15 +188,16 @@ def main():
     there = {str(f.relative_to(ART)) for f in ART.rglob("*.png")}
     if options.check:
         old = [name for name, pixels in pictures.items() if name not in there
-               or not np.array_equal(np.asarray(Image.open(ART / name).convert("RGBA")), pixels)]
-        old += sorted(there - set(pictures)) + ([PLACES.name] if not PLACES.exists() or PLACES.read_text() != code else [])
+               or not np.array_equal(np.asarray(Image.open(ART / name)), pixels)]
+        old += sorted(there - set(pictures)) + [file.name for file, text in code.items() if not file.exists() or file.read_text() != text]
         sys.exit("not what the tool makes: " + ", ".join(old) if old else None)
     for name in there - set(pictures):
         (ART / name).unlink()
         (ART / (name + ".import")).unlink(missing_ok=True)
     for name, pixels in pictures.items():
         save(pixels, ART / name)
-    PLACES.write_text(code)
+    for file, text in code.items():
+        file.write_text(text)
     print(f"{len(pictures)} pictures in {ART}")
 
 
@@ -182,7 +205,7 @@ def _sheet(pictures):
     """Everything that stands, full size above half size, at 4x and 8x."""
     rows = []
     for small in (False, True):
-        row = [Image.fromarray(a) for name, a in pictures.items() if name.startswith("small/") == small and "ground" not in name and "path" not in name]
+        row = [Image.fromarray(a) for name, a in pictures.items() if name.startswith("small/") == small and not any(flat in name for flat in ("ground", "path", "people"))]
         rows.append([a.resize((a.width * (8 if small else 4), a.height * (8 if small else 4)), Image.NEAREST) for a in row])
     sheet = Image.new("RGB", (max(sum(a.width + 10 for a in r) for r in rows), sum(max(a.height for a in r) + 10 for r in rows)), (90, 75, 85))
     y = 0

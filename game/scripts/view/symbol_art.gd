@@ -1,11 +1,10 @@
 class_name SymbolArt
 extends RefCounted
-## Small pictures of how people react, and of what they carry.
+## Small pictures of how people react.
 
 const COLORS: Dictionary[String, Color] = {
 	"Y": Color("ffe070"), "y": Color("d99a3a"), "R": Color("ff5a4a"), "P": Color("ff8fb0"),
-	"W": Color("fff6e0"), "w": Color("c98a55"), "b": Color("9a5a30"), "F": Color("ff8a3a"),
-	"A": Color("b5e2f5"), "N": Color("e8d8a0"),
+	"W": Color("fff6e0"), "w": Color("c98a55"),
 	"I": Color("4a90c8"), "E": Color("1c1830"),
 }
 const SYMBOLS: Dictionary[CrowdEvent.Kind, Array] = {
@@ -21,14 +20,6 @@ const SYMBOLS: Dictionary[CrowdEvent.Kind, Array] = {
 }
 ## A bench, as in NO_SEAT but not crossed out.
 const SEAT := ["wwwwwwwww", "wwwwwwwww", ".........", "wwwwwwwww", "wwwwwwwww", ".w.....w.", ".w.....w."]
-const CARRIED: Dictionary[StringName, Array] = {
-	&"yakitori": ["bb.", "bb.", "bb.", ".N."],
-	&"ramen": ["WWWW", "RWWR", ".WW."],
-	&"goldfish": [".W.", "AAA", "AFA", "AAA"],
-	&"taiyaki": ["yy.y", "yyyy", "WW.y"],
-	&"shooting": [".R.", "RWR", "RRR"],
-	&"toys": ["I.R", ".W.", "R.I", ".N.", ".N."],
-}
 
 static var _pictures: Dictionary[Variant, Texture2D] = {}
 
@@ -40,11 +31,6 @@ static func symbol(kind: CrowdEvent.Kind) -> Texture2D:
 ## There is a seat near enough.
 static func seat() -> Texture2D:
 	return _picture(&"seat", SEAT)
-
-
-## What someone carries away from a stall of this type.
-static func carried(type_id: StringName) -> Texture2D:
-	return _picture(type_id, CARRIED[type_id])
 
 
 static func _picture(key: Variant, rows: Array) -> Texture2D:

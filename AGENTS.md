@@ -16,6 +16,11 @@
 - **The small set**, one pixel to a unit, is for 1280×720 and for zooming out. Look at it at 1:1.
   Give a thing a `small` model of its own when parts of it are thinner than two units or closer
   together than that (slats, ribs, skewers, window bars): fewer, larger and plainer parts, with the same outline.
+- **Visitors** are bodies and heads in `tools/art/visitors.py`, all in `people.png`. Its pixels say which
+  cloth they are and how light, and `PersonArt` gives everyone a row of colours for that. Who wears what,
+  how often and in which colours is in `PersonLook`, which must not touch how people behave.
+  What a stall sells needs a picture in `HELD` there, named for the stall; it becomes `held-<stall>.png`.
+  `people` in `tools/screenshot.sh` shows thirty of them in every pose. Keep enough light clothes: dark ones sink into the night.
 - The ground is in `tools/art/ground.py`. A kind's tiles run on into each other, so noise has to
   start over at the edge of its patch. Keep large areas calm.
 - `--faces <folder>` also saves which way each pixel faces. The game doesn't use that yet (#46).

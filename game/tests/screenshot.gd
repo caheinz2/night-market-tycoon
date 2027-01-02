@@ -76,6 +76,8 @@ func _init() -> void:
 			main.evenings.crowd = int(arg.trim_prefix("crowd="))
 		elif arg.begins_with("night="):
 			_run_night(main, random_seed, float(arg.trim_prefix("night=")))
+		elif arg == "people":
+			_show_people(main, random_seed)
 		elif arg == "previews":
 			SampleMarket.add_previews(main.lot)
 		elif arg.begins_with("key="):
@@ -128,6 +130,40 @@ func _run_night(main: Node, random_seed: int, seconds: float) -> void:
 		if main.evenings.summary == null:
 			main._process(FRAME)
 	main.night_run.toggle_pause()
+
+
+## Thirty visitors on a plain ground in the evening light, each in every pose, from in front and behind.
+func _show_people(main: Node, random_seed: int) -> void:
+	const Pose := PersonArt.Pose
+	const POSES: Array[Array] = [  # Pose, from in front, what they hold, and whether they take a bite.
+		[Pose.STAND, true, &"", false], [Pose.STEP_LEFT, true, &"", false], [Pose.STEP_RIGHT, true, &"yakitori", false],
+		[Pose.STAND, true, &"goldfish", false], [Pose.STAND, true, &"yakitori", true], [Pose.SIT, true, &"ramen", false],
+		[Pose.SIT, true, &"ramen", true], [Pose.STAND, false, &"", false], [Pose.STEP_LEFT, false, &"", false],
+		[Pose.STEP_RIGHT, false, &"goldfish", false], [Pose.STAND, false, &"yakitori", false], [Pose.SIT, false, &"ramen", false],
+	]
+	main.visible = false
+	for part in main.get_children():
+		if part is CanvasItem or part is CanvasLayer:
+			part.visible = false
+	main.set_process(false)
+	EveningLight.show_sky(0.1)
+	var sheet := Node2D.new()
+	sheet.scale = Vector2.ONE * 2 / root.content_scale_factor
+	var layer := CanvasLayer.new()
+	root.add_child(layer)
+	var ground := ColorRect.new()
+	ground.color = Color("6a5250")
+	ground.size = root.get_visible_rect().size
+	layer.add_child(ground)
+	layer.add_child(sheet)
+	for i in 30:
+		var art := PersonArt.new(hash(random_seed * 1000 + i))
+		for j in POSES.size():
+			var figure := PersonFigure.new(art)
+			figure.position = Vector2(16 + i * 31.5, 42 + j * 44 - (10 if POSES[j][0] == Pose.SIT else 0))
+			figure.show_as(POSES[j][0], true, POSES[j][1], true, POSES[j][1], POSES[j][2], POSES[j][3])
+			sheet.add_child(figure)
+	PersonArt.show_colors()
 
 
 func _mouse(at: Vector2, click: bool) -> void:

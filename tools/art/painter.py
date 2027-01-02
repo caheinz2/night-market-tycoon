@@ -29,10 +29,11 @@ class Ramps:
         key = (code, contrast, glow)
         if key not in self.known:
             self.known[key] = len(self.colors)
-            self.colors.append(self._make(rgb(code), contrast, glow))
+            self.colors.append(self.mixed(rgb(code), contrast, glow))
         return self.known[key]
 
-    def _make(self, color, contrast, glow):
+    @staticmethod
+    def mixed(color, contrast=1.0, glow=False):
         row = []
         for i in range(TONES):
             step = (i - TONES // 2) / (TONES // 2) * contrast
@@ -218,6 +219,8 @@ class Painter:
     def cone(self, low, high, r0, r1, look, squash=1.0):
         """From one point to another, with a radius at each. `squash` flattens it in y."""
         low, high = np.asarray(low, float), np.asarray(high, float)
+        if high[2] < low[2] and abs((high - low)[:2]).sum() <= 1e-6:
+            low, high, r0, r1 = high, low, r1, r0
         length = np.linalg.norm(high - low)
         tilt = along(high - low) if abs((high - low)[:2]).sum() > 1e-6 else np.eye(3)
         m = self.base @ tilt
