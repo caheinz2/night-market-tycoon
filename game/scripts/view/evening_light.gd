@@ -14,8 +14,8 @@ const SKY: Array[Color] = [Color(1.0, 0.90, 0.94), Color(0.60, 0.57, 0.80), Colo
 ## The colour that full light gives instead of the sky's. Brighter than any
 ## sky, so that more light never looks darker.
 const LAMP := Color(2.12, 1.56, 0.84)
-## The same on white things, which that would turn lemon yellow.
-const PALE_LAMP := Color(1.9, 1.5, 1.06)
+## The same on white and blue things, which that would turn lemon yellow and grey-green.
+const PALE_LAMP := Color(1.9, 1.5, 1.14)
 ## Above 1 keeps middling light dimmer, so that lanterns make pools.
 const POOLS := 1.0
 ## How much of the lamplight a side gets that is turned away, and how much more when it
@@ -76,7 +76,8 @@ vec3 in_light_from(vec3 color, vec2 spot, vec3 faces) {
 	vec3 way = light.gba * 2.0 - 1.0;
 	float gets = TURNED_AWAY + TURNED_TO * max(0.0, dot(faces, way)) + FROM_AROUND * (1.0 - min(1.0, length(way)));
 	float pale = clamp((min(color.r, min(color.g, color.b)) - 0.45) * 6.0, 0.0, 1.0);
-	return color * mix(mix(sky, pale_sky, pale), mix(lamp, pale_lamp, pale), min(MOST_LIGHT, light.r * gets));
+	float bluish = clamp((color.b - 0.45) * 5.0, 0.0, 1.0);
+	return color * mix(mix(sky, pale_sky, pale), mix(lamp, pale_lamp, bluish), min(MOST_LIGHT, light.r * gets));
 }
 
 // A way on screen as one along x and y of the lot.
