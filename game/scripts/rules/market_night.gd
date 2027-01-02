@@ -45,6 +45,8 @@ var _time := 0.0
 var _coming: Array[Arrival] = []
 var _events: Array[CrowdEvent] = []
 var _moods_of_gone := 0.0
+# The one look around at a time, so that it isn't made anew for every stall.
+var _look := MarketSenses.Look.new()
 
 
 class Arrival:
@@ -163,16 +165,17 @@ func _arrive() -> void:
 
 ## One step for one visitor. Returns true once they have left.
 func _act(visitor: Visitor) -> bool:
-	if visitor.food != &"" and time() >= visitor.food_until:
+	if visitor.food != &"" and _time >= visitor.food_until:
 		visitor.food = &""
 	if not is_open() and visitor.doing == Doing.GOING_TO_STALL:
 		_let_go(visitor)
 	if _calls_it_a_night(visitor):
 		_go_home(visitor)
-	if (_steps + visitor.id) % STEPS_TO_LOOK == 0 and is_open() and visitor.doing != Doing.LEAVING:
-		_look_around(visitor)
-	elif (_steps + visitor.id) % STEPS_TO_LOOK == 0 and _still_buys_goods(visitor):
-		_look_around(visitor, true)
+	if (_steps + visitor.id) % STEPS_TO_LOOK == 0:
+		if is_open() and visitor.doing != Doing.LEAVING:
+			_look_around(visitor)
+		elif _still_buys_goods(visitor):
+			_look_around(visitor, true)
 	match visitor.doing:
 		Doing.STROLLING:
 			_stroll(visitor)
@@ -214,26 +217,36 @@ func _still_buys_goods(visitor: Visitor) -> bool:
 
 
 func _look_around(visitor: Visitor, only_goods := false) -> void:
+	var pos := visitor.pos
+	var known := visitor.known
 	for stall in _senses.stalls:
 		if only_goods and _stalls[stall.id].type.kind != ItemType.Kind.GOODS_STALL:
 			continue
-		if visitor.known.has(stall.id):
-			tallies[stall.id].add_later_look(visitor.id, _senses.chances_if_changed(stall, visitor.pos))
+		var distance := pos.distance_to(stall.middle)
+		var knows := known.has(stall.id)
+		if distance > stall.reach and distance > StallTally.LANTERN_DRAWS_FROM:
+			# Most stalls of a large market. Their luck is drawn all the same, so
+			# that how far off one is doesn't change what else they do.
+			if not knows:
+				visitor.rng.randf()
 			continue
-		var chance := _senses.chance_to_notice(stall, visitor.pos)
-		var distance := visitor.pos.distance_to(stall.middle)
+		var tally := tallies[stall.id]
+		_senses.look_at(stall, pos, _look)
+		if knows:
+			tally.add_later_look(visitor.id, _look)
+			continue
 		if distance <= CrowdTuning.SIGHT_DARK:
-			tallies[stall.id].add_near(visitor.id)
+			tally.add_near(visitor.id)
 		if distance <= StallTally.LANTERN_DRAWS_FROM:
-			tallies[stall.id].add_in_reach(visitor.id)
-		if visitor.rng.randf() < chance:
-			visitor.known[stall.id] = true
-			visitor.stay_interested(time())
-			tallies[stall.id].add_noticed(visitor.id)
-			tallies[stall.id].add_caught(visitor.id, chance, _senses.chances_if_changed(stall, visitor.pos))
+			tally.add_in_reach(visitor.id)
+		if visitor.rng.randf() < _look.chance:
+			known[stall.id] = true
+			visitor.stay_interested(_time)
+			tally.add_noticed(visitor.id)
+			tally.add_caught(visitor.id, _look)
 			_report(CrowdEvent.Kind.NOTICED, visitor, stall.id)
 		else:
-			tallies[stall.id].add_missed(visitor.id, chance, _senses.chances_if_changed(stall, visitor.pos))
+			tally.add_missed(visitor.id, _look)
 	if only_goods or (visitor.doing == Doing.STROLLING and visitor.food == &""):
 		_choose_stall(visitor, only_goods)
 
@@ -242,14 +255,15 @@ func _choose_stall(visitor: Visitor, only_goods := false) -> void:
 	var best: AttendedItem = null
 	var best_worth := CrowdTuning.WORTH_IT
 	for id in visitor.known:
-		if visitor.put_off.get(id, 0.0) > time() or (only_goods and _stalls[id].type.kind != ItemType.Kind.GOODS_STALL):
+		var stall := _stalls[id]
+		if visitor.put_off.get(id, 0.0) > _time or (only_goods and stall.type.kind != ItemType.Kind.GOODS_STALL):
 			continue
-		var worth := _worth(visitor, _stalls[id])
+		var worth := _worth(visitor, stall)
 		if worth > best_worth:
-			best = _stalls[id]
+			best = stall
 			best_worth = worth
 		elif worth <= CrowdTuning.WORTH_IT:
-			_note_if_queue_is_why(visitor, _stalls[id])
+			_note_if_queue_is_why(visitor, stall)
 	if best != null:
 		visitor.doing = Doing.GOING_TO_STALL
 		visitor.item_id = best.id
@@ -257,16 +271,19 @@ func _choose_stall(visitor: Visitor, only_goods := false) -> void:
 
 ## How much someone wants to go to a stall, given its queue and the walk.
 func _worth(visitor: Visitor, stall: AttendedItem) -> float:
-	if stall.people.size() >= stall.places():
+	if stall.people.size() >= stall.places:
 		return 0.0
 	return _worth_without_queue(visitor, stall) - stall.people.size() * CrowdTuning.QUEUE_DISLIKE / visitor.patience
 
 
 func _worth_without_queue(visitor: Visitor, stall: AttendedItem) -> float:
-	if stall.line.is_empty() or not _map.can_walk(visitor.cell(), stall.line[0]):
+	if stall.line.is_empty():
+		return 0.0
+	var here := visitor.cell()
+	if not _map.can_walk(here, stall.line[0]):
 		return 0.0
 	return (_need(visitor, stall.type) * visitor.taste[stall.type.id]
-			- _map.distance(visitor.cell(), stall.line[0]) * CrowdTuning.WALK_DISLIKE)
+			- _map.distance(here, stall.line[0]) * CrowdTuning.WALK_DISLIKE)
 
 
 static func _need(visitor: Visitor, type: ItemType) -> float:
@@ -283,7 +300,7 @@ static func _need(visitor: Visitor, type: ItemType) -> float:
 func _note_if_queue_is_why(visitor: Visitor, stall: AttendedItem) -> void:
 	if not stall.people.is_empty() and _worth_without_queue(visitor, stall) > CrowdTuning.WORTH_IT:
 		tallies[stall.id].add_put_off_by_queue(visitor.id)
-		if stall.type.queues_straight and stall.people.size() >= stall.places() and StallSpot.is_cramped(stall.places()):
+		if stall.type.queues_straight and stall.people.size() >= stall.places and StallSpot.is_cramped(stall.places):
 			tallies[stall.id].add_found_no_room(visitor.id)
 
 
@@ -317,6 +334,7 @@ func _stroll(visitor: Visitor) -> void:
 ## Compares a few places nearby and drifts to the one that draws them most.
 func _somewhere_to_stroll(visitor: Visitor) -> Vector2i:
 	var here := visitor.cell()
+	var size := _layout.size
 	var best := here
 	var best_pull := -INF
 	for i in CrowdTuning.STROLL_CHOICES:
@@ -324,11 +342,11 @@ func _somewhere_to_stroll(visitor: Visitor) -> Vector2i:
 				visitor.rng.randi_range(-CrowdTuning.STROLL_REACH, CrowdTuning.STROLL_REACH),
 				visitor.rng.randi_range(-CrowdTuning.STROLL_REACH, CrowdTuning.STROLL_REACH))
 		var pull := visitor.rng.randf() * CrowdTuning.PULL_CHANCE
-		if cell == here or not _layout.is_inside(cell) or not _map.can_walk(here, cell):
+		if cell == here or cell.x < 0 or cell.y < 0 or cell.x >= size.x or cell.y >= size.y or not _map.can_walk(here, cell):
 			continue
 		# The stronger one, not both: otherwise a lit street holds on to everyone,
 		# and neither a dark lane nor a lantern on grass gets them to leave it.
-		var on_path := CrowdTuning.PULL_PATH if _layout.ground_at(cell) != null else 0.0
+		var on_path := CrowdTuning.PULL_PATH if _map.is_paved(cell) else 0.0
 		pull += maxf(on_path, _senses.glow_at(cell) * CrowdTuning.PULL_LIGHT)
 		pull += _senses.smell_at(cell) * visitor.hunger * CrowdTuning.PULL_SMELL
 		# Where they have been only takes away from it.
@@ -552,11 +570,18 @@ func _follow(visitor: Visitor, route: WalkMap.Route, to: Vector2) -> bool:
 func _take_in_changes() -> void:
 	_seen_version = _layout.version
 	rearranged = _steps > 0
-	_map = WalkMap.new(_layout)
-	_stroll_map = WalkMap.new(_layout, CrowdTuning.STROLL_OFF_PATH, _map)
+	if _map == null or not _map.is_for(_layout.size):
+		_map = WalkMap.new(_layout)
+		_stroll_map = WalkMap.new(_layout, CrowdTuning.STROLL_OFF_PATH, _map)
+	else:
+		_map.take_in(_layout)
+		_stroll_map.take_in(_layout, _map)
 	_senses = MarketSenses.new(_layout)
 	for visitor in visitors:
-		visitor.next_cell = Visitor.NOWHERE
+		# Whoever still can goes on to their next cell, and looks up the new way there.
+		# If all did so now, the game would stop for a moment.
+		if visitor.next_cell != Visitor.NOWHERE and not _map.is_step(visitor.cell(), visitor.next_cell):
+			visitor.next_cell = Visitor.NOWHERE
 		if not visitor.squeezing and not _layout.is_walkable(visitor.cell()):
 			_nudge_aside(visitor)
 		if visitor.stroll_to != Visitor.NOWHERE and not _map.can_walk(visitor.cell(), visitor.stroll_to):

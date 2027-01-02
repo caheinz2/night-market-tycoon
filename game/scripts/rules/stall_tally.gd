@@ -89,32 +89,41 @@ func add_in_reach(visitor_id: int) -> void:
 	_in_reach[visitor_id] = true
 
 
-## Someone looked around and missed it, with this chance to notice it, and these
-## if it had been different.
-func add_missed(visitor_id: int, chance: float, chances_if: PackedFloat64Array) -> void:
+## Someone looked around and missed it.
+func add_missed(visitor_id: int, look: MarketSenses.Look) -> void:
 	# They did miss it, so only what is added to the chance can change that.
-	_add_look(visitor_id, chances_if, func(other: float) -> float: return minf(1.0, (1.0 - other) / (1.0 - chance)))
+	var missed := _missed_by(visitor_id)
+	var chance_to_miss := 1.0 - look.chance
+	missed[0] *= minf(1.0, (1.0 - look.if_lit) / chance_to_miss)
+	missed[1] *= minf(1.0, (1.0 - look.turned_1) / chance_to_miss)
+	missed[2] *= minf(1.0, (1.0 - look.turned_2) / chance_to_miss)
+	missed[3] *= minf(1.0, (1.0 - look.turned_3) / chance_to_miss)
 
 
 ## The same for the look that caught it.
-func add_caught(visitor_id: int, chance: float, chances_if: PackedFloat64Array) -> void:
-	_add_look(visitor_id, chances_if, func(other: float) -> float: return 1.0 - minf(1.0, other / chance))
+func add_caught(visitor_id: int, look: MarketSenses.Look) -> void:
+	var missed := _missed_by(visitor_id)
+	missed[0] *= 1.0 - minf(1.0, look.if_lit / look.chance)
+	missed[1] *= 1.0 - minf(1.0, look.turned_1 / look.chance)
+	missed[2] *= 1.0 - minf(1.0, look.turned_2 / look.chance)
+	missed[3] *= 1.0 - minf(1.0, look.turned_3 / look.chance)
 
 
 ## And for later ones. Someone who would have missed it at first might have
 ## noticed it then.
-func add_later_look(visitor_id: int, chances_if: PackedFloat64Array) -> void:
-	_add_look(visitor_id, chances_if, func(other: float) -> float: return 1.0 - other)
+func add_later_look(visitor_id: int, look: MarketSenses.Look) -> void:
+	var missed := _missed_by(visitor_id)
+	missed[0] *= 1.0 - look.if_lit
+	missed[1] *= 1.0 - look.turned_1
+	missed[2] *= 1.0 - look.turned_2
+	missed[3] *= 1.0 - look.turned_3
 
 
-func _add_look(visitor_id: int, chances_if: PackedFloat64Array, chance_to_miss: Callable) -> void:
+## To be changed in place. In the order of StallSpot.Change.
+func _missed_by(visitor_id: int) -> PackedFloat64Array:
 	if not _missed_if.has(visitor_id):
-		var certain := PackedFloat64Array()
-		certain.resize(chances_if.size())
-		certain.fill(1.0)
-		_missed_if[visitor_id] = certain
-	for i in chances_if.size():
-		_missed_if[visitor_id][i] *= chance_to_miss.call(chances_if[i])
+		_missed_if[visitor_id] = PackedFloat64Array([1.0, 1.0, 1.0, 1.0])
+	return _missed_if[visitor_id]
 
 
 ## How many more people would have noticed it with one of StallSpot.Change, less

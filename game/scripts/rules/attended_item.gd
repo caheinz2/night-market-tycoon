@@ -10,6 +10,8 @@ var facing: int
 var line: Array[Vector2i] = []
 ## In order of arrival. For a bench this includes people on their way to it.
 var people: Array[Visitor] = []
+## How many can stand in line. Nobody joins a full one.
+var places := 0
 
 
 func _init(item: PlacedItem) -> void:
@@ -25,6 +27,11 @@ func is_where(item: PlacedItem) -> bool:
 
 ## Lays the line straight ahead from the front, bending only around obstacles.
 func lay_line(layout: MarketLayout, map: WalkMap) -> void:
+	_find_line(layout, map)
+	places = 1 + int((line.size() - 1) / type.queue_spacing)
+
+
+func _find_line(layout: MarketLayout, map: WalkMap) -> void:
 	line.clear()
 	for front in layout.front_cells(id):
 		# A front that can be reached from the gate beats one that can't.
@@ -61,11 +68,6 @@ func _lay_straight(layout: MarketLayout, map: WalkMap) -> void:
 		if straight.size() > best.size():
 			best = straight
 	line = best
-
-
-## How many can stand in line. Nobody joins a full one.
-func places() -> int:
-	return 1 + int((line.size() - 1) / type.queue_spacing)
 
 
 ## Where the person with this many others before them stands. Once the line is

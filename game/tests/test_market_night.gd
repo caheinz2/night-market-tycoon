@@ -328,8 +328,8 @@ func test_a_straight_queue_takes_the_roomier_side_and_nobody_joins_a_full_one() 
 	layout.place(&"bench", Vector2i(5, 8))
 	var night := _night(layout)
 	var stall := night._stalls[1]
-	if stall.line != [Vector2i(5, 5), Vector2i(5, 6), Vector2i(5, 7)] or stall.places() != 3:
-		return "%d places in %s" % [stall.places(), stall.line]
+	if stall.line != [Vector2i(5, 5), Vector2i(5, 6), Vector2i(5, 7)] or stall.places != 3:
+		return "%d places in %s" % [stall.places, stall.line]
 	var visitor := Visitor.new(9, 9, 0.0)
 	visitor.pos = Vector2(5, 7)
 	visitor.fun = 1.0
