@@ -2,6 +2,7 @@
 
 Newest first. Each entry: date, what was decided, why, who decided, and how hard it is to undo.
 
+- **2027-01-02 · Land needn't beat stalls while the lot has room, but it must once the lot is full** (PM guess). For the same ¥7,420, stalls took 14% more than a strip of land (#23). Room is what land is for, so the prices stay until #61 has measured a full lot. The aim there: a filled strip pays for itself in about ten evenings. Easy to change: it is in `Land`.
 - **2027-01-02 · What sets a stall apart is data on it** (Claude). Serving time, how much it satisfies, whether people want a seat, how far off it is seen and how its queue stands are in the `Catalogue`, and the rules ask for those, never for a name. Easy to change.
 - **2027-01-02 · Taiyaki ¥400 a stall and ¥20 each, shooting ¥1,200 and ¥50, toys and masks ¥700 and ¥25** (Claude). Measured in four spots: toys and taiyaki pay back first on a street, taiyaki and ramen in a dim spot by the gate, the gallery in a far dark corner. At ¥40, toys were the best buy nearly everywhere. Easy to change: it is in `Catalogue`.
 - **2027-01-02 · Toys and masks only sell to people who have eaten or played, also on their way home** (Claude). Nobody else on the way home stops for anything. A toy stall alone sells nothing: its line in the toolbar, its report and the summary say what is missing. With any food or game stall around, its report is about its spot. Easy to change: it is in `MarketNight`.
