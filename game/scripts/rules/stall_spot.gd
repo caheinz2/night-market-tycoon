@@ -1,0 +1,39 @@
+class_name StallSpot
+extends RefCounted
+## Where a stall stands and what matters around it, to tell later whether that has
+## changed, and what could be done about it.
+
+## What might get a stall noticed more: a lantern beside it, or turning it by one,
+## two or three quarters.
+enum Change { LANTERN, TURN_1, TURN_2, TURN_3 }
+
+## A lantern this near is one for the stall.
+const AROUND := 3.0
+
+var cell: Vector2i
+var facing: int
+var brightness: float
+## How many lanterns are around it.
+var lanterns := 0
+## How many stalls of its kind there are, with itself.
+var alike := 0
+
+
+func _init(layout: MarketLayout, item: PlacedItem, p_brightness: float) -> void:
+	cell = item.cell
+	facing = item.facing
+	brightness = p_brightness
+	for other in layout.items():
+		if other.type == item.type:
+			alike += 1
+		elif other.type.kind == ItemType.Kind.LIGHT:
+			lanterns += int(other.middle().distance_to(item.middle()) <= AROUND)
+
+
+static func of(layout: MarketLayout, id: int) -> StallSpot:
+	var item := layout.find(id)
+	return null if item == null else StallSpot.new(layout, item, MarketSenses.new(layout).stall(id).brightness)
+
+
+func is_same_place(other: StallSpot) -> bool:
+	return other != null and other.cell == cell and other.facing == facing

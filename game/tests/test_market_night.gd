@@ -1010,7 +1010,7 @@ func _send_to_queue(night: MarketNight, most: int) -> void:
 			visitor.item_id = 1
 			visitor.waited = 0.0
 			stall.people.append(visitor)
-			night.tallies[1].queued += 1
+			night.tallies[1].add_queued(visitor.id)
 
 
 func _run_until_queue(night: MarketNight, length: int) -> bool:

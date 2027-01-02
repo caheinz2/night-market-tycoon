@@ -210,11 +210,16 @@ func _look_around(visitor: Visitor) -> void:
 	for stall in _senses.stalls:
 		if visitor.known.has(stall.id):
 			continue
-		if visitor.rng.randf() < _senses.chance_to_notice(stall, visitor.pos):
+		var chance := _senses.chance_to_notice(stall, visitor.pos)
+		if visitor.pos.distance_to(stall.middle) <= CrowdTuning.SIGHT_DARK:
+			tallies[stall.id].add_near(visitor.id)
+		if visitor.rng.randf() < chance:
 			visitor.known[stall.id] = true
 			visitor.stay_interested(time())
 			tallies[stall.id].add_noticed(visitor.id)
 			_report(CrowdEvent.Kind.NOTICED, visitor, stall.id)
+		else:
+			tallies[stall.id].add_missed(visitor.id, chance, _senses.chances_if_changed(stall, visitor.pos))
 	if visitor.doing == Doing.STROLLING and visitor.food == &"":
 		_choose_stall(visitor)
 
@@ -229,6 +234,8 @@ func _choose_stall(visitor: Visitor) -> void:
 		if worth > best_worth:
 			best = _stalls[id]
 			best_worth = worth
+		elif worth <= CrowdTuning.WORTH_IT:
+			_note_if_queue_is_why(visitor, _stalls[id], worth)
 	if best != null:
 		visitor.doing = Doing.GOING_TO_STALL
 		visitor.item_id = best.id
@@ -242,6 +249,12 @@ func _worth(visitor: Visitor, stall: AttendedItem) -> float:
 	return (need * visitor.taste[stall.type.id]
 			- stall.people.size() * CrowdTuning.QUEUE_DISLIKE / visitor.patience
 			- _map.distance(visitor.cell(), stall.line[0]) * CrowdTuning.WALK_DISLIKE)
+
+
+## Only for the tally, when a stall isn't worth it to someone.
+func _note_if_queue_is_why(visitor: Visitor, stall: AttendedItem, worth: float) -> void:
+	if worth + stall.people.size() * CrowdTuning.QUEUE_DISLIKE / visitor.patience > CrowdTuning.WORTH_IT:
+		tallies[stall.id].add_put_off_by_queue(visitor.id)
 
 
 # --- Strolling ---
@@ -314,12 +327,14 @@ func _approach_stall(visitor: Visitor) -> void:
 	if visitor.cell() != Vector2i(end.round()):
 		return
 	# The queue may have grown on the way.
-	if _worth(visitor, stall) > CrowdTuning.WORTH_IT:
+	var worth := _worth(visitor, stall)
+	if worth > CrowdTuning.WORTH_IT:
 		visitor.doing = Doing.QUEUEING
 		visitor.waited = 0.0
 		stall.people.append(visitor)
-		tallies[stall.id].queued += 1
+		tallies[stall.id].add_queued(visitor.id)
 	else:
+		_note_if_queue_is_why(visitor, stall, worth)
 		visitor.put_off[stall.id] = time() + CrowdTuning.PUT_OFF_FOR
 		_let_go(visitor)
 
@@ -346,7 +361,7 @@ func _queue(visitor: Visitor) -> void:
 
 func _sell(visitor: Visitor) -> void:
 	var stall := _stalls[visitor.item_id]
-	tallies[stall.id].add_sale()
+	tallies[stall.id].add_sale(visitor.id)
 	visitor.has_bought = true
 	visitor.stay_interested(time())
 	visitor.leave_at += CrowdTuning.STAY_LONGER
@@ -521,7 +536,7 @@ func _take_in_changes() -> void:
 			_stalls[item.id] = AttendedItem.new(item)
 			_stalls[item.id].lay_line(_layout, _map)
 			if not tallies.has(item.id):
-				tallies[item.id] = StallTally.new(item.type)
+				tallies[item.id] = StallTally.new(item.type, StallSpot.new(_layout, item, _senses.stall(item.id).brightness))
 				tallies[item.id].stood_all_night = not rearranged
 		elif item.type.kind == ItemType.Kind.SEAT and not _benches.has(item.id):
 			_benches[item.id] = AttendedItem.new(item)
