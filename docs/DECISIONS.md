@@ -2,6 +2,7 @@
 
 Newest first. Each entry: date, what was decided, why, who decided, and how hard it is to undo.
 
+- **2027-01-02 · Speed comes before decorations** (PM guess). Moving something on the largest lot stops the game for about 71 ms, just when the player is watching, and the checks are over their limit. #60 fixes both before #50 and #59 add more rules and tests. The price is that decorations come one issue later. Easy to change.
 - **2027-01-01 · Land is bought in strips of four cells, away from the gate or along the street** (Claude). The lot stays a rectangle from 12×12 to 20×20, so there are only nine sizes to save, draw and test, and the gate and everything placed stay put. Until one side is full there are two strips to choose from. Hard to undo once people have saved larger markets.
 - **2027-01-01 · The first land costs ¥4,080 or ¥4,560, all of it about ¥28,000** (Claude). By the cell: dearer along the street, as that is nearer the station, and 12 more a cell with each strip. The first takes two to four good evenings. Easy to change: it is in `Land`.
 - **2027-01-01 · One more person can come for every two cells bought, up to 248** (Claude). That keeps the lanes about as busy as today's lot at 120. A crowd still grows by 15 an evening at most. Easy to change: `CrowdTuning.VISITORS_PER_NEW_CELL`.
