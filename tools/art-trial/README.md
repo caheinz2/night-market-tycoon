@@ -1,6 +1,6 @@
 # The art trial (#41)
 
-**The game's own art is made by `tools/art/` since #42**, which took over the painter, the materials, the lantern and the bench. The stalls and the people followed in #45. What is left here is the start for the visitors' clothes (`crowd` in `corner.py`, #33) and the lamplight (`lamp_light` in `tools/art/looks.py`, #46).
+**The game's own art is made by `tools/art/` since #42**, which took over the painter, the materials, the lantern and the bench. The stalls and the people followed in #45. The visitors followed in #33 (`tools/art/visitors.py`). What is left here is the lamplight (`lamp_light` in `tools/art/looks.py`, #46).
 
 One corner of the market drawn in several ways. Nothing in the game uses this.
 It needs Python with numpy and Pillow, and the pictures are in `docs/pictures/art-trial/`.

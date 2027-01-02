@@ -1,7 +1,8 @@
 class_name HiddenPeople
 extends Node2D
-## The people behind a stall, drawn faintly over it with a light outline. A stall facing away
-## has its queue behind it, and that is the crowd the player needs to see.
+## The heads of the people behind a stall, as light outlines over it. A stall facing away
+## has its queue behind it, and that is the crowd the player needs to see. Whole bodies
+## would hide the vendor, the food and the sign, and turn into a tangle in a queue.
 ##
 ## Belongs in the stall's ItemView, so nearer things still cover it.
 
@@ -27,7 +28,7 @@ void fragment() {
 	vec2 spot = (at - cover_at) / cover_size;
 	bool on_cover = all(greaterThan(spot, vec2(0.0))) && all(lessThan(spot, vec2(1.0)));
 	bool hidden = on_cover && textureLod(cover, spot, 0.0).a > 0.99 && inside;
-	COLOR = vec4(line.rgb, hidden ? (line_here ? 0.5 : 0.08) * COLOR.a : 0.0);
+	COLOR = vec4(line.rgb, hidden ? (line_here ? 0.6 : 0.16) * COLOR.a : 0.0);
 }"
 
 static var _shader: Shader
@@ -61,4 +62,4 @@ func show_people(behind: Array[PersonView]) -> void:
 func _draw() -> void:
 	var origin := (get_parent() as Node2D).position
 	for person in people:
-		person.draw_on(self, origin)
+		person.draw_head_on(self, origin)

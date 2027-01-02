@@ -47,8 +47,8 @@ const UNIFORM := [["f6f3ea", ""]]
 const SKIRTS := ["b9483f", "4f6f94", "5d6b62", "8a6a9a", "c89a58", "3f4a68", "a8a090"]
 const TROUSERS := ["4a5578", "5f5a58", "75664e", "8f8a7c", "3a3f50", "6e7a80"]
 const SHORTS := ["4a5578", "75614e", "8a8060", "5a7a6a", "a0504a"]
-const SCHOOL_TROUSERS := ["34333f", "3a4058", "4a4a52"]
-const SCHOOL_NAVY := ["35426e", "2f3448", "3f5a78"]
+const SCHOOL_TROUSERS := ["34333f", "3a4058", "4a4a52", "5a5f6a"]
+const SCHOOL_NAVY := ["35426e", "2f3448", "3f5a78", "4a4a58"]
 const WOMENS_SASHES := ["e0a83c", "c8402f", "3f4f88", "e88aa0", "5a9a7a", "7a4a80", "f0dcb0"]
 const MENS_SASHES := ["3a3a50", "6a4a3c", "54688c", "b8a078"]
 const TIES := ["8a2f34", "3f5a88", "4f6a50", "c09040"]
@@ -57,8 +57,7 @@ const SCARVES := ["d0403a", "3f5f9c", "f0ead8"]
 const WOMENS_HEADS := ["bob", "bun", "perm", "pony", "wave", "bob-band", "perm-glasses"]
 const YUKATA_HEADS := ["bun", "bun", "bob", "perm", "pony"]
 const MENS_HEADS := ["part", "part", "short", "crop", "part-glasses", "brim", "straw", "flat"]
-
-static var _wears: Array[Wear] = []
+const SCHOOLBOYS_HEADS := ["school-cap", "school-cap-glasses", "crop", "part-glasses", "short"]  # Alike in all else, so each head once.
 
 const SKIN: Array[String] = ["f3cba4", "eebd92", "dca87e"]
 const HAIR: Array[String] = ["2c2430", "352a30", "46352f"]
@@ -68,6 +67,8 @@ const BANDS: Array[String] = ["d0403a", "e8b84c", "f4ecdc", "4f86b4", "e88aa0"]
 const CAPS: Array[String] = ["3f4f88", "c84a3c", "3a3a44", "e8e0cc", "4f7a5a"]
 const FLAT_CAPS: Array[String] = ["77695a", "5f6a74", "8f8468"]
 const ELDER_SCARVES: Array[String] = ["f0e8d8", "9cb8d8", "c8b0c8"]
+
+static var _wears: Array[Wear] = []
 
 var who: Who
 var body: String
@@ -118,9 +119,10 @@ static func wears() -> Array[Wear]:
 			Wear.new("shirt-case", Who.MAN, 7, MENS_HEADS, SHIRTS, TIES, TROUSERS),
 			Wear.new("shirt-stout", Who.MAN, 4, MENS_HEADS, SHIRTS, TIES, TROUSERS),
 			Wear.new("suit", Who.MAN, 4, ["brim", "brim", "part", "part-glasses"], SUITS, TIES),
-			Wear.new("student-boy", Who.STUDENT_BOY, 4, ["school-cap", "school-cap", "crop", "part-glasses"], UNIFORM, TIES, SCHOOL_TROUSERS),
-			Wear.new("student-girl", Who.STUDENT_GIRL, 3, ["braids", "braids", "bob", "pony"], UNIFORM, SCARVES, SCHOOL_NAVY),
-			Wear.new("student-girl-case", Who.STUDENT_GIRL, 2, ["braids", "bob", "pony"], UNIFORM, SCARVES, SCHOOL_NAVY),
+			Wear.new("student-boy", Who.STUDENT_BOY, 3, SCHOOLBOYS_HEADS, UNIFORM, TIES, SCHOOL_TROUSERS),
+			Wear.new("student-boy-case", Who.STUDENT_BOY, 2, SCHOOLBOYS_HEADS, UNIFORM, TIES, SCHOOL_TROUSERS),
+			Wear.new("student-girl", Who.STUDENT_GIRL, 3, ["braids", "bob", "pony", "bob-band"], UNIFORM, SCARVES, SCHOOL_NAVY),
+			Wear.new("student-girl-case", Who.STUDENT_GIRL, 2, ["braids", "bob", "pony", "bob-band"], UNIFORM, SCARVES, SCHOOL_NAVY),
 			Wear.new("child-yukata", Who.GIRL, 4, ["child-tails", "child-bob"], YUKATA, WOMENS_SASHES),
 			Wear.new("child-skirt", Who.GIRL, 3, ["child-tails", "child-bob", "child-sun-hat"], CHILDRENS_SHIRTS, WOMENS_SASHES, SKIRTS),
 			Wear.new("child-jinbei", Who.BOY, 2, ["child-crop"], MENS_YUKATA, MENS_SASHES, SHORTS),

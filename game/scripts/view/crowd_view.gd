@@ -133,7 +133,7 @@ func _show_hidden() -> void:
 	var everyone := people()
 	var rects: Array[Rect2] = []
 	for person in everyone:
-		rects.append(person.rect())
+		rects.append(person.head_rect())
 	for stall in _lot.stall_views():
 		var behind: Array[PersonView] = []
 		var cover := stall.picture_rect()

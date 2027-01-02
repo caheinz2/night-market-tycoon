@@ -37,7 +37,7 @@ func _watch_a_night() -> String:
 			break
 		var here: Dictionary[PersonView, Vector2] = {}
 		for person in _main.crowd.people():
-			var feet := person.rect().position + Vector2(PersonArt.MIDDLE, person.rect().size.y)
+			var feet := person.position + person.foot
 			here[person] = feet
 			# A cell is 36 pixels long; the fastest walk is 1.6 cells a second,
 			# a little more on the way in, and sitting down is a short hop.
@@ -110,9 +110,8 @@ func _watch_heads() -> String:
 				continue
 			if person._glance_at != _main.layout.find(fresh[-1]).middle():
 				return "someone noticed a stall and looked at %s" % person._glance_at
-			var ahead := PersonArt.Pose.values().map(func(pose: PersonArt.Pose) -> Texture2D:
-				return person.art.picture(pose, person._looks_front))
-			turned += int(not person._body.texture in ahead)
+			turned += int(person._head.flip_h != person._body.flip_h
+					or person._head.region_rect != person.art.head(person._looks_front, person.small).region)
 	if turned < 10:
 		return "only %d people looked" % turned
 	for i in 60:
@@ -142,18 +141,21 @@ func _watch_heads() -> String:
 
 func test_a_turned_head_leaves_the_body_as_it_was() -> String:
 	for i in 20:
-		var art := PersonArt.new(i)
-		for face: bool in [true, false]:
-			for flipped: bool in [true, false]:
-				var plain := art.picture(PersonArt.Pose.STAND, true).get_image()
-				var turned := art.picture_looking(PersonArt.Pose.STAND, true, face, flipped).get_image()
-				var head: int = PersonArt.HEADS[art.hair][0].size()
-				# The neck's outline belongs to both.
-				var body := Rect2i(0, head + 2, plain.get_width(), plain.get_height() - head - 2)
-				if turned.get_size() != plain.get_size() or turned.get_region(body).get_data() != plain.get_region(body).get_data():
-					return "the body changed too"
-				if (turned.get_data() == plain.get_data()) != (face and not flipped):
-					return "the head didn't turn"
+		var figure := PersonFigure.new(PersonArt.new(i))
+		figure.show_as(PersonArt.Pose.STAND, true, true, true, true)
+		var body := [figure._body.region_rect, figure._body.offset, figure._body.flip_h]
+		var ahead := [figure._head.region_rect, figure._head.flip_h]
+		var problem := ""
+		for right: bool in [true, false]:
+			for front: bool in [true, false]:
+				figure.show_as(PersonArt.Pose.STAND, true, true, right, front)
+				if [figure._body.region_rect, figure._body.offset, figure._body.flip_h] != body:
+					problem = "the body changed too"
+				if ([figure._head.region_rect, figure._head.flip_h] == ahead) != (right and front):
+					problem = "the head didn't turn"
+		figure.free()
+		if problem != "":
+			return problem
 	return ""
 
 
@@ -186,27 +188,103 @@ func test_symbols_are_drawn_over_stalls_and_previews() -> String:
 	return "" if over else "something could cover a symbol"
 
 
-func test_visitors_do_not_look_like_clones() -> String:
-	var looks: Dictionary[PackedByteArray, bool] = {}
-	for i in 60:
-		var texture := PersonArt.new(hash(i)).picture(PersonArt.Pose.STAND, true)
-		looks[texture.get_image().get_data()] = true
-	return "" if looks.size() >= 50 else "only %d looks among 60 people" % looks.size()
+## Everything that can be seen at a glance. Shades of skin and hair don't count.
+static func _looks_like(look: PersonLook) -> String:
+	var has_sash := not (look.body.begins_with("shirt") or look.body.begins_with("student-boy") or look.body in ["child-shorts", "child-hoops", "child-jinbei", "elder-man"])
+	return " ".join([look.body, look.head, look.colors["top"], look.colors["accent"], look.colors["bottom"], look.colors["sash"] if has_sash else ""])
 
 
-func test_every_picture_of_a_person_can_be_painted() -> String:
-	for i in 80:
-		var art := PersonArt.new(i)
-		for pose: PersonArt.Pose in PersonArt.Pose.values():
-			for from_front: bool in [true, false]:
-				for row in art._rows(pose, 0 if from_front else 1):
-					if row.length() != 14:
-						return "a row of %d: %s" % [row.length(), row]
-				if art.picture(pose, from_front) == null:
-					return "no picture"
-	for type in Catalogue.all():
-		if type.is_stall() and SymbolArt.carried(type.id) == null:
-			return "nothing to carry from %s" % type.name
+## It is up to chance, as everyone's looks come from their own seed, so once in a while there
+## may be three. That should stay under one picture in a hundred.
+func test_no_more_than_two_of_forty_look_the_same() -> String:
+	var three_alike := PackedStringArray()
+	for crowd in 200:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = crowd
+		var count: Dictionary[String, int] = {}
+		for i in 40:
+			var seen := _looks_like(PersonLook.new(hash(rng.randi())))
+			count[seen] = count.get(seen, 0) + 1
+			if count[seen] == 3:
+				three_alike.append(seen)
+	return "" if three_alike.size() <= 2 else "three people like this: " + "; ".join(three_alike)
+
+
+func test_all_kinds_of_people_come() -> String:
+	var count: Dictionary[PersonLook.Who, int] = {}
+	var children := 0
+	for i in 1000:
+		var look := PersonLook.new(hash(i))
+		count[look.who] = count.get(look.who, 0) + 1
+		children += int(look.is_child())
+	for who: PersonLook.Who in PersonLook.Who.values():
+		if count.get(who, 0) < 25:
+			return "only %d in 1000 are %s" % [count.get(who, 0), PersonLook.Who.keys()[who]]
+	return "" if children < 250 else "%d in 1000 are children" % children
+
+
+func test_the_same_seed_brings_the_same_person() -> String:
+	for i in 30:
+		var once := PersonLook.new(i)
+		var again := PersonLook.new(i)
+		if [once.body, once.head, once.colors] != [again.body, again.head, again.colors]:
+			return "seed %d looked like someone else" % i
+	return ""
+
+
+func test_children_are_smaller_than_grown_ups() -> String:
+	var tallest_child := 0.0
+	var shortest_other := INF
+	for i in 300:
+		var art := PersonArt.new(hash(i))
+		var neck := -art.body(PersonArt.Pose.STAND, PersonArt.Arm.DOWN, true, false).head.y
+		if art.look.is_child():
+			tallest_child = maxf(tallest_child, neck)
+		else:
+			shortest_other = minf(shortest_other, neck)
+	return "" if tallest_child < shortest_other * 0.9 else "a child of %d beside someone of %d" % [tallest_child, shortest_other]
+
+
+func test_every_picture_of_a_person_is_there() -> String:
+	for small: bool in [false, true]:
+		var whole := Rect2(Vector2.ZERO, PersonArt.texture(small).get_size())
+		for wear in PersonLook.wears():
+			for head: String in wear.heads:
+				var art := PersonArt.new(0)
+				art.look.body = wear.body
+				art.look.head = head
+				for front: bool in [true, false]:
+					if not whole.encloses(art.head(front, small).region):
+						return "no picture of the head " + head
+					for pose: PersonArt.Pose in PersonArt.Pose.values():
+						for arm: PersonArt.Arm in PersonArt.Arm.values():
+							if not whole.encloses(art.body(pose, arm, front, small).region):
+								return "no picture of the body " + wear.body
+		for type in Catalogue.all():
+			if type.is_stall() and PaintedArt.picture("held-" + type.id, small) == null:
+				return "nothing to carry from %s" % type.name
+	for use in PersonLook.new(0).colors:
+		if not use in ArtPeople.SLOTS:
+			return "no cloth is painted as " + use
+	return ""
+
+
+## People share one table of colours, so nobody may get those of someone else who is still there.
+func test_everyone_keeps_their_own_colours() -> String:
+	var most := Land.most_visitors(Land.LARGEST)
+	if PersonArt.ROWS < most * 2:
+		return "only %d rows for %d visitors" % [PersonArt.ROWS, most]
+	var all: Array[PersonArt] = []
+	for i in most:
+		all.append(PersonArt.new(hash(i)))
+	@warning_ignore("integer_division")
+	var column := ArtPeople.SLOTS.find("top") * ArtPeople.STEP + ArtPeople.TONES / 2
+	for art in all:
+		var painted := PersonArt._table.get_pixel(column, roundi(art.tint.r * PersonArt.ROWS))
+		@warning_ignore("integer_division")
+		var wanted := PersonArt.tones(art.look.colors["top"])[ArtPeople.TONES / 2]
+		if absf(painted.r - wanted.r) + absf(painted.g - wanted.g) + absf(painted.b - wanted.b) > 0.02:
+			return "someone wears the clothes of another"
 	return ""
 
 

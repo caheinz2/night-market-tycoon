@@ -105,11 +105,14 @@ func above_head() -> Vector2:
 	return position + foot + Vector2(_head_rect.get_center().x, _head_rect.position.y)
 
 
-## Draws them on another node, for showing them through something.
-func draw_on(canvas: CanvasItem, origin: Vector2) -> void:
-	for sprite: Sprite2D in [_body, _head]:
-		var area := _body_rect if sprite == _body else _head_rect
-		area.position += position + foot - origin
-		if sprite.flip_h:
-			area.size.x = -area.size.x
-		canvas.draw_texture_rect_region(sprite.texture, area, sprite.region_rect, Color(1, 1, 1, modulate.a))
+func head_rect() -> Rect2:
+	return Rect2(_head_rect.position + position + foot, _head_rect.size)
+
+
+## Draws their head on another node, for showing it through something.
+func draw_head_on(canvas: CanvasItem, origin: Vector2) -> void:
+	var area := head_rect()
+	area.position -= origin
+	if _head.flip_h:
+		area.size.x = -area.size.x
+	canvas.draw_texture_rect_region(_head.texture, area, _head.region_rect, Color(1, 1, 1, modulate.a))

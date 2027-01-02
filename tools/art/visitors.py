@@ -9,7 +9,7 @@ They are painted facing down and to the right, or up and to the right; the game 
 import numpy as np
 import people
 from materials import Materials
-from painter import Painter, Ramps, TONES, rgb
+from painter import Paint, Painter, Ramps, TONES, rgb
 import looks
 
 # Cloths and the like that differ from person to person. The colours here are only for looking
@@ -53,6 +53,7 @@ BODIES = {
     "suit": wear("suit", tall=1.03, wide=1.04, carries="case"),
     # Students
     "student-boy": wear("shirt", tall=0.95, wide=0.92, carries="satchel"),
+    "student-boy-case": wear("shirt", tall=0.97, wide=0.95, carries="case"),
     "student-girl": wear("sailor", tall=0.91, wide=0.93),
     "student-girl-case": wear("sailor", tall=0.93, wide=0.96, carries="case"),
     # Children
@@ -77,7 +78,7 @@ HEADS = {
     "bob": dict(style="bob"), "bob-band": dict(style="bob", band="hair"), "bun": dict(style="bun"), "perm": dict(style="perm"),
     "perm-glasses": dict(style="perm", glasses=True), "pony": dict(style="pony"), "wave": dict(style="perm", band="hair"),
     # Students
-    "school-cap": dict(style="crop", hat="school"), "braids": dict(style="braids"),
+    "school-cap": dict(style="crop", hat="school"), "school-cap-glasses": dict(style="crop", hat="school", glasses=True), "braids": dict(style="braids"),
     # Children
     "child-crop": dict(style="crop", child=True), "child-ball-cap": dict(style="crop", hat="ball", child=True), "child-bob": dict(style="bob", child=True),
     "child-tails": dict(style="tails", child=True), "child-sun-hat": dict(style="bob", hat="sun", child=True),
@@ -91,10 +92,10 @@ HEADS = {
 # goes where the hand is. Large for its kind, so that it can be told from afar.
 def _yakitori(m):
     p = m.p
-    p.cone((0, 0, -2.5), (1.5, -1.5, 9.5), 0.4, 0.4, m.plain("ecd29a", 0.8))
+    p.cone((0, 0, -2.5), (1.3, -1.3, 8.6), 0.4, 0.4, m.plain("ecd29a", 0.8))
     for i, code in enumerate(("9a5226", "8fa850", "9a5226", "9a5226") if m.fine else ("9a5226", "9a5226", "9a5226")):
-        t = (i * (2.1 if m.fine else 2.8) + 1.8) / 12
-        p.ball((1.5 * t * 1.2, -1.5 * t * 1.2, t * 12 - 0.6), (1.6, 1.6, 1.25), m.plain(code, 0.5))
+        t = (i * (1.95 if m.fine else 2.6) + 1.6) / 12
+        p.ball((1.5 * t * 1.2, -1.5 * t * 1.2, t * 12 - 0.6), (1.45, 1.45, 1.15), m.plain(code, 0.5))
 
 
 def _ramen(m):
@@ -109,8 +110,13 @@ def _ramen(m):
         p.cone((0.4, -1.2 + i * 0.9, 2.8), (2.6, -3.2 + i * 0.9, 6.6), 0.3, 0.3, m.plain("b0463a", 0.8))
 
 
-def _goldfish(m):
-    people._held(m, "fish", (0, 0, 0), 1)
+def _goldfish(m):  # In a bag of water, hanging from its string.
+    p = m.p
+    p.cone((0, 0, -3.0), (0, 0, 0.4), 0.35, 0.35, m.plain("d8452f", 0.6))
+    p.ball((0, 0, -3.0), 0.9, m.plain("d8452f", 0.6))
+    p.ball((0, 0, -6.6), (2.9, 2.9, 3.3), lambda q, n, o: Paint(m.ramp("b4e2f0"), 0.7 + 1.3 * (n[:, 2] > 0.8)))
+    fish = [".ooo..o", "ooooooo", "eooooo.", ".ooo..o"] if m.fine else ["oo.o", "oooo"]
+    p.dot((0, 0, -6.6), fish, {"o": (m.ramp("ff6a2a"), 0.5), "e": (m.ramp("2a1a22"), 0)}, slack=9)
 
 
 HELD = {"yakitori": _yakitori, "ramen": _ramen, "goldfish": _goldfish}
