@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://csievq8ba2upw"
+path="res://.godot/imported/people.png-ca6a3ea2d86bb570e4a7c841ac3c034e.image"
+
+[deps]
+
+source_file="res://art/small/people.png"
+dest_files=["res://.godot/imported/people.png-ca6a3ea2d86bb570e4a7c841ac3c034e.image"]
+
+[params]
+

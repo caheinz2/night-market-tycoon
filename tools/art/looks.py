@@ -59,8 +59,11 @@ def edges(p):
 
 def indexed(p, tone):
     """Picks a step of each pixel's ramp."""
-    step = np.clip(np.round(tone) + TONES // 2, 0, TONES - 1).astype(int)
-    return p.ramps.table()[p.ramp, step]
+    return p.ramps.table()[p.ramp, _steps(tone)]
+
+
+def _steps(tone):
+    return np.clip(np.round(tone) + TONES // 2, 0, TONES - 1).astype(int)
 
 
 def _tones(p):
@@ -70,8 +73,17 @@ def _tones(p):
 
 def painted(p):
     """The colours of every pixel before any evening light, which the game adds."""
+    return indexed(p, _painted_tone(p, [0.10, 0.50, 0.86]))
+
+
+def steps(p):
+    """The step of each pixel's ramp, for pictures that the game colours. Lit the same from
+    both sides, as it also mirrors them."""
+    return _steps(_painted_tone(p, [0.32, 0.32, 0.86]))
+
+
+def _painted_tone(p, sun):
     drawn, tone = _tones(p)
-    sun = np.array([0.10, 0.50, 0.86])
     facing = (p.normal * sun).sum(-1)
     tone = tone + np.where(drawn | p.glow, 0, (facing - 0.5) * 3.2)
     dark = creases(p)
@@ -81,7 +93,7 @@ def painted(p):
     tone = np.where(inner & ~drawn & ~p.glow, tone - 1.3, tone)
     # Coloured outlines: the thing's own darkest shades, lighter where light falls.
     tone = np.where(rim & ~drawn, np.where(p.glow, tone - 1.0, np.minimum(tone - 1.6, -1.6 + (p.normal[..., 2] > 0.6) * 0.8)), tone)
-    return indexed(p, tone)
+    return tone
 
 
 def game_light(p, sky, light_path):

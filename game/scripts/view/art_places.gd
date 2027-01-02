@@ -24,6 +24,9 @@ const FULL: Dictionary[String, Vector2] = {
 	"goldfish-2": Vector2(-65, -61),
 	"goldfish-3": Vector2(-34, -61),
 	"gate-0": Vector2(-62, -90),
+	"held-yakitori": Vector2(-2, -10),
+	"held-ramen": Vector2(-5, -7),
+	"held-goldfish": Vector2(-3, 0),
 }
 const SMALL: Dictionary[String, Vector2] = {
 	"bench-0": Vector2(-26, -39),
@@ -46,6 +49,9 @@ const SMALL: Dictionary[String, Vector2] = {
 	"goldfish-2": Vector2(-65, -61),
 	"goldfish-3": Vector2(-34, -61),
 	"gate-0": Vector2(-61, -90),
+	"held-yakitori": Vector2(-2, -10),
+	"held-ramen": Vector2(-5, -7),
+	"held-goldfish": Vector2(-3, 2),
 }
 ## Where smoke leaves it, counted in the same way.
 const VENTS: Dictionary[String, Vector2] = {

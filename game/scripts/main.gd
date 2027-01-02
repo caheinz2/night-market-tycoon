@@ -49,6 +49,7 @@ func _ready() -> void:
 	add_child(land_ui)
 	land_ui.wanted.connect(_ask_to_buy)
 	add_child(build_ui)
+	camera.detail_changed.connect(crowd.show_detail)
 	lot.add_child(crowd)
 	add_child(night_ui)
 	add_child(summary_ui)

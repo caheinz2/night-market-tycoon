@@ -18,6 +18,8 @@ var _layout: MarketLayout
 var _people: Dictionary[int, PersonView] = {}
 var _leaving: Array[PersonView] = []
 var _had_symbols := false
+# Whether to use the pictures for small windows.
+var _small := false
 # By stall: what its last sale brought the market, and for how long it shows.
 var _sales: Dictionary[int, Sale] = {}
 
@@ -42,6 +44,7 @@ func take_step(night: MarketNight) -> void:
 		var person: PersonView = _people.get(visitor.id)
 		if person == null:
 			person = PersonView.new(visitor)
+			person.small = _small
 			_people[visitor.id] = person
 			_lot.things.add_child(person)
 		_give_seat(person, visitor)
@@ -68,6 +71,13 @@ func take_step(night: MarketNight) -> void:
 			_people.erase(id)
 
 
+## Shows everyone with the pictures for small windows, or with the full ones, from the next frame on.
+func show_detail(small: bool) -> void:
+	_small = small
+	for person in people():
+		person.small = small
+
+
 ## Once a frame. `between` is how far it is to the next step, `night_seconds`
 ## what has passed for the people, and `real_seconds` for the player.
 func show_frame(between: float, night_seconds: float, real_seconds: float) -> void:
@@ -78,6 +88,7 @@ func show_frame(between: float, night_seconds: float, real_seconds: float) -> vo
 		if person.has_gone():
 			_leaving.erase(person)
 			person.free()
+	PersonArt.show_colors()
 	_show_hidden()
 	board.pass_time(real_seconds)
 	for symbol in board.shown:
