@@ -55,6 +55,10 @@
 - What sets a stall apart is data on its `ItemType`, set in the `Catalogue`. Rules ask for that or for
   its kind, never for its id. Parts 12 and 13 of `tools/replay-nights.sh` show whether each still has a
   spot of its own.
+- A decoration does one thing, also set as data on its `ItemType`. `Decorations` knows who is near enough, and
+  `MarketSenses` what a banner does for a stall. Nobody gets the same from two of them that stand together, and they use
+  none of a visitor's random numbers, so evenings without any stay as they are. Parts 15 to 18 of the same table
+  show where each beats a lantern or a bench and where it doesn't, and part 19 what ten in one place do.
 - Each thing in the `Catalogue` has a line, `about`, that says what it does for the market.
   Keep it true to the rules when they change, and to two lines in the panel. Up to eight
   stalls and eight other things fit in the toolbar; `sixteen` in `tools/screenshot.sh` shows that many.

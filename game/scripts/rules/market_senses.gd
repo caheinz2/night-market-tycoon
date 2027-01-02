@@ -181,8 +181,8 @@ func _sign(item: PlacedItem, layout: MarketLayout) -> StallSign:
 	return stall
 
 
-## How far off a stall can be seen. A banner does nothing in the dark, so it only counts
-## as far as the stall is lit, and not on top of what makes the stall itself easy to see.
+## How far off a stall can be seen. A banner needs light to be seen itself, so it counts
+## more the better the stall is lit, and not on top of what makes the stall itself easy to see.
 static func _sight_of(brightness: float, seen_from: float, shown: float) -> float:
 	var times := maxf(seen_from, lerpf(1.0, shown, brightness)) if shown > 0.0 else seen_from
 	return (CrowdTuning.SIGHT_DARK + CrowdTuning.SIGHT_LIT * brightness) * times
