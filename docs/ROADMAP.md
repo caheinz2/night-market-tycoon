@@ -41,7 +41,7 @@ First half, **done and published as pre-release 0.2.0 on 2027-01-01**:
 - Play through everything and fix what is wrong (#34), last before publishing. 0.3.0 needs one too.
 
 Second half, ending in **0.3.0, the build the owner reviews**. They want more content in it, and another go at the art:
-- New art: #41 compared styles, and 128×64 was chosen. The groundwork (#42), the stalls and gate (#45) and the visitors (#33) are done. Next light and shadows (#46). Houses come with the neighbourhood.
+- New art: #41 compared styles, and 128×64 was chosen. The groundwork (#42), the stalls and gate (#45), the visitors (#33) and light and shadows (#46) are done. Houses come with the neighbourhood.
 - Buy land, up to 20×20 (#30, moved here from stage C). Done.
 - No hitch when something is moved on a large lot, and quicker checks (#60).
 - Three more stalls (#23), done. Then two more to make eight, for the quiet ends of a large lot (#59), after #50.
@@ -51,9 +51,9 @@ Second half, ending in **0.3.0, the build the owner reviews**. They want more co
 - Another play through everything, like #34, last before 0.3.0 (#61). It also keeps the previous saved file, in case of a power cut while saving.
 - The player can see why a stall does well or badly (#49). Done.
 
-Done: #16 quicker checks (72 s to under 30 s on an idle machine), #19 mood brings people, #20 people go home one by one, #21 room in the toolbar, #23 three more stalls, #27 twice the detail, #28 paths and lanterns steer people, #29 see what a thing will do, #30 buying land, #31 evening light, #32 stalls and things of the time, #33 the visitors, #34 play through everything, #41 the art trial, #42 the new art's groundwork, #45 the stalls and gate in the new style, #47 saving, #49 why a stall did well or badly, and #57 the neighbourhood's homes, lanes and station.
+Done: #16 quicker checks (72 s to under 30 s on an idle machine), #19 mood brings people, #20 people go home one by one, #21 room in the toolbar, #23 three more stalls, #27 twice the detail, #28 paths and lanterns steer people, #29 see what a thing will do, #30 buying land, #31 evening light, #32 stalls and things of the time, #33 the visitors, #34 play through everything, #41 the art trial, #42 the new art's groundwork, #45 the stalls and gate in the new style, #46 lit sides and shadows, #47 saving, #49 why a stall did well or badly, and #57 the neighbourhood's homes, lanes and station.
 
-Order now (2027-01-02): #46 (waiting for its last review, in #65) and #58 are being built, and #60 is ready. After #60: #50, then #59, as these three change the rules or the catalogue. Last: #61, then 0.3.0. #51 (keys on Dvorak and Colemak) is for later.
+Order now (2027-01-02): #58 and #60 are being built. After #60: #50, then #59, as these three change the rules or the catalogue. Last: #61, then 0.3.0. #51 (keys on Dvorak and Colemak) is for later.
 
 Measured on 2027-01-01, after #19 (12 markets, ten evenings):
 
@@ -83,10 +83,11 @@ For the project manager:
 - #50 and #59 both change the catalogue and the saved file, so run them one after another. So do #30, #57 and #58 with the surroundings.
 - #30 was checked and approved on 2027-01-02. All the land takes about 29 evenings to earn back with the same nine stalls. #61 measures whether it pays once the smallest lot is full, and may lower the prices in `Land`. A path brings customers to an out-of-the-way stall (0 to 5 a night, and 13 to 20 on top of three lanterns), so paths have a point.
 - #49 was checked and approved on 2027-01-01. At 1080p the numbers of a selected stall hide half the gate and its sign; accepted, as it is only between evenings and while a stall is selected. It is the same with the new gate (#45). Looked at again after #30: the boards for land make way, and nothing overlaps.
-- #33 was checked and approved on 2027-01-02. Three people alike among 40 is left to chance (1 crowd in 500); accepted. A frame takes as long as before, about 150 ms at 1920×1080 on a busy machine without a graphics card. White cloth looks lavender in dark corners; #46 is to fix that.
+- #33 was checked and approved on 2027-01-02. Three people alike among 40 is left to chance (1 crowd in 500); accepted. A frame takes as long as before, about 150 ms at 1920×1080 on a busy machine without a graphics card. White cloth looked lavender in dark corners; #46 fixed that.
 - #23 was checked and approved on 2027-01-02. Each of the three stalls has a spot where it does best, and none is the best buy everywhere. While 12×12 has room, more stalls take 14% more than land for the same money; accepted. Nobody who reads Japanese has checked the signs: say so in the playtest.
 - #57 was checked and approved on 2027-01-02. The bare ground of the lot is now the plainest thing on screen, most of all before anything is built. Look again after #50 and name it in the playtest. At 1920×1080 the station is nearly off screen at the start.
-- `tools/check.sh` took 60 s after #57 with one builder at work. Before that, it took 56 and 65 s after #30 with builders at work (47 s before it), 103 s after #33 with two of them, and 130 s after #23. Nobody has timed it on a quiet machine since. #60 is to bring it well under 45 s. Don't raise the limit.
+- #46 was checked and approved on 2027-01-02, on main with #57 in it. White stays white, people in dark clothes show near closing, and the market is clearly lit by its lanterns. Accepted: shadows run together in a dense crowd, the gate throws none, and one at the edge of the lot greys the rope. A frame takes 4% longer, and 12% on the largest lot (169 ms at 1920×1080 without a graphics card).
+- `tools/check.sh` took 113 s after #46 (260 tests) with two builders at work, and 60 s after #57 with one. Before that, it took 56 and 65 s after #30 with builders at work (47 s before it), 103 s after #33 with two of them, and 130 s after #23. Nobody has timed it on a quiet machine since. #60 is to bring it well under 45 s. Don't raise the limit.
 - For pictures: in `tools/screenshot.sh`, whole numbers in `click=` are the middle of a cell, so `click=9.5,10` is the middle of a stall at 9,10. To see a stall's numbers: `first evenings=3 go-on click=5.5,8`.
 - All issues for 0.3.0 are written. What is left is checking, removing `blocked` in the order above, and the release.
 - The owner was asked about the look in a comment on #41. If they answer, their answer wins: change #46 and #57 to match, and the visitors in an issue of their own. No answer means carry on.
