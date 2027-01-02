@@ -1,7 +1,7 @@
 extends RefCounted
 ## One layout played over a range of seeds, and what came of it.
 
-## Per measure, one number for each seed, in order.
+## Per measure, one number for each seed, in order. Stalls of one type are added up.
 var values: Dictionary[StringName, PackedFloat64Array] = {}
 
 

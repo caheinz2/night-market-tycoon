@@ -32,6 +32,9 @@ func lay_line(layout: MarketLayout, map: WalkMap) -> void:
 			line = [front]
 	if line.is_empty() or not type.is_stall():
 		return
+	if type.queues_straight:
+		_lay_straight(layout, map)
+		return
 	while line.size() < CrowdTuning.QUEUE_CELLS:
 		var added := false
 		for turn: int in [0, 1, 3]:
@@ -44,10 +47,31 @@ func lay_line(layout: MarketLayout, map: WalkMap) -> void:
 			break
 
 
+## Starts where there is most room, as long as that can be reached as well.
+func _lay_straight(layout: MarketLayout, map: WalkMap) -> void:
+	var best: Array[Vector2i] = []
+	for front in layout.front_cells(id):
+		if not layout.is_walkable(front) or map.leads_out(front) != map.leads_out(line[0]):
+			continue
+		var straight: Array[Vector2i] = []
+		var next := front
+		while straight.size() < CrowdTuning.QUEUE_CELLS and layout.is_walkable(next):
+			straight.append(next)
+			next += Facing.ahead(facing)
+		if straight.size() > best.size():
+			best = straight
+	line = best
+
+
+## How many can stand in line. Nobody joins a full one.
+func places() -> int:
+	return 1 + int((line.size() - 1) / type.queue_spacing)
+
+
 ## Where the person with this many others before them stands. Once the line is
-## full, the rest crowd together at its end.
+## full, the rest crowd together at its end: it can get shorter under them.
 func spot(place: int) -> Vector2:
-	var along := minf(place * CrowdTuning.QUEUE_SPACING, line.size() - 1)
+	var along := minf(place * type.queue_spacing, line.size() - 1)
 	var from := int(along)
 	var to := mini(from + 1, line.size() - 1)
 	return Vector2(line[from]).lerp(Vector2(line[to]), along - from)

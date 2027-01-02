@@ -34,6 +34,19 @@ func _init(layout: MarketLayout, item: PlacedItem, p_brightness: float) -> void:
 			lanterns += int(other.middle().distance_to(item.middle()) <= AROUND)
 
 
+## How many can queue at a stall whose queue needs room in front, or -1 for any other.
+static func places_if_straight(layout: MarketLayout, item: PlacedItem, map: WalkMap = null) -> int:
+	if not item.type.queues_straight:
+		return -1
+	var attended := AttendedItem.new(item)
+	attended.lay_line(layout, map if map != null else WalkMap.new(layout))
+	return 0 if attended.line.is_empty() else attended.places()
+
+
+static func is_cramped(p_places: int) -> bool:
+	return p_places >= 0 and p_places < CrowdTuning.ROOM_TO_QUEUE
+
+
 static func of(layout: MarketLayout, id: int) -> StallSpot:
 	var item := layout.find(id)
 	return null if item == null else StallSpot.new(layout, item, MarketSenses.new(layout).stall(id).brightness)

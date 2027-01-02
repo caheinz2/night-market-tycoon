@@ -9,6 +9,13 @@ static var _all: Array[ItemType] = [
 			"Earns more a meal. Its smell draws hungry people, who like a seat too.", 50),
 	ItemType.new(&"goldfish", "Goldfish scooping", ItemType.Kind.GAME_STALL, 2, 500,
 			"A game for people who want some fun. Nobody needs a seat for it.", 20, "goldfish stall"),
+	ItemType.new(&"taiyaki", "Taiyaki stall", ItemType.Kind.FOOD_STALL, 2, 400,
+			"Fish-shaped cakes, quick to buy and eaten on the go. Nobody needs a seat.", 20).served_in(1.5).as_snack(0.35),
+	ItemType.new(&"shooting", "Shooting gallery", ItemType.Kind.GAME_STALL, 2, 1200,
+			"Seen from far off, even in a corner. Turns are slow: keep room in front.", 50
+			).served_in(7.0).seen_from_afar(2.0).queues_in_the_open(1.0),
+	ItemType.new(&"toys", "Toys and masks", ItemType.Kind.GOODS_STALL, 2, 700,
+			"People buy once they have eaten or played, even on their way home.", 25, "toy stall").served_in(3.0),
 	ItemType.new(&"lantern", "Lantern", ItemType.Kind.LIGHT, 1, 100,
 			"Makes stalls near it easier to notice. People linger in its light."),
 	ItemType.new(&"bench", "Bench", ItemType.Kind.SEAT, 1, 80,

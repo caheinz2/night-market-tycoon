@@ -38,7 +38,8 @@ var _seat_sort := 0.0
 var _outside := OUTSIDE
 var _speed: float
 var _food: StringName = &""
-var _has_fish := false
+## What they took home from a game or a shop, by the stall's type.
+var _keepsake: StringName = &""
 var _looks_right := true
 var _looks_front := true
 var _walked := 0.0
@@ -87,8 +88,8 @@ func glance_at(point: Vector2) -> void:
 	_glance_left = GLANCE_FOR
 
 
-func win_fish() -> void:
-	_has_fish = true
+func keep(from: StringName) -> void:
+	_keepsake = from
 
 
 func walk_off() -> void:
@@ -134,7 +135,7 @@ func show_at(between: float, seconds: float, layout: MarketLayout) -> void:
 	foot = Vector2(0, on_screen.y - sort - sat * SEAT_HEIGHT)
 	var is_biting := _food != &"" and fposmod(_seconds, BITE_EVERY) < BITE_TAKES
 	show_as(pose, _looks_right, _looks_front, head_right, head_front,
-			_food if _food != &"" else (&"goldfish" if _has_fish else &""), is_biting)
+			_food if _food != &"" else _keepsake, is_biting)
 
 
 func _look(way: Vector2) -> void:

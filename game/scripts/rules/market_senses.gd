@@ -11,6 +11,7 @@ class StallSign:
 	## How bright it would be with one more lantern, beside it.
 	var brightness_if_lit: float
 	var smells: bool
+	var seen_from: float
 
 
 var stalls: Array[StallSign] = []
@@ -90,7 +91,7 @@ func stall(id: int) -> StallSign:
 func _chance(stall: StallSign, from: Vector2, brightness: float, ahead: Vector2) -> float:
 	var away := from - stall.middle
 	var distance := away.length()
-	var sight := brightness * _fade(distance, CrowdTuning.SIGHT_DARK + CrowdTuning.SIGHT_LIT * brightness)
+	var sight := brightness * _fade(distance, (CrowdTuning.SIGHT_DARK + CrowdTuning.SIGHT_LIT * brightness) * stall.seen_from)
 	if sight > 0.0 and distance > 0.0:
 		# From beside or behind the counter there is little to see.
 		var in_front := maxf(0.0, away.dot(ahead) / distance)
@@ -104,6 +105,7 @@ func _sign(item: PlacedItem, layout: MarketLayout) -> StallSign:
 	stall.id = item.id
 	stall.middle = item.middle()
 	stall.ahead = Vector2(Facing.ahead(item.facing))
+	stall.seen_from = item.type.seen_from
 	stall.smells = item.type.kind == ItemType.Kind.FOOD_STALL
 	var cells := item.cells() + layout.front_cells(item.id)
 	for cell in cells:

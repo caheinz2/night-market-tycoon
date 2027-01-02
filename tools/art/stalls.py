@@ -350,6 +350,281 @@ def _bag(m, at, swims):
     p.ball((x, y, z), (3.3, 3.3, 3.9), look)
 
 
+def taiyaki(m):
+    """An iron griddle with a row of fish in it, and a wooden one on the roof."""
+    p = m.p
+    # Behind it, low: a sack of flour and tins of bean paste.
+    p.ball((12, 5, 4.5), (5.5, 4, 5.5), m.plain("e6dcc4", 0.2))
+    p.cone((12, 5, 8.6), (12, 5, 11), 1.6, 2.6, m.plain("d6c8a6", 0.3))
+    for x, z in ((46, 0), (54, 0), (50, 7)):
+        tub(m, (x, 4.5, z), 3.7, 6.6, "b0553a", 0.3, top="c9cdd6")
+    for x, y, h in ((2, 2, 60), (60, 2, 60), (2, 20, 55), (60, 20, 55)):
+        _post(m, (x, y, 0), (2, 2, h), "8a5c3c", 0.3)
+    p.box((4, 16, 0), (56, 13, 15), _planks(m, "b98a52", 2, 7, 0.1, nails=True))
+    p.box((3.5, 28.8, 0), (57, 1, 2.4), m.wood(DARK, 0, 9))
+    p.box((2.5, 15, 15), (59, 16, 2), _planks(m, "d0a568", 0, 4, 0.3, worn=0.6))
+    # The griddle on its fire.
+    p.box((6, 17.5, 17), (29, 11.5, 2.2), m.coals())
+    p.box((5.5, 17, 19), (30, 12.5, 1.8), m.wood(IRON, 0, 20, 0.2))
+    across = (10.5, 17.2, 23.9, 30.6) if m.fine else (12, 20.5, 29)
+    for x in across:
+        for y, done in ((20.4, "c98436"), (26.0, "e0a24c")):
+            _cake(m, (x, y, 21.2), 0, done, 1.0 if m.fine else 1.25)
+    for x in (8, 33):
+        rod(m, (x, 29.5, 20), (x, 32, 20.5), 0.5 if m.fine else 0.8, "8b8d9a", 0.6)
+    # Done: a rack of them standing up, and paper bags to take them in.
+    p.box((39, 21, 17), (13, 8, 1.4), m.wood("9a6b42", 0, 3, 0.4))
+    for i in range(4 if m.fine else 3):
+        _cake(m, (45.5, 22.4 + i * (1.9 if m.fine else 2.7), 20.9), 0, "d8953f", 1.35, up=True)
+    for i in range(3 if m.fine else 2):
+        p.box((54.5 + i * 0.5, 20 + i * 2.6, 17), (5, 1.4 if m.fine else 1.8, 6.5), m.plain("f3ead6", 0.5 - 0.4 * (i % 2)))
+    # A tiled-looking roof of ochre cloth, and the fish that says what it is from afar.
+    _awning(m, 61, 54, 23, ["d9982f", CREAM], "d9982f")
+    ink = m.lettering(signs.TAIYAKI, 32, 52.3, (62, 13))
+    p.box((0, 22.5, 37), (64, 1, 17), m.cloth(["6b3a24"], 64, folds=0.14, every=8, lettering=ink, keep=_hanging(m, 37.8, 8, 2.0)))
+    for x in (22, 42):
+        _post(m, (x - 1, 9, 57), (2, 2, 8), DARK, 0.4)
+    _board_fish(m, (32, 10, 70.5))
+    _lamp(m, (49, 17, 35), 55)
+    paper_lantern(m, (62.5, 25, 34), "ffc765")
+    with p.within():
+        _vendor(m, (35, 11.5), "f0ece0", "4a5a78", band="towel", apron="c4593c")
+
+
+def _cake(m, at, way, code, size=1.0, up=False):
+    """A cake in the shape of a sea bream, lying down, or `up` on its belly and seen from the side."""
+    p, c, flat = m.p, np.array(at, float), turn(90, 0) if up else np.eye(3)
+    t = turn(way) @ flat
+    spot = lambda x, y, z=0.0: c + t @ np.array([x, y, z]) * size
+    ramp = m.ramp(code)
+    def scales(q, n, o):
+        a, b = o[:, 0] / size, o[:, 1] / size
+        eye = np.hypot(a + 1.5, b - 0.3) < 0.36
+        gill = np.abs(np.hypot(a + 2.6, b) - 1.9) < 0.22
+        return Paint(ramp, np.where(m.fine & eye, -2.4, np.where(m.fine & gill, -0.9, 0.6)))
+    p.ball(spot(0, 0), np.array([2.7, 1.7, 0.9]) * size, scales, tilt=t)
+    for side in (-1, 1):
+        p.ball(spot(3.0, side * 0.8), np.array([1.35, 0.8, 0.55]) * size, m.plain(code, 0.1), tilt=turn(way) @ flat @ turn(side * 38))
+    p.ball(spot(0.2, 1.5), np.array([1.2, 0.7, 0.5]) * size, m.plain(code, -0.3), tilt=t)
+
+
+def _board_fish(m, at):
+    """Cut from thick boards and painted on both sides, with its head to the left of the front."""
+    c, red, white = np.array(at, float), m.ramp("d4532f"), m.ramp("f6e6c6")
+    def outline(a, b):
+        body = (a / 13.5) ** 2 + (b / 6.6) ** 2 < 1
+        tail = (a > 10.5) & (a < 19.5) & (np.abs(b) < 1.2 + (a - 10.5) * 0.78) & ~((a > 16) & (np.abs(b) < (a - 16) * 0.9))
+        fin = (a > -6) & (a < 7) & (b > 0) & (b < 8.6 - 0.05 * (a - 1) ** 2)
+        return body, tail, fin
+    def look(q, n, o):
+        a, b = o[:, 0], o[:, 2]
+        body, tail, fin = outline(a, b)
+        line = m.px * 1.1
+        gill = np.abs(np.hypot(a + 13, b) - 6.2) < line
+        row = np.mod(a - 2.9 * (np.mod(np.floor((b + 30) / 2.6), 2)) / 2, 2.9) - 1.45
+        scale = (a > -5) & (a < 11) & (np.abs(np.hypot(row, np.mod(b + 30, 2.6) - 2.6) - 1.5) < 0.3) & m.fine
+        eye = np.hypot(a + 9.4, b - 1.4)
+        belly = body & (b < -2.6) & (a > -7)
+        ribs = (tail | (fin & ~body)) & (np.mod(a + 0.4 * b, 2.6) < line)
+        ramp = np.where((eye < 1.9) | belly, white, red)
+        tone = np.where(eye < 0.95, -2.6, np.where(gill | ribs | (scale & ~belly), -1.1, 0.5))
+        return Paint(np.where(eye < 0.95, m.ramp(BLACK), ramp), tone, keep=body | tail | fin)
+    m.p.box(c - [20, 1.1, 9.5], (40, 2.2, 19), look)
+    # Its rim, as a board that is only painted on can't be seen from the side.
+    m.p.ball(c, (12.6, 1.6, 6.0), look)
+
+
+def shooting(m):
+    """Prizes on steps, cork guns on the counter, and a board with bulbs around it that shows from far off."""
+    p = m.p
+    green, red = "3f7a58", "b93a30"
+    # Two steps of prizes under red cloth, low enough to look over from behind.
+    p.box((3, 2, 0), (40, 7, 15), m.cloth([red], 64, folds=0.2, every=7))
+    p.box((3, 9, 0), (40, 6, 9), m.cloth([red], 64, folds=0.2, every=7))
+    for (x, y, z), prize in zip([(x, 5.5, 15) for x in (7, 15, 23, 31, 39)] + [(x, 12, 9) for x in (7.5, 15.5, 23.5, 31, 38.5)],
+                                "dkbtdbtkdb"):
+        _prize(m, (x, y, z), prize)
+    for x in (1, 61):
+        _post(m, (x, 2, 0), (2, 2, 53), "5d6a52", 0.3)
+        _post(m, (x, 19, 0), (2, 2, 53), "5d6a52", 0.3)
+    # The counter, in painted boards, with the guns on it and a plate of corks.
+    p.box((2, 21, 0), (60, 8, 13), _planks(m, green, 2, 6, 0.1, nails=True))
+    p.box((1.5, 28.9, 9.5), (61, 0.8, 1.8), m.plain("e6d9b4", 0.4))
+    p.box((1, 20, 13), (62, 11, 2), _planks(m, "c08e5c", 0, 3.7, 0.3, worn=0.7))
+    for x in (11, 27, 43):
+        _cork_gun(m, (x, 30.2, 15.9))
+    for x in (19, 35, 52):
+        p.cone((x, 27, 15), (x, 27, 16.4), 1.7, 2.7, m.plain("e8eef2", 0.4))
+        for dx, dy in ((-0.9, 0), (0.8, 0.5), (0, -0.9)) if m.fine else ((0, 0),):
+            p.ball((x + dx, 27 + dy, 16.7), 0.75 if m.fine else 1.5, m.plain("b98450", 0.5))
+    # A flat roof of cloth on a frame, with the board standing on its front edge.
+    p.box((0, 1, 52), (64, 21, 1.6), m.cloth([green, CREAM], 8, folds=0.2, every=8))
+    for y in (0.6, 21.6):
+        p.box((0, y, 47.5), (64, 0.9, 5.5), m.cloth([green, CREAM], 8, folds=0.2, every=8, keep=_hanging(m, 47.9, 8, 1.8)))
+    for x in (0, 63.2):
+        p.box((x, 1, 48), (0.8, 21, 5), m.cloth([green], 64, 1, 0.2, 6))
+    for x in (10, 52):
+        _post(m, (x, 15.5, 53), (2, 2, 20), DARK, 0.3)
+    ink = m.lettering(signs.SHOOTING, 32, 74.2, (48, 15), gap=7)
+    p.box((5, 18, 55.5), (54, 2, 21.5), m.wood(red, 0, 30, 0.2))
+    p.box((8, 19.3, 58), (48, 1.2, 16.6), _board(m, ink))
+    bulb = m.plain("fff0b0", 1.3, glow=True)
+    size = 1.15 if m.fine else 1.5
+    for x in np.linspace(6.6, 57.4, 11 if m.fine else 8):
+        for z in (56.7, 75.9):
+            p.ball((x, 19.2, z), size, bulb)
+    for z in (61.5, 66.3, 71.1) if m.fine else (63, 69.6):
+        for x in (6.6, 57.4):
+            p.ball((x, 19.2, z), size, bulb)
+    _lamp(m, (22, 14, 40), 52)
+    with p.within():
+        _vendor(m, (49, 12), "d9a441", "3b3a4c", style="crop")
+
+
+def _prize(m, at, kind):
+    """d is a round-bottomed doll, k a wooden one, b a box of caramels, t a tin car."""
+    p, (x, y, z) = m.p, at
+    if kind == "d":
+        face = lambda q, n, o: Paint(np.where((np.hypot(o[:, 0], o[:, 2] - 0.6) < 1.9) & (o[:, 1] > 0), m.ramp("fbeed8"), m.ramp("d8382c")), 0.5)
+        p.ball((x, y, z + 3), (3.3, 3.0, 3.4), face)
+        for side in (-1, 1):
+            p.dot((x + side * 0.9, y + 2.9, z + 3.9), ["k"], {"k": (m.ramp(BLACK), -1.0)}, slack=2)
+    elif kind == "k":
+        bands = lambda q, n, o: Paint(np.where(np.mod(o[:, 2], 3.0) < 1.1, m.ramp("c9483a"), m.ramp("efd29a")), 0.4)
+        p.cone((x, y, z), (x, y, z + 5.5), 1.9, 1.6, bands)
+        p.ball((x, y, z + 7.2), 2.3, m.plain("f2d9a8", 0.5))
+        p.ball((x, y - 0.3, z + 8.0), (2.35, 2.35, 1.9), m.plain(BLACK, 0.4))
+    elif kind == "b":
+        for i, code in enumerate(("e6b93c", "4f86b8")):
+            p.box((x - 2.6 + i * 0.6, y - 1.5, z + i * 3.1), (5.2, 3, 3), m.plain(code, 0.4))
+    else:
+        p.box((x - 3.6, y - 1.6, z + 0.9), (7.2, 3.4, 2.2), m.plain("3f86a8", 0.3))
+        p.box((x - 1.8, y - 1.4, z + 3.1), (3.8, 3.0, 1.9), m.plain("cfe6ee", 0.6))
+        for side in (-2.2, 2.2):
+            p.cone((x + side, y - 2, z + 1.0), (x + side, y + 2.1, z + 1.0), 1.05, 1.05, m.plain(BLACK, 0.6))
+
+
+def _cork_gun(m, at):
+    """Lies across the counter and points at the prizes."""
+    x, y, z = at
+    thick = 1.0 if m.fine else 1.35
+    m.p.cone((x, y - 4.5, z), (x + 1.2, y + 1.5, z - 0.2), thick * 1.1, thick * 1.7, m.plain("8c5630", 0.5))
+    rod(m, (x, y - 4, z + 0.4), (x - 1.2, y - 12.5, z + 0.9), thick * 0.72, "9aa0ae", 0.8)
+    rod(m, (x, y - 4, z - 0.5), (x - 0.7, y - 9, z - 0.2), thick * 0.8, "8c5630", 0.2)
+
+
+def toys(m):
+    """Masks on a slanted rack, pinwheels above it, and paper balloons and tops in front."""
+    p = m.p
+    pink = "c0447c"
+    # Behind it, low: a wicker trunk that it all travels in.
+    p.box((8, 1, 0), (18, 8, 8), _planks(m, "c79a55", 0, 2.6, 0.2))
+    for x in (11.5, 21):
+        p.box((x, 0.8, 0), (1.4, 8.4, 8.4), m.plain("7a4a2c"))
+    p.box((3, 15, 0), (58, 14, 10), m.cloth(["5a4a8c"], 64, folds=0.25, every=6))
+    p.box((2, 14, 10), (60, 16.5, 1.8), _planks(m, "c08e5c", 0, 3.7, 0.3, worn=0.5))
+    # The rack leans back. Seen from behind, it is a frame of bamboo, and low.
+    lean = turn(24, 0)
+    p.box((4, 14.2, 11), (31, 1, 19), m.wood("d8c08a", 0, 3.2 if m.fine else 6.4, 0.2), tilt=lean)
+    kinds = ["fox", "okame", "oni", "hyottoko"]
+    for row in range(2):
+        for i in range(3):
+            middle = np.array([19.5, 14.7, 20.5]) + lean @ np.array([(i - 1) * 9.9, 1.5, 4.6 - row * 9.0])
+            _mask(m, middle, kinds[(i + row * 3) % 4], lean)
+    # Pinwheels stuck in a bundle of straw, to be seen from every side.
+    p.cone((57, 20, 11.8), (57, 20, 27), 2.6, 3.1, m.plain("c9a95c", 0.2))
+    for z in (14.5, 24):
+        p.cone((57, 20, z), (57, 20, z + 1.2), 3.2, 3.2, m.plain("7a5a30"))
+    for dx, dy, z, code in ((-5.0, 4, 27, "e8473a"), (0, 0, 36, "ffd34e"), (4.5, 1.5, 30, "4fb3e0"), (0.5, 6, 25, "f286b0")):
+        rod(m, (57, 20, 24), (57 + dx, 20 + dy, z), 0.35 if m.fine else 0.6, "e9d2a0", 0.5)
+        _pinwheel(m, (57 + dx, 20 + dy, z), code)
+    for x, y, r, codes in ((40.5, 26.5, 2.7, ("e8473a", "fff3dc", "4fb3e0")), (48.5, 25.5, 3.2, ("ffd34e", "fff3dc", "58a860"))):
+        _paper_balloon(m, (x, y, 11.8 + r), r, codes)
+    for x, code in ((8, "d8452f"), (15, "4f86b8"), (22, "e6b93c"), (29, "58a860"), (36, "d8452f")) if m.fine else ((9, "d8452f"), (20, "4f86b8"), (31, "e6b93c")):
+        p.cone((x, 28, 11.8), (x, 28, 13.6), 0.5, 2.2, m.plain(code, 0.4))
+        p.cone((x, 28, 13.6), (x, 28, 15.6), 0.6, 0.5, m.plain("f2e3c2", 0.6))
+    for x, y, h in ((1, 1, 58), (61, 1, 58), (1, 18, 58), (61, 18, 58)):
+        _post(m, (x, y, 0), (2, 2, h), "d8c8a4", 0.2)
+    # A tent roof of two slopes, with the sign hung from its front edge.
+    p.prism((-0.5, -0.5, 56), (65, 22, 11), m.cloth([pink, "f6dfe4"], 8, folds=0.28, every=8))
+    ink = m.lettering(signs.MASKS, 32, 55.2, (62, 13), gap=10)
+    p.box((0, 21, 40), (64, 1, 16.6), m.cloth(["fbf1da"], 64, folds=0.12, every=8, lettering=ink, ink="8c1f4c", keep=_hanging(m, 40.6, 8, 1.8)))
+    for x in (0, 63.2):
+        p.box((x, 0, 50.5), (0.8, 21, 6), m.cloth([pink], 64, 1, 0.2, 6, keep=lambda q: q[:, 2] > 51.2 + 1.2 * np.abs(np.sin(q[:, 1] * 0.55))))
+    _lamp(m, (24, 12, 43), 57)
+    with p.within():
+        _vendor(m, (41, 10.5), "4f8f86", "54566a", style="bun", apron="fbf4e6")
+
+
+def _mask(m, middle, kind, lean):
+    """The old kinds only: a fox, a round-cheeked woman, a demon, and a man with a pursed mouth."""
+    p, fine = m.p, m.fine
+    base, tall, wide = {"fox": ("fbf6ee", 4.0, 3.4), "okame": ("fdf3ea", 3.9, 3.9), "oni": ("d23c2e", 4.0, 3.8), "hyottoko": ("f0bf8c", 4.0, 3.5)}[kind]
+    c = np.asarray(middle, float)
+    put = lambda x, z, y=0.0: c + lean @ np.array([x, y, z])
+    if kind == "fox":
+        for side in (-1, 1):
+            p.cone(put(side * 2.0, 2.4), put(side * 2.9, 6.0), 1.5, 0.35, m.plain("fbf6ee", 0.3))
+            p.cone(put(side * 2.1, 2.9, 0.6), put(side * 2.8, 5.2, 0.5), 0.9, 0.2, m.plain("d8452f", 0.3))
+    if kind == "oni":
+        for side in (-1, 1):
+            p.cone(put(side * 1.7, 3.0), put(side * 2.3, 5.8), 0.95, 0.3, m.plain("f2d27a", 0.7))
+    black, red, white = m.ramp(BLACK), m.ramp("cf3328"), m.ramp("fff6e6")
+    def face(q, n, o):
+        a, b = o[:, 0], o[:, 2]
+        side = np.abs(a)
+        ramp, tone = np.full(len(a), m.ramp(base)), np.full(len(a), 0.7)
+        def ink(where, code, t):
+            ramp[where], tone[where] = code, t
+        thick = 0.38 if fine else 0.6
+        if kind == "okame":
+            ink((b > 2.0 + 0.12 * a * a) | (side > 3.3), black, 0.0)
+            ink(np.hypot(side - 2.1, b + 0.9) < 0.95, m.ramp("f09a8a"), 0.5)
+            ink((np.abs(b - 0.6 + 0.25 * (side - 1.5) ** 2) < thick) & (np.abs(side - 1.5) < 0.9), black, -1.0)
+            ink(np.hypot(a, (b + 2.0) * 1.3) < 0.75, red, 0.0)
+        elif kind == "fox":
+            ink((np.abs(b - 0.5 - 0.35 * (side - 1.4)) < thick) & (np.abs(side - 1.5) < 1.0), black, -1.0)
+            ink((side < 0.55) & (b > 1.4) & (b < 3.0), red, 0.3)
+            ink(np.hypot(a, b + 2.0) < 0.6, black, -1.0)
+            ink((np.abs(b + 1.3 - 0.3 * side) < 0.28) & (side > 1.6) & fine, red, 0.0)
+        elif kind == "oni":
+            ink(b > 2.5, black, 0.2)
+            ink(np.hypot(side - 1.4, b - 0.4) < 0.95, white, 1.0)
+            ink(np.hypot(side - 1.3, b - 0.4) < 0.45, black, -1.0)
+            ink((np.abs(b + 2.0) < 0.75) & (side < 1.9), white, 1.0)
+            ink((np.abs(b + 2.0) < 0.2) & (side < 1.9) & fine, black, 0.0)
+        else:
+            ink((b > 1.7) & ((np.floor(a * 1.1) + np.floor(b * 1.1)) % 2 == 0), m.ramp("3b62b0"), 0.3)
+            ink((b > 1.7) & ((np.floor(a * 1.1) + np.floor(b * 1.1)) % 2 != 0), white, 0.6)
+            ink(np.hypot(side - 1.4, b - 0.3) < (0.55 if fine else 0.75), black, -1.0)
+        return Paint(ramp, tone)
+    p.ball(c, (wide, 1.5, tall), face, tilt=lean, cuts=[((0, -1, 0), 0.2)])
+    if kind == "hyottoko":
+        p.cone(put(0.7, -1.6, 1.0), put(1.3, -1.9, 2.8), 0.75, 1.0, m.plain("e07a5c", 0.3))
+
+
+def _pinwheel(m, at, code):
+    """Painted across the line of sight, like the fish in bags, so that it shows from every side."""
+    size = 3.6
+    one, two, white = m.ramp(code), m.ramp("fff6e6"), m.ramp("fffdf0")
+    def look(q, n, o):
+        eye = o @ m.p.base.T
+        a, b = (eye[:, 0] - eye[:, 1]) * 0.9, (eye[:, 2] - (eye[:, 0] + eye[:, 1]) / 2) * 0.95
+        away, angle = np.hypot(a, b) / size, np.mod(np.arctan2(b, a) / (np.pi / 2), 1)
+        vane = away < 1.15 - 0.55 * angle
+        ramp = np.where(away < 0.18, white, np.where(angle < 0.5, one, two))
+        return Paint(ramp, np.where(away < 0.18, 1.2, np.where(angle < 0.5, 0.3, 0.5)), keep=vane)
+    m.p.ball(at, size, look)
+
+
+def _paper_balloon(m, at, r, codes):
+    ramps = np.array([m.ramp(c) for c in codes])
+    def look(q, n, o):
+        part = np.floor(np.mod(np.arctan2(n[:, 1], n[:, 0]) / (2 * np.pi), 1) * (9 if m.fine else 6)).astype(int)
+        return Paint(ramps[part % len(ramps)], 0.5)
+    m.p.ball(at, r, look)
+
+
 def gate(m):
     """Red posts with a tiled ridge, 夜市 on the board and a string of lanterns below it.
     People walk through along y."""

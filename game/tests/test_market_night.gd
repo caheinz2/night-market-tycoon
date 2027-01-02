@@ -302,6 +302,87 @@ func test_impatient_people_give_up_and_mind() -> String:
 	return "" if visitor.mood <= before + CrowdTuning.MOOD_GAVE_UP else "mood only went from %f to %f" % [before, visitor.mood]
 
 
+# --- What the later stalls ask of a spot ---
+
+func test_nobody_looks_for_a_seat_with_a_snack() -> String:
+	var layout := _one_stall(&"taiyaki", true)
+	layout.place(&"bench", Vector2i(4, 7), Facing.UP_RIGHT)
+	var night := _night(layout)
+	night.play_out()
+	if night.tallies[1].bought == 0:
+		return "nobody bought any"
+	return "" if night.seats_used == 0 and not night.gone.any(func(visitor: Visitor) -> bool: return visitor.missed_seat) else "someone did"
+
+
+func test_a_gallery_is_seen_from_farther_off() -> String:
+	var chances: Array[float] = []
+	for type: StringName in [&"goldfish", &"shooting"]:
+		var senses := MarketSenses.new(_one_stall(type))
+		chances.append(senses.chance_to_notice(senses.stalls[0], Vector2(4.5, 4 + CrowdTuning.SIGHT_DARK + CrowdTuning.SIGHT_LIT * senses.stalls[0].brightness)))
+	return "" if chances[0] < 0.0001 and chances[1] > 0.01 else "where goldfish can just not be seen: %s" % [chances]
+
+
+func test_a_straight_queue_takes_the_roomier_side_and_nobody_joins_a_full_one() -> String:
+	var layout := _one_stall(&"shooting")
+	layout.place(&"bench", Vector2i(4, 6))
+	layout.place(&"bench", Vector2i(5, 8))
+	var night := _night(layout)
+	var stall := night._stalls[1]
+	if stall.line != [Vector2i(5, 5), Vector2i(5, 6), Vector2i(5, 7)] or stall.places() != 3:
+		return "%d places in %s" % [stall.places(), stall.line]
+	var visitor := Visitor.new(9, 9, 0.0)
+	visitor.pos = Vector2(5, 7)
+	visitor.fun = 1.0
+	visitor.patience = 100.0
+	visitor.taste[&"shooting"] = 1.0
+	for i in 3:
+		if night._worth(visitor, stall) <= CrowdTuning.WORTH_IT:
+			return "%d in the queue already put them off" % i
+		stall.people.append(Visitor.new(i + 1, i + 1, 0.0))
+	return "" if night._worth(visitor, stall) == 0.0 else "they would join a full queue"
+
+
+func test_toys_only_sell_to_those_who_have_had_a_good_time() -> String:
+	var alone := _night(_one_stall(&"toys", true))
+	alone.play_out()
+	if alone.tallies[1].noticed == 0 or alone.tallies[1].bought != 0:
+		return "with nothing else there: noticed by %d, %d sold" % [alone.tallies[1].noticed, alone.tallies[1].bought]
+	var layout := _one_stall(&"toys", true)
+	layout.place(&"goldfish", Vector2i(7, 4), Facing.DOWN_LEFT)
+	var night := _night(layout)
+	night.play_out()
+	return "" if night.tallies[1].bought > 5 else "only %d sold beside a goldfish stall" % night.tallies[1].bought
+
+
+func test_people_on_their_way_home_still_stop_for_toys_only() -> String:
+	for type: StringName in [&"toys", &"goldfish"]:
+		for happy: bool in [true, false]:
+			var night := _night(_one_stall(type, true))
+			var visitor := Visitor.new(1, 1, 0.0)
+			visitor.pos = Vector2(4, 7)
+			visitor.fun = 1.0
+			visitor.fancy = 1.0
+			visitor.has_bought = happy
+			visitor.known[1] = true
+			visitor.doing = Doing.LEAVING
+			for i in MarketNight.STEPS_TO_LOOK:
+				night._steps += 1
+				night._act(visitor)
+			if (visitor.doing == Doing.GOING_TO_STALL) != (type == &"toys" and happy):
+				return "%s, %s bought something: they are %s" % [type, "having" if happy else "not having", Doing.keys()[visitor.doing]]
+	return ""
+
+
+func test_a_new_stall_in_the_catalogue_changes_nobody() -> String:
+	var before := Visitor.new(1, 77, 0.0)
+	var all := Catalogue.all()
+	Catalogue._all = all.filter(func(type: ItemType) -> bool: return type.id != &"taiyaki")
+	var after := Visitor.new(1, 77, 0.0)
+	Catalogue._all = all
+	before.taste.erase(&"taiyaki")
+	return "" if before.taste == after.taste and before.fancy == after.fancy and before.rng.state == after.rng.state else "they are someone else"
+
+
 func test_a_stall_shows_from_the_front_only() -> String:
 	var layout := MarketLayout.new()
 	layout.place(&"goldfish", Vector2i(5, 5), Facing.DOWN_LEFT)

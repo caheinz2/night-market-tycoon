@@ -10,6 +10,13 @@ enum Highlight { NONE, HOVERED, SELECTED, LIFTED }
 const FITS_COLOR := Color("6dffb0")
 const BLOCKED_COLOR := Color("ff4a4a")
 const SELECTED_COLOR := Color("fff0a0")
+## The arrow on the ground that shows which side is the front: half its outline, as
+## cells out from the front edge and aside from the middle. Long enough to be seen
+## over the counter of a stall from behind.
+const ARROW: Array[Vector2] = [Vector2(0.25, 0.12), Vector2(0.9, 0.12), Vector2(0.9, 0.34), Vector2(1.45, 0.0)]
+## For a bench, which is lower and may have little room in front.
+const SHORT_ARROW: Array[Vector2] = [Vector2(0.15, 0.09), Vector2(0.45, 0.09), Vector2(0.45, 0.26), Vector2(0.85, 0.0)]
+const ARROW_RIM := Color(0.1, 0.07, 0.15)
 ## Recolours the outermost solid pixels. The edge of the picture counts as empty.
 const OUTLINE_SHADER := "
 uniform vec4 line : source_color;
@@ -36,6 +43,7 @@ void fragment() {
 ## What the stalls that cook give off.
 const SMOKE: Dictionary[StringName, Color] = {
 	&"yakitori": Color(0.74, 0.72, 0.78, 0.7), &"ramen": Color(0.95, 0.95, 1.0, 0.75),
+	&"taiyaki": Color(0.92, 0.88, 0.84, 0.5),
 }
 const PREVIEW_SHADER := "
 shader_type canvas_item;
@@ -68,6 +76,7 @@ static var _adding: CanvasItemMaterial
 var _art: SolidModel.Picture
 var _picture := Sprite2D.new()
 var _marks := Node2D.new()
+var _arrow := Sprite2D.new()
 
 
 func _init() -> void:
@@ -75,6 +84,10 @@ func _init() -> void:
 	add_child(_picture)
 	add_child(_marks)
 	_marks.draw.connect(_draw_marks)
+	_arrow.centered = false
+	_arrow.z_as_relative = false
+	_arrow.z_index = 1
+	add_child(_arrow)
 
 
 ## Shows an item from the Catalogue. `at` is the smallest x and y it covers,
@@ -153,6 +166,8 @@ func _apply_highlight() -> void:
 	if smoke != null:
 		smoke.visible = highlight != Highlight.LIFTED
 	_marks.queue_redraw()
+	_show_arrow()
+	queue_redraw()
 
 
 ## Where an item sorts among things ordered by y: larger is nearer the viewer.
@@ -175,6 +190,52 @@ static func _middle(cells: Array[Vector2i]) -> Vector2:
 func _draw() -> void:
 	if preview != Preview.NONE:
 		_draw_on_cells(self, GroundArt.wash(_preview_color()))
+	# On the ground, so that from behind the stall covers what is beneath it.
+	if shows_front():
+		_draw_on_cells(self, GroundArt.front_edge(facing, Color.WHITE))
+
+
+## Over whatever stands around, such as a lantern beside the stall, but not where
+## the thing itself is: an arrow across its counter would look like a mistake.
+func _show_arrow() -> void:
+	_arrow.visible = shows_front()
+	if not _arrow.visible:
+		return
+	var outline := front_arrow()
+	var area := Rect2(outline[0], Vector2.ZERO)
+	for corner in outline:
+		area = area.expand(corner)
+	var low := Vector2i(area.position.floor()) - Vector2i.ONE
+	var image := Image.create_empty(ceili(area.size.x) + 3, ceili(area.size.y) + 3, false, Image.FORMAT_RGBA8)
+	for y in image.get_height():
+		for x in image.get_width():
+			var at := Vector2(low + Vector2i(x, y)) + Vector2(0.5, 0.5)
+			if not Geometry2D.is_point_in_polygon(at, outline) or covers(at + position):
+				continue
+			var is_rim := [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN].any(
+					func(side: Vector2) -> bool: return not Geometry2D.is_point_in_polygon(at + side, outline))
+			image.set_pixel(x, y, ARROW_RIM if is_rim else Color.WHITE)
+	_arrow.texture = ImageTexture.create_from_image(image)
+	_arrow.offset = low
+
+
+func shows_front() -> bool:
+	return type.has_front() and (preview != Preview.NONE or highlight == Highlight.SELECTED)
+
+
+## Its outline, from where this stands.
+func front_arrow() -> PackedVector2Array:
+	var cells := type.cells(cell, facing)
+	var ahead := Vector2(Facing.ahead(facing))
+	var aside := Vector2(-ahead.y, ahead.x)
+	var edge := (Vector2(cells[0]) + Vector2(cells[-1])) / 2.0 + ahead * 0.5
+	var half := ARROW if type.is_stall() else SHORT_ARROW
+	var outline := PackedVector2Array()
+	for spot in half:
+		outline.append(IsoGrid.point_to_screen(edge + ahead * spot.x + aside * spot.y) - position)
+	for i in range(half.size() - 2, -1, -1):
+		outline.append(IsoGrid.point_to_screen(edge + ahead * half[i].x - aside * half[i].y) - position)
+	return outline
 
 
 ## Marks that go over the picture, which would hide too much of them.
@@ -182,8 +243,6 @@ func _draw_marks() -> void:
 	# A cross, so that it doesn't take colour vision to see it won't fit.
 	if preview == Preview.BLOCKED:
 		_draw_on_cells(_marks, GroundArt.cross(BLOCKED_COLOR))
-	if (preview != Preview.NONE or highlight == Highlight.SELECTED) and type.has_front():
-		_draw_on_cells(_marks, GroundArt.front_edge(facing, Color.WHITE))
 
 
 func _draw_on_cells(canvas: Node2D, tile: Texture2D) -> void:

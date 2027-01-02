@@ -201,6 +201,19 @@ func test_a_move_shows_its_preview_where_the_item_was_just_placed() -> String:
 	return "" if _builder.preview_facing() == Facing.normalized(before + 1) else "starting the move again undid the turn"
 
 
+func test_a_gallery_without_room_to_queue_is_warned_about() -> String:
+	var builder := Builder.new(MarketLayout.new())
+	builder.layout.place(&"path", Vector2i(5, 6))  # Doesn't take up room.
+	builder.layout.place(&"lantern", Vector2i(5, 7))
+	builder.layout.place(&"lantern", Vector2i(6, 7))
+	for case: Array in [[&"shooting", 5, "Only 1 can queue here. Keep 2 cells clear in front"], [&"shooting", 4, ""], [&"goldfish", 5, ""]]:
+		builder.pick_up(case[0])
+		builder.point_at(Vector2i(5, case[1]))
+		if builder.warning() != case[2] or builder.reason() != "":
+			return "%s at %d: '%s'" % [case[0], case[1], builder.warning()]
+	return ""
+
+
 func test_a_thing_nobody_could_use_is_warned_about_but_allowed() -> String:
 	var builder := Builder.new(MarketLayout.new())
 	builder.layout.place(&"lantern", Vector2i(5, 6))

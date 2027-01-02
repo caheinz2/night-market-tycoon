@@ -42,6 +42,9 @@
   add it to `ThingEffect` too, and take the numbers from the rules.
 - `StallReport` says why a stall did well or badly. When a new rule decides who notices, queues or
   buys, see that its lines stay true. New advice needs a test that follows it in replayed nights.
+- What sets a stall apart is data on its `ItemType`, set in the `Catalogue`. Rules ask for that or for
+  its kind, never for its id. Parts 12 and 13 of `tools/replay-nights.sh` show whether each still has a
+  spot of its own.
 - Each thing in the `Catalogue` has a line, `about`, that says what it does for the market.
   Keep it true to the rules when they change, and to two lines in the panel. Up to eight
   stalls and eight other things fit in the toolbar; `sixteen` in `tools/screenshot.sh` shows that many.

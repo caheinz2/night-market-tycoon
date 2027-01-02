@@ -247,7 +247,7 @@ def _footing(m, x, y, w, d):
 def _aerial(m, at, foot):
     """For the television, held up by wires. `foot` is the height of the roof below it."""
     x, y, z = at
-    metal, thick = "a5a3b6", 0.4 if m.fine else 0.6
+    metal, thick = "d2d0dc", 0.5 if m.fine else 0.6  # Pale: it is what tells these years from the thirties.
     rod(m, (x, y, foot), (x, y, z + 3), thick, metal, 0.3)
     rod(m, (x - 8, y, z), (x + 9, y, z), thick, metal, 0.5)
     arms = ((-7.5, 5.5), (-4, 5), (0, 4.5), (4, 4), (8, 3.6)) if m.fine else ((-7, 5.5), (0, 4.5), (8, 3.6))
@@ -413,6 +413,7 @@ def hip(m):
     panel(m, BACK, 9, 58, 10, 16, 11, paper(m, 16, 11, 2, 3, light=DIM))
     panel(m, LEFT, 8, 26, 11, 13, 10, shutters(m, 13, 2, 9))
     hip_roof(m, (-1, 0, 33), (98, 64, 23), 30, slate, seed=11)
+    _aerial(m, (58, 32, 76), 56)
 
 
 def narrow(m):
@@ -447,6 +448,7 @@ def narrow(m):
     for x in (12, 50):
         p.box((x, 4, 28), (1.2, 1.2, 15.5), m.plain(TIMBER, 0.4))
     gable_roof(m, (2, 4, 51), (58, 54, 15), roof, "tin", boards(m, "6e5a48", 0, 2.6), seed=13)
+    _aerial(m, (20, 31, 84), 65)
 
 
 def hang(m, at, what):

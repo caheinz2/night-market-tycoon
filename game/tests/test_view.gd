@@ -55,6 +55,28 @@ func test_the_lot_uses_that_order() -> String:
 	return problem
 
 
+## On the ground and not over the picture, where it would cross what is sold.
+func test_an_arrow_points_out_of_the_front() -> String:
+	var view := ItemView.new()
+	var problem := ""
+	for id: StringName in [&"ramen", &"bench", &"lantern"]:
+		for facing in 4:
+			view.show_item(id, Vector2i(5, 5), facing, ItemView.Preview.FITS)
+			if view.shows_front() != (id != &"lantern"):
+				problem = "a %s %s its front" % [id, "shows" if view.shows_front() else "doesn't show"]
+			view.show_item(id, Vector2i(5, 5), facing)
+			if view.shows_front():
+				problem = "a placed %s shows its front before it is selected" % id
+			if id == &"lantern":
+				continue
+			var outline := view.front_arrow()
+			var tip := IsoGrid.screen_to_cell(outline[3] + view.position)
+			if not tip - Facing.ahead(facing) * (2 if id == &"ramen" else 1) in view.type.cells(view.cell, facing):
+				problem = "the arrow of a %s facing %d points at %s" % [id, facing, tip]
+	view.free()
+	return problem
+
+
 func test_a_preview_lies_over_what_is_in_the_way() -> String:
 	var lot := LotView.new()
 	var stall := lot.add_item(&"ramen", Vector2i(9, 1), Facing.DOWN_LEFT)

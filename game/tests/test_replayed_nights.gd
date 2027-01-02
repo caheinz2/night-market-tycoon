@@ -45,11 +45,27 @@ func test_a_lane_or_a_lantern_doubles_the_time_in_an_empty_corner() -> String:
 	return "percent of all time there, with nothing, a lane, a lantern, both: %s" % [there]
 
 
+func test_taiyaki_pleases_people_where_there_are_no_seats() -> String:
+	var moods := _averages(SampleNights.later_stalls().slice(0, 2), &"mood")
+	return "" if moods[1] > moods[0] * 1.05 else "mood with yakitori and with taiyaki: %s" % [moods]
+
+
+func test_a_shooting_gallery_earns_more_in_a_far_corner_than_goldfish() -> String:
+	var takings := _averages(SampleNights.later_stalls().slice(2, 4), &"takings")
+	return "" if takings[1] > takings[0] * 1.1 else "takings with goldfish and with a gallery: %s" % [takings]
+
+
+func test_toys_sell_beside_busy_stalls() -> String:
+	var bought := _averages(SampleNights.later_stalls().slice(6, 8), &"toys")
+	return "" if bought[1] > bought[0] * 2.5 else "customers, far away and beside busy stalls: %s" % [bought]
+
+
 ## Without a path hardly anyone finds it, however long the night.
 func test_a_path_brings_customers_to_an_out_of_the_way_stall() -> String:
 	var samples := SampleNights.out_of_the_way()
 	var bought := _averages([samples[0], samples[1], samples[4]], &"goldfish", 3)
-	return "" if bought[1] > bought[0] + 2.0 and bought[2] > bought[1] * 2.0 \
+	# About 4 come by the path alone over many nights, but 2 over the first three.
+	return "" if bought[1] > bought[0] + 1.0 and bought[2] > bought[1] * 2.0 \
 			else "customers with nothing, a path, a lit path: %s" % [bought]
 
 

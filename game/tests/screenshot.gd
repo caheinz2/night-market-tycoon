@@ -28,6 +28,8 @@ func _init() -> void:
 			main.night_ui.start_over_button.pressed.emit()
 		elif arg == "sample":
 			SampleMarket.fill(main.layout, main.lot)
+		elif arg == "later":
+			SampleMarket.fill(main.layout, main.lot, [&"taiyaki", &"shooting", &"toys"])
 		elif arg == "market":
 			SampleMarket.fill_market(main.layout, main.lot)
 		elif arg == "plain":

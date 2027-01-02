@@ -51,6 +51,9 @@ THINGS = [
     Thing("yakitori", stalls.yakitori, size=(64, CELL), facings=(0, 1, 2, 3), vent=(20, 25, 54)),
     Thing("ramen", stalls.ramen, size=(64, CELL), facings=(0, 1, 2, 3), tall=90, vent=(51, 5, 85)),
     Thing("goldfish", stalls.goldfish, size=(64, CELL), facings=(0, 1, 2, 3)),
+    Thing("taiyaki", stalls.taiyaki, size=(64, CELL), facings=(0, 1, 2, 3), tall=90, vent=(20, 22, 30)),
+    Thing("shooting", stalls.shooting, size=(64, CELL), facings=(0, 1, 2, 3), tall=90),
+    Thing("toys", stalls.toys, size=(64, CELL), facings=(0, 1, 2, 3), tall=80),
     Thing("gate", stalls.gate, size=(64, CELL), facings=(0,), tall=90),
 ]
 
@@ -61,8 +64,8 @@ TOWN = [
     Thing("tall", homes.tall, size=(96, 64), facings=ALL_SIDES, tall=110),
     Thing("tin", homes.tin, size=(64, 64), facings=ALL_SIDES),
     Thing("row", homes.row, size=(128, 64), facings=ALL_SIDES, tall=80),
-    Thing("hip", homes.hip, size=(96, 64), facings=ALL_SIDES),
-    Thing("narrow", homes.narrow, size=(64, 64), facings=ALL_SIDES, tall=80),
+    Thing("hip", homes.hip, size=(96, 64), facings=ALL_SIDES, tall=85),
+    Thing("narrow", homes.narrow, size=(64, 64), facings=ALL_SIDES, tall=95),
     Thing("station", street.station, size=(224, 64), facings=(0,)),
     Thing("platform", street.platform, size=(64, CELL), facings=(0,), tall=40),
     Thing("platform-roof", street.platform_roof, size=(64, CELL), facings=(0,)),

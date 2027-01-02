@@ -5,10 +5,10 @@ extends RefCounted
 
 enum Step { CAME, NEAR, NOTICED, QUEUED, BOUGHT }
 ## Why most people were lost at the worst step.
-enum Cause { OUT_OF_THE_WAY, TOO_DARK, FACES_AWAY, PASSED_BY, QUEUE, NO_APPETITE, CLOSING, CUT_OFF, BLOCKED }
+enum Cause { OUT_OF_THE_WAY, TOO_DARK, FACES_AWAY, PASSED_BY, QUEUE, NO_ROOM, NO_OTHERS, NO_APPETITE, CLOSING, CUT_OFF, BLOCKED }
 ## What a player could do. Each has been followed in replayed nights, in
 ## test_stall_report.gd, so add a test with every new one.
-enum Advice { NONE, LANTERN, TURN, ANOTHER, LEAD_THERE }
+enum Advice { NONE, LANTERN, TURN, ANOTHER, LEAD_THERE, CLEAR }
 
 const STEP_NAMES: Array[String] = ["Came", "Near", "Noticed", "Queued", "Bought"]
 ## Advice must win at least this part of all visitors.
@@ -70,7 +70,7 @@ func did_well() -> bool:
 ## One line, two in the panel at most, on what happened and what would help.
 func line() -> String:
 	if did_well():
-		return "It did well. Some had no appetite for it." if _is_food() else "It did well. Some didn't fancy a game."
+		return "It did well. " + _for_want_of("Some")
 	var said := _say_cause()
 	if advice == Advice.NONE:
 		return said
@@ -89,13 +89,26 @@ func _say_cause() -> String:
 			return "Many passed without noticing it."
 		Cause.QUEUE:
 			return "The queue put many off."
+		Cause.NO_ROOM:
+			return "Many found no room to queue."
+		Cause.NO_OTHERS:
+			return "People only buy here once they have eaten or played."
 		Cause.CLOSING:
 			return "Many were still in the queue at closing."
 		Cause.CUT_OFF:
 			return "Its front was cut off for part of the evening."
 		Cause.BLOCKED:
 			return "Nobody could reach its front."
-	return "Many had no appetite for it." if _is_food() else "Many didn't fancy a game."
+	return _for_want_of("Many")
+
+
+func _for_want_of(who: String) -> String:
+	match _tally.type.kind:
+		ItemType.Kind.FOOD_STALL:
+			return who + " had no appetite for it."
+		ItemType.Kind.GAME_STALL:
+			return who + " didn't fancy a game."
+	return who + " didn't want anything."
 
 
 func _say_advice() -> String:
@@ -113,11 +126,9 @@ func _say_advice() -> String:
 			return "Another %s would share it." % _tally.type.called
 		Advice.LEAD_THERE:
 			return "A path with lanterns would lead them to it."
+		Advice.CLEAR:
+			return "Keep %d cells clear in front." % CrowdTuning.ROOM_TO_QUEUE
 	return ""
-
-
-func _is_food() -> bool:
-	return _tally.type.kind == ItemType.Kind.FOOD_STALL
 
 
 func _find_cause() -> void:
@@ -128,6 +139,10 @@ func _find_cause() -> void:
 	if _tally.was_cut_off:
 		# Those it lost then would look as if they had no appetite.
 		cause = Cause.CUT_OFF
+		return
+	if _tally.lacked_others():
+		# Then no change to its spot would help.
+		cause = Cause.NO_OTHERS
 		return
 	match worst:
 		Step.NEAR:
@@ -161,8 +176,12 @@ func _find_cause() -> void:
 
 
 func _blame_queue(put_off: int) -> void:
-	cause = Cause.QUEUE
 	gain = put_off
+	if _tally.people_without_room() * 2 > _tally.people_put_off_by_queue():
+		cause = Cause.NO_ROOM
+		advice = Advice.CLEAR
+		return
+	cause = Cause.QUEUE
 	if _has_room_for_another():
 		advice = Advice.ANOTHER
 
@@ -222,4 +241,6 @@ func _is_followed() -> bool:
 			return now.alike > then.alike
 		Advice.LEAD_THERE:
 			return now.lanterns > then.lanterns if then.paved else now.paved
+		Advice.CLEAR:
+			return not StallSpot.is_cramped(StallSpot.places_if_straight(_layout, _item))
 	return false

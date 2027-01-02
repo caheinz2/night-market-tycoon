@@ -4,6 +4,7 @@ extends SceneTree
 const Replay := preload("res://tests/replay.gd")
 const SampleNights := preload("res://tests/sample_nights.gd")
 const STALLS: Array[StringName] = [&"yakitori", &"ramen", &"goldfish"]
+const LATER_STALLS: Array[StringName] = [&"taiyaki", &"shooting", &"toys"]
 
 
 func _init() -> void:
@@ -34,18 +35,25 @@ func _init() -> void:
 	# Fewer nights, as each has two to four times the people.
 	_in_a_row("11. Several lanes on all the land, or the same crammed into the smallest lot; from a crowd of %d" % CrowdTuning.MOST_VISITORS,
 			SampleNights.large_and_crammed(), maxi(2, seeds / 5), first_seed, 9, CrowdTuning.MOST_VISITORS)
+	_compare("12. Later stalls, where they are meant to be and not", SampleNights.later_stalls(), seeds, first_seed, LATER_STALLS)
+	_spots("13. One more stall, of each kind in the same spots", SampleNights.spots(), seeds, first_seed)
+	_in_a_row("14. Ten evenings with a strip of land, or with as much money spent on the smallest lot",
+			SampleNights.land_or_more_stalls(), maxi(2, seeds / 5), first_seed, 10)
 	quit()
 
 
-func _compare(title: String, samples: Array, seeds: int, first_seed: int) -> void:
+func _compare(title: String, samples: Array, seeds: int, first_seed: int, stalls := STALLS) -> void:
 	print("\n%s" % title)
-	print("%-31s %5s  %-20s %-20s %-20s %-11s %-10s %s" % ["", "cost", "yakitori", "ramen", "goldfish", "takings", "mood", "seats"])
+	print("%-31s %5s  %-20s %-20s %-20s %-11s %-10s %s" % ["", "cost", stalls[0], stalls[1], stalls[2], "takings", "mood", "seats"])
 	var replays: Array[Replay] = []
 	for sample: SampleNights.Sample in samples:
 		var replay := Replay.new(sample.layout, seeds, first_seed)
 		replays.append(replay)
 		var row := "%-31s %5d  " % [sample.name, sample.cost()]
-		for stall in STALLS:
+		for stall in stalls:
+			if not replay.values.has(stall):
+				row += "%-20s " % "-"
+				continue
 			row += "%-20s " % ("%2.0f / %2.0f / %2.0f±%.1f" % [
 				replay.average(stall + &" noticed"), replay.average(stall + &" queued"), replay.average(stall), replay.spread(stall)])
 		print(row + "%-11s %-10s %s" % [
@@ -54,11 +62,38 @@ func _compare(title: String, samples: Array, seeds: int, first_seed: int) -> voi
 			"%2.0f±%.1f" % [replay.average(&"seats"), replay.spread(&"seats")]])
 	for i in range(1, samples.size()):
 		var sample: SampleNights.Sample = samples[i]
+		if sample.watch == &"":
+			continue
 		var measures: Array[StringName] = [sample.watch]
-		if not sample.watch in STALLS:
+		if not sample.watch in stalls and sample.watch != &"mood":
 			measures.append(&"mood")
 		for measure in measures:
 			_print_change(sample.name, measure, replays[sample.against], replays[i])
+
+
+## Which stall is the best buy depends on the spot.
+func _spots(title: String, spots: Dictionary[String, Array], seeds: int, first_seed: int) -> void:
+	print("\n%s" % title)
+	print("More takings than without it / nights until the market's share has paid for it / mood.")
+	var header := "%-28s" % ""
+	for type: ItemType in Catalogue.all().filter(func(type: ItemType) -> bool: return type.is_stall()):
+		header += "%-20s" % type.id
+	print(header + "pays back first")
+	for spot in spots:
+		var without := Replay.new(SampleNights.Sample.new(spot, &"", spots[spot][0]).layout, seeds, first_seed)
+		var row := "%-28s" % spot
+		var best: ItemType = null
+		var fewest := INF
+		for type: ItemType in Catalogue.all().filter(func(type: ItemType) -> bool: return type.is_stall()):
+			var items: Array = spots[spot][0] + [[type.id] + spots[spot][1]]
+			var replay := Replay.new(SampleNights.Sample.new(spot, &"", items).layout, seeds, first_seed)
+			var more := replay.average(&"takings") - without.average(&"takings")
+			var nights := type.cost * 100.0 / (more * Purse.SHARE_PERCENT) if more > 0.0 else INF
+			row += "%-20s" % ("%+5.0f / %4.1f / %.2f" % [more, nights, replay.average(&"mood")])
+			if nights < fewest:
+				best = type
+				fewest = nights
+		print(row + (str(best.id) if best != null else "none"))
 
 
 ## What draws people into a part of the lot that has nothing to buy.
@@ -121,7 +156,7 @@ func _print_change(name: String, measure: StringName, before: Replay, after: Rep
 	var to := after.average(measure)
 	var spread := before.spread(measure)
 	print("  -> %s, %s: %s, %s, up in %.0f%% of nights" % [
-		name, measure + &" bought" if measure in STALLS else measure,
+		name, measure + &" bought" if Catalogue.find(measure) != null else measure,
 		"%+.0f%%" % (100.0 * (to - from) / from) if from > 0.0 else "from none to %.0f" % to,
 		"%.1f times the spread" % (absf(to - from) / spread) if spread > 0.0 else "no spread to compare with",
 		100.0 * after.beats(before, measure)])

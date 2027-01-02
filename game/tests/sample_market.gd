@@ -5,25 +5,24 @@ extends RefCounted
 const PREVIEW := ItemView.Preview
 
 
-static func fill(layout: MarketLayout, lot: LotView) -> void:
+static func fill(layout: MarketLayout, lot: LotView, stalls: Array[StringName] = [&"yakitori", &"ramen", &"goldfish"]) -> void:
 	for x in 8:
 		layout.place(&"path", Vector2i(x, 5))
 		layout.place(&"path", Vector2i(x, 6))
 	for facing in 3:
 		layout.place(&"bench", Vector2i(1 + facing * 2, 6), facing)
 	layout.place(&"bench", Vector2i(5, 11), Facing.UP_RIGHT)
-	var stalls: Array[StringName] = [&"yakitori", &"ramen", &"goldfish"]
 	for i in 3:
 		layout.place(stalls[i], Vector2i(i * 2, 1), Facing.DOWN_LEFT)
 		layout.place(stalls[i], Vector2i(i * 2 + 1, 3), Facing.UP_RIGHT)
 		layout.place(stalls[i], Vector2i(8, i * 2), Facing.DOWN_RIGHT)
 		layout.place(stalls[i], Vector2i(11, i * 2 + 1), Facing.UP_LEFT)
 	# Back to back and one cell apart: the hard case for what covers what.
-	layout.place(&"ramen", Vector2i(1, 8), Facing.UP_RIGHT)
-	layout.place(&"goldfish", Vector2i(3, 8), Facing.UP_RIGHT)
-	layout.place(&"yakitori", Vector2i(2, 9), Facing.DOWN_LEFT)
-	layout.place(&"yakitori", Vector2i(8, 9), Facing.UP_LEFT)
-	layout.place(&"ramen", Vector2i(9, 8), Facing.DOWN_RIGHT)
+	layout.place(stalls[1], Vector2i(1, 8), Facing.UP_RIGHT)
+	layout.place(stalls[2], Vector2i(3, 8), Facing.UP_RIGHT)
+	layout.place(stalls[0], Vector2i(2, 9), Facing.DOWN_LEFT)
+	layout.place(stalls[0], Vector2i(8, 9), Facing.UP_LEFT)
+	layout.place(stalls[1], Vector2i(9, 8), Facing.DOWN_RIGHT)
 	for cell: Vector2i in [Vector2i(0, 4), Vector2i(0, 7), Vector2i(7, 4), Vector2i(5, 9)]:
 		layout.place(&"lantern", cell)
 	lot.show_layout(layout)
@@ -38,8 +37,9 @@ static func fill_market(layout: MarketLayout, lot: LotView) -> void:
 	layout.place(&"yakitori", Vector2i(2, 3), Facing.DOWN_LEFT)
 	layout.place(&"goldfish", Vector2i(6, 3), Facing.DOWN_LEFT)
 	layout.place(&"ramen", Vector2i(3, 9), Facing.UP_RIGHT)
-	layout.place(&"yakitori", Vector2i(7, 9), Facing.UP_RIGHT)
-	layout.place(&"goldfish", Vector2i(10, 5), Facing.UP_LEFT)
+	layout.place(&"taiyaki", Vector2i(7, 9), Facing.UP_RIGHT)
+	layout.place(&"toys", Vector2i(8, 3), Facing.DOWN_LEFT)
+	layout.place(&"shooting", Vector2i(10, 5), Facing.UP_LEFT)
 	for cell: Vector2i in [Vector2i(1, 4), Vector2i(5, 4), Vector2i(2, 7), Vector2i(6, 8), Vector2i(9, 4), Vector2i(9, 9)]:
 		layout.place(&"lantern", cell)
 	layout.place(&"bench", Vector2i(4, 2), Facing.DOWN_LEFT)
