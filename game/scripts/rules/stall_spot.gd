@@ -40,7 +40,7 @@ static func places_if_straight(layout: MarketLayout, item: PlacedItem, map: Walk
 		return -1
 	var attended := AttendedItem.new(item)
 	attended.lay_line(layout, map if map != null else WalkMap.new(layout))
-	return 0 if attended.line.is_empty() else attended.places()
+	return 0 if attended.line.is_empty() else attended.places
 
 
 static func is_cramped(p_places: int) -> bool:

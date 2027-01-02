@@ -24,3 +24,4 @@ it one issue at a time, and the owner plays each milestone and reacts.
 build, and `tools/screenshot.sh <file.png>` takes a picture of the game.
 `tools/replay-nights.sh` measures how sample layouts do over many nights, and
 `tools/fiddle-nights.sh` looks for visitors who get stuck when the lot keeps changing.
+`tools/time-steps.sh` measures how long the rules take while things are changed in a full market.

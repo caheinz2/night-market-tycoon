@@ -36,8 +36,6 @@ var had_others := false
 var spot: StallSpot
 
 # People by visitor id, unlike the visits above.
-var _near: Dictionary[int, bool] = {}
-var _in_reach: Dictionary[int, bool] = {}
 var _noticed_by: Dictionary[int, bool] = {}
 var _queued_by: Dictionary[int, bool] = {}
 var _buyers: Dictionary[int, bool] = {}
@@ -45,14 +43,16 @@ var _buyers: Dictionary[int, bool] = {}
 var _put_off_by_queue: Dictionary[int, bool] = {}
 ## Those of them who found the line full because there was too little room for it.
 var _found_no_room: Dictionary[int, bool] = {}
-# For everyone who looked around: how likely they would have missed it if it had
-# been different in one of the ways in StallSpot.Change.
-var _missed_if: Dictionary[int, PackedFloat64Array] = {}
+# Shared by all stalls of a night, which are told apart by their id.
+var _looks: WeighedLooks
+var _id: int
 
 
-func _init(p_type: ItemType, p_spot: StallSpot = null) -> void:
+func _init(p_type: ItemType, p_spot: StallSpot = null, looks := WeighedLooks.new(), id := 0) -> void:
 	type = p_type
 	spot = p_spot
+	_looks = looks
+	_id = id
 
 
 func add_sale(visitor_id: int) -> void:
@@ -81,64 +81,33 @@ func add_found_no_room(visitor_id: int) -> void:
 	_found_no_room[visitor_id] = true
 
 
-func add_near(visitor_id: int) -> void:
-	_near[visitor_id] = true
-
-
-func add_in_reach(visitor_id: int) -> void:
-	_in_reach[visitor_id] = true
-
-
-## Someone looked around and missed it, with this chance to notice it, and these
-## if it had been different.
-func add_missed(visitor_id: int, chance: float, chances_if: PackedFloat64Array) -> void:
-	# They did miss it, so only what is added to the chance can change that.
-	_add_look(visitor_id, chances_if, func(other: float) -> float: return minf(1.0, (1.0 - other) / (1.0 - chance)))
-
-
-## The same for the look that caught it.
-func add_caught(visitor_id: int, chance: float, chances_if: PackedFloat64Array) -> void:
-	_add_look(visitor_id, chances_if, func(other: float) -> float: return 1.0 - minf(1.0, other / chance))
-
-
-## And for later ones. Someone who would have missed it at first might have
-## noticed it then.
-func add_later_look(visitor_id: int, chances_if: PackedFloat64Array) -> void:
-	_add_look(visitor_id, chances_if, func(other: float) -> float: return 1.0 - other)
-
-
-func _add_look(visitor_id: int, chances_if: PackedFloat64Array, chance_to_miss: Callable) -> void:
-	if not _missed_if.has(visitor_id):
-		var certain := PackedFloat64Array()
-		certain.resize(chances_if.size())
-		certain.fill(1.0)
-		_missed_if[visitor_id] = certain
-	for i in chances_if.size():
-		_missed_if[visitor_id][i] *= chance_to_miss.call(chances_if[i])
-
-
 ## How many more people would have noticed it with one of StallSpot.Change, less
 ## those who then wouldn't have.
 func would_have_noticed(change: StallSpot.Change) -> float:
 	var more := 0.0
-	for id in _missed_if:
-		more += (0.0 if _noticed_by.has(id) else 1.0) - _missed_if[id][change]
+	var looks := _looks.of_stall(_id)
+	for id in looks:
+		more += (0.0 if _noticed_by.has(id) else 1.0) - looks[id][change]
 	return more
 
 
 ## How many different people came near enough to see it even without a lantern,
 ## or noticed it from farther away.
 func people_near() -> int:
-	var people := _near.duplicate()
-	people.merge(_noticed_by)
-	return people.size()
+	return _people_who(WeighedLooks.NEAR)
 
 
 ## How many different people a lantern beside it could have drawn, or didn't need to.
 func people_in_reach() -> int:
-	var people := _in_reach.duplicate()
-	people.merge(_noticed_by)
-	return people.size()
+	return _people_who(WeighedLooks.IN_REACH)
+
+
+func _people_who(came: int) -> int:
+	var people := _noticed_by.size()
+	var looks := _looks.of_stall(_id)
+	for id in looks:
+		people += int(looks[id][came] > 0.0 and not _noticed_by.has(id))
+	return people
 
 
 func people_queued() -> int:

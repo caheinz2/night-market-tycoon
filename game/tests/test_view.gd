@@ -21,7 +21,8 @@ func test_stalls_differ_in_shape() -> String:
 	for facing in 4:
 		for a: ItemType in stalls:
 			for b: ItemType in stalls:
-				if a != b:
+				# Each pair once: they share as much either way round.
+				if stalls.find(a) < stalls.find(b):
 					var shared := _shared_outline(ItemArt.picture(a.id, facing), ItemArt.picture(b.id, facing))
 					if shared > 0.85:
 						return "%s and %s share %d%% of their shape, facing %d" % [a.id, b.id, shared * 100, facing]

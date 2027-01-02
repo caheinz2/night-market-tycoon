@@ -19,6 +19,7 @@ func _open(random_seed := 3) -> void:
 	_main.night_run.open(rng)
 
 
+## Also that only people behind a stall are outlined on it.
 func test_a_night_looks_right_from_start_to_end() -> String:
 	_open()
 	var problem := _watch_a_night()
@@ -30,6 +31,7 @@ func _watch_a_night() -> String:
 	var before: Dictionary[PersonView, Vector2] = {}
 	var seen_hidden := false
 	var seen_pair := false
+	var faces_away := _main.lot.view_of(_main.layout.standing_at(Vector2i(3, 9)).id)
 	while _main.night_run.is_running():
 		_main._process(FRAME)
 		var night := _main.night_run.night
@@ -59,6 +61,10 @@ func _watch_a_night() -> String:
 			return "too many symbols"
 		for stall in _main.lot.stall_views():
 			seen_hidden = seen_hidden or not stall.hidden_people.people.is_empty()
+		for person in faces_away.hidden_people.people:
+			var at: Vector2 = person._shown_at
+			if at.x > 4.6 and at.y > 8.5 or at.y > 9.5:
+				return "outlined someone in front, at %s" % at
 	if not seen_hidden or not seen_pair:
 		return "the night never had anyone behind a stall, or two on a bench"
 	for i in 100:
@@ -69,22 +75,6 @@ func _watch_a_night() -> String:
 		if not stall.hidden_people.people.is_empty():
 			return "an outline was left behind"
 	return ""
-
-
-func test_only_people_behind_a_stall_are_outlined_on_it() -> String:
-	_open()
-	var layout := _main.layout
-	var stall := layout.standing_at(Vector2i(3, 9))
-	var view := _main.lot.view_of(stall.id)
-	var problem := ""
-	for i in 1600:
-		_main._process(FRAME)
-		for person in view.hidden_people.people:
-			var at: Vector2 = person._shown_at
-			if at.x > 4.6 and at.y > 8.5 or at.y > 9.5:
-				problem = "outlined someone in front, at %s" % at
-	_main.free()
-	return problem
 
 
 ## Heads turn to a stall when it is noticed, and to a lantern put down nearby.

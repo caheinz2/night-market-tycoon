@@ -110,6 +110,16 @@ func ground_at(cell: Vector2i) -> PlacedItem:
 	return _ground.get(cell)
 
 
+## Every cell with a path, even if something stands on it, in no particular order.
+func paved_cells() -> Array[Vector2i]:
+	return _ground.keys()
+
+
+## Every cell that something stands on, in no particular order.
+func taken_cells() -> Array[Vector2i]:
+	return _standing.keys()
+
+
 func is_inside(cell: Vector2i) -> bool:
 	return Rect2i(Vector2i.ZERO, size).has_point(cell)
 
