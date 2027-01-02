@@ -5,10 +5,10 @@ extends RefCounted
 
 enum Step { CAME, NEAR, NOTICED, QUEUED, BOUGHT }
 ## Why most people were lost at the worst step.
-enum Cause { OUT_OF_THE_WAY, TOO_DARK, FACES_AWAY, PASSED_BY, QUEUE, NO_ROOM, NO_APPETITE, CLOSING, CUT_OFF, BLOCKED }
+enum Cause { OUT_OF_THE_WAY, TOO_DARK, FACES_AWAY, PASSED_BY, QUEUE, NO_ROOM, TOO_SOON, NO_APPETITE, CLOSING, CUT_OFF, BLOCKED }
 ## What a player could do. Each has been followed in replayed nights, in
 ## test_stall_report.gd, so add a test with every new one.
-enum Advice { NONE, LANTERN, TURN, ANOTHER, LEAD_THERE }
+enum Advice { NONE, LANTERN, TURN, ANOTHER, LEAD_THERE, CLEAR }
 
 const STEP_NAMES: Array[String] = ["Came", "Near", "Noticed", "Queued", "Bought"]
 ## Advice must win at least this part of all visitors.
@@ -90,7 +90,9 @@ func _say_cause() -> String:
 		Cause.QUEUE:
 			return "The queue put many off."
 		Cause.NO_ROOM:
-			return "Many found no room to queue. It needs %d clear cells in front." % CrowdTuning.ROOM_TO_QUEUE
+			return "Many found no room to queue."
+		Cause.TOO_SOON:
+			return "People buy here once they have eaten or played, and few had."
 		Cause.CLOSING:
 			return "Many were still in the queue at closing."
 		Cause.CUT_OFF:
@@ -124,6 +126,8 @@ func _say_advice() -> String:
 			return "Another %s would share it." % _tally.type.called
 		Advice.LEAD_THERE:
 			return "A path with lanterns would lead them to it."
+		Advice.CLEAR:
+			return "Keep %d cells clear in front." % CrowdTuning.ROOM_TO_QUEUE
 	return ""
 
 
@@ -135,6 +139,10 @@ func _find_cause() -> void:
 	if _tally.was_cut_off:
 		# Those it lost then would look as if they had no appetite.
 		cause = Cause.CUT_OFF
+		return
+	if _tally.came_too_soon(people[Step.CAME]):
+		# Then no change to its spot would help.
+		cause = Cause.TOO_SOON
 		return
 	match worst:
 		Step.NEAR:
@@ -168,11 +176,12 @@ func _find_cause() -> void:
 
 
 func _blame_queue(put_off: int) -> void:
-	if StallSpot.is_cramped(_tally.spot.places):
+	gain = put_off
+	if _tally.people_without_room() * 2 > _tally.people_put_off_by_queue():
 		cause = Cause.NO_ROOM
+		advice = Advice.CLEAR
 		return
 	cause = Cause.QUEUE
-	gain = put_off
 	if _has_room_for_another():
 		advice = Advice.ANOTHER
 
@@ -232,4 +241,6 @@ func _is_followed() -> bool:
 			return now.alike > then.alike
 		Advice.LEAD_THERE:
 			return now.lanterns > then.lanterns if then.paved else now.paved
+		Advice.CLEAR:
+			return not StallSpot.is_cramped(StallSpot.places_if_straight(_layout, _item))
 	return false

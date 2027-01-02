@@ -217,6 +217,8 @@ func _look_around(visitor: Visitor, only_goods := false) -> void:
 	for stall in _senses.stalls:
 		if only_goods and _stalls[stall.id].type.kind != ItemType.Kind.GOODS_STALL:
 			continue
+		if visitor.has_bought and _stalls[stall.id].type.kind == ItemType.Kind.GOODS_STALL:
+			tallies[stall.id].add_in_the_mood(visitor.id)
 		if visitor.known.has(stall.id):
 			tallies[stall.id].add_later_look(visitor.id, _senses.chances_if_changed(stall, visitor.pos))
 			continue
@@ -283,6 +285,8 @@ static func _need(visitor: Visitor, type: ItemType) -> float:
 func _note_if_queue_is_why(visitor: Visitor, stall: AttendedItem) -> void:
 	if not stall.people.is_empty() and _worth_without_queue(visitor, stall) > CrowdTuning.WORTH_IT:
 		tallies[stall.id].add_put_off_by_queue(visitor.id)
+		if stall.type.queues_straight and stall.people.size() >= stall.places() and StallSpot.is_cramped(stall.places()):
+			tallies[stall.id].add_found_no_room(visitor.id)
 
 
 # --- Strolling ---

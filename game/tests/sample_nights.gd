@@ -291,7 +291,7 @@ static func land_or_more_stalls() -> Array[Sample]:
 		[&"bench", 15, 4, DOWN], [&"bench", 15, 8, UP],
 	]
 	# For 7420 as well, on lanes behind the stalls of the street.
-	var more := _paths(1, 12, 2) + _paths(1, 12, 10) + [
+	var more := _paths(1, 10, 2) + _paths(1, 10, 10) + [
 		[&"shooting", 9, 1, DOWN], [&"shooting", 9, 11, UP], [&"ramen", 1, 1, DOWN], [&"ramen", 3, 11, UP],
 		[&"yakitori", 5, 1, DOWN], [&"goldfish", 6, 11, UP], [&"taiyaki", 0, 4, DOWN],
 		[&"lantern", 3, 1], [&"lantern", 4, 1], [&"lantern", 7, 1], [&"lantern", 8, 1], [&"lantern", 5, 11], [&"lantern", 8, 11],

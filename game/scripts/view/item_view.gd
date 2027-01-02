@@ -16,7 +16,7 @@ const SELECTED_COLOR := Color("fff0a0")
 const ARROW: Array[Vector2] = [Vector2(0.25, 0.12), Vector2(0.9, 0.12), Vector2(0.9, 0.34), Vector2(1.45, 0.0)]
 ## For a bench, which is lower and may have little room in front.
 const SHORT_ARROW: Array[Vector2] = [Vector2(0.15, 0.09), Vector2(0.45, 0.09), Vector2(0.45, 0.26), Vector2(0.85, 0.0)]
-const ARROW_RIM := Color(0.1, 0.07, 0.15, 0.7)
+const ARROW_RIM := Color(0.1, 0.07, 0.15)
 ## Recolours the outermost solid pixels. The edge of the picture counts as empty.
 const OUTLINE_SHADER := "
 uniform vec4 line : source_color;
@@ -76,6 +76,7 @@ static var _adding: CanvasItemMaterial
 var _art: SolidModel.Picture
 var _picture := Sprite2D.new()
 var _marks := Node2D.new()
+var _arrow := Sprite2D.new()
 
 
 func _init() -> void:
@@ -83,6 +84,10 @@ func _init() -> void:
 	add_child(_picture)
 	add_child(_marks)
 	_marks.draw.connect(_draw_marks)
+	_arrow.centered = false
+	_arrow.z_as_relative = false
+	_arrow.z_index = 1
+	add_child(_arrow)
 
 
 ## Shows an item from the Catalogue. `at` is the smallest x and y it covers,
@@ -161,6 +166,7 @@ func _apply_highlight() -> void:
 	if smoke != null:
 		smoke.visible = highlight != Highlight.LIFTED
 	_marks.queue_redraw()
+	_show_arrow()
 	queue_redraw()
 
 
@@ -187,10 +193,30 @@ func _draw() -> void:
 	# On the ground, so that from behind the stall covers what is beneath it.
 	if shows_front():
 		_draw_on_cells(self, GroundArt.front_edge(facing, Color.WHITE))
-		var outline := front_arrow()
-		draw_colored_polygon(outline, Color.WHITE)
-		outline.append(outline[0])
-		draw_polyline(outline, ARROW_RIM, 1.0)
+
+
+## Over whatever stands around, such as a lantern beside the stall, but not where
+## the thing itself is: an arrow across its counter would look like a mistake.
+func _show_arrow() -> void:
+	_arrow.visible = shows_front()
+	if not _arrow.visible:
+		return
+	var outline := front_arrow()
+	var area := Rect2(outline[0], Vector2.ZERO)
+	for corner in outline:
+		area = area.expand(corner)
+	var low := Vector2i(area.position.floor()) - Vector2i.ONE
+	var image := Image.create_empty(ceili(area.size.x) + 3, ceili(area.size.y) + 3, false, Image.FORMAT_RGBA8)
+	for y in image.get_height():
+		for x in image.get_width():
+			var at := Vector2(low + Vector2i(x, y)) + Vector2(0.5, 0.5)
+			if not Geometry2D.is_point_in_polygon(at, outline) or covers(at + position):
+				continue
+			var is_rim := [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN].any(
+					func(side: Vector2) -> bool: return not Geometry2D.is_point_in_polygon(at + side, outline))
+			image.set_pixel(x, y, ARROW_RIM if is_rim else Color.WHITE)
+	_arrow.texture = ImageTexture.create_from_image(image)
+	_arrow.offset = low
 
 
 func shows_front() -> bool:
