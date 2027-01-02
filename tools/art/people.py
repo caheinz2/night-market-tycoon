@@ -185,6 +185,14 @@ def _head(m, c, k, hair, style, hat, skin, band, look):
         twist = lambda q, n, o: Paint(ramp("f6f0e2"), np.where(np.sin(np.arctan2(o[:, 1], o[:, 0]) * 9 + o[:, 2] * 2) > 0.3, 0.7, -0.9))
         p.cone(spot(0, 0, 0.9), spot(0, 0, 2.6), 4.12, 3.75, twist)
         p.ball(spot(1.2, 4.0, 2.0), 0.95, m.plain("f6f0e2", 0.6))
+    if band == "scarf":  # Over the hair, tied in the neck.
+        def wrapped(q, n, o):
+            a, z = o[:, 0] / k, o[:, 2] / k
+            keep = ((o[:, 1] < 0.4 * k) & (z > -2.2 - 0.5 * np.abs(a) / 3)) | (z > 2.5 - 0.06 * a * a)
+            return Paint(ramp("8db4e2"), np.where(noise(a / 1.6, z / 2.5, 5) > 0.62, -0.6, 0.5), keep=keep)
+        p.ball(c + np.array([0, -0.2, 0.3]) * k, r * np.array([1.24, 1.22, 1.15]), wrapped, tilt=t)
+        for side in (-1, 1):
+            p.ball(spot(side * 1.1, -4.6, -2.6), np.array([1.3, 0.8, 0.9]) * k, m.plain("8db4e2", 0.4))
     if band == "cap":
         p.cone(spot(0, 0, 1.6), spot(0, 0, 4.6), 4.1, 4.2, m.plain("f4f0e8", 0.1))
         p.ball(spot(0, 0, 4.6), (4.2, 4.2, 1.2), m.plain("f4f0e8", 0.5))

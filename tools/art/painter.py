@@ -7,6 +7,7 @@ it is. looks.py turns that into a picture, in one of several ways.
 Units are those of the game's view scripts (a cell is 32x32, z is up), at any scale:
 `scale` is how many pixels one unit gets.
 """
+from contextlib import contextmanager
 import numpy as np
 
 TONES = 7  # Steps in a ramp, from dark to light. The named colour is in the middle.
@@ -118,6 +119,7 @@ class Painter:
         self.blockers = []  # Round things that throw a shadow: thing, x, y, radius, bottom, top.
         self.things = self.parts = 0
         self.base, self.at = np.eye(3), np.zeros(3)
+        self.frame = self.base, self.at  # What `begin` counts from.
         self.stands_at = None
 
     # Placing things
@@ -125,11 +127,19 @@ class Painter:
     def begin(self, at, yaw=0.0, pivot=(0, 0), stands_at=None):
         """A new thing. Solids that follow are in its own coordinates, turned around `pivot`."""
         self.things += 1
-        self.base = turn(yaw)
-        pivot = np.array([pivot[0], pivot[1], 0.0])
-        self.at = np.array([at[0], at[1], at[2] if len(at) > 2 else 0.0]) + pivot - self.base @ pivot
+        base, pivot = turn(yaw), np.array([pivot[0], pivot[1], 0.0])
+        corner = np.array([at[0], at[1], at[2] if len(at) > 2 else 0.0]) + pivot - base @ pivot
+        self.base, self.at = self.frame[0] @ base, self.frame[0] @ corner + self.frame[1]
         self.stands_at = np.array(stands_at if stands_at is not None else at[:2], float)
         return self.things
+
+    @contextmanager
+    def within(self):
+        """Things begun in here are placed in the coordinates of the current one, and turn with it."""
+        before, self.frame = self.frame, (self.base, self.at)
+        yield
+        self.base, self.at = self.frame
+        self.frame = before
 
     def world(self, p):
         return self.base @ np.asarray(p, float) + self.at

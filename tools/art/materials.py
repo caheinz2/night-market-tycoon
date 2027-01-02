@@ -1,11 +1,8 @@
 """What things are made of: wood, cloth, tiles, earth. Lines are one pixel at any scale, so a
 bigger picture gets finer lines and more of them instead of the same ones enlarged."""
-import pathlib
-import re
 import numpy as np
+import signs
 from painter import Paint, dice, noise
-
-SIGNS = pathlib.Path(__file__).parents[2] / "game/scripts/view/sign_art.gd"
 
 
 class Materials:
@@ -58,7 +55,7 @@ class Materials:
             if self.fine:  # The weave, where the cloth catches the light.
                 value = value + 0.35 * ((np.floor(a / px) + np.floor((p[:, 1] + p[:, 2]) / px)) % 2) * (wave > 0.2)
             if lettering is not None:
-                inked = lettering(p) & (np.abs(n[:, 1]) > 0.5)
+                inked = lettering(p) & (n[:, 1] > 0.5)  # Not mirrored on the back.
                 ramp, value = np.where(inked, ink_ramp, ramp), np.where(inked, value * 0.4 + 0.9, value)
             return Paint(ramp, value, bump, keep=None if keep is None else keep(p))
         return look
@@ -99,8 +96,9 @@ class Materials:
     def paper(self, code, rib, height, middle, every=2.6):
         """Lit from inside: bright in the middle, darker at the edges, with bamboo ribs."""
         ramp, px = self.ramp(code, 1.0, True), self.px
-        toward = np.array([1, 1, 0.55]) / np.linalg.norm([1, 1, 0.55])
         def look(p, n, q):
+            # Brightest toward the viewer, whichever way the thing is turned.
+            toward = np.array([1, 1, 0.55]) @ self.p.base / np.linalg.norm([1, 1, 0.55])
             facing = n @ toward
             z = p[:, 2] - middle
             value = facing * 4.2 - 1.9 - np.abs(z + height * 0.15) / height * 1.5
@@ -119,42 +117,19 @@ class Materials:
             return Paint(np.where(lump > 0.42, hot, ash), (lump - 0.55) * 9, glow=lump > 0.42)
         return look
 
-    def lettering(self, text, left, top, gap=2):
-        """True where there is ink, for a text whose top left is at (x, z), on a side that faces y.
-        The characters are the game's own. Twice as large, their steps are rounded off."""
-        letters = self._characters()
-        tall = max(len(letters[c]) for c in text)
-        columns = []
-        for i, c in enumerate(text):
-            rows = letters[c]
-            above = (tall - len(rows)) // 2
-            grid = np.zeros((tall, len(rows[0]) + (gap if i else 0)), bool)
-            grid[above:above + len(rows), gap if i else 0:] = [[x == "#" for x in row] for row in rows]
-            columns.append(grid)
-        grid = np.concatenate(columns, axis=1)
+    def lettering(self, text, middle, top, room, gap=2):
+        """True where there is ink, for a text around x = `middle` with its top at z = `top`, on a side
+        that faces y. `room` is how wide and how tall it may be."""
+        grid = signs.line(text, gap)
+        if grid.shape[1] > room[0] or grid.shape[0] > room[1]:
+            raise ValueError(f"{text} is {grid.shape[1]}x{grid.shape[0]}, which doesn't fit {room}")
         width = grid.shape[1]
         if self.fine:
-            grid = self._rounded(grid)
+            grid = signs.rounded(grid)
         s = self.p.s
         def inked(p):
-            column = np.floor((p[:, 0] - left + width / 2) * s).astype(int)
+            column = np.floor((p[:, 0] - middle + width / 2) * s).astype(int)
             row = np.floor((top - p[:, 2]) * s).astype(int)
             inside = (column >= 0) & (column < grid.shape[1]) & (row >= 0) & (row < grid.shape[0])
             return inside & grid[np.clip(row, 0, grid.shape[0] - 1), np.clip(column, 0, grid.shape[1] - 1)]
         return inked
-
-    @staticmethod
-    def _rounded(grid):
-        """Twice the size by the rule known as EPX, which keeps edges sharp but rounds steps."""
-        g = np.pad(grid, 1)
-        up, down, left, right = g[:-2, 1:-1], g[2:, 1:-1], g[1:-1, :-2], g[1:-1, 2:]
-        out = np.repeat(np.repeat(grid, 2, 0), 2, 1)
-        for y, x, a, b, c, d in ((0, 0, left, up, down, right), (0, 1, up, right, left, down),
-                                 (1, 0, down, left, right, up), (1, 1, right, down, up, left)):
-            out[y::2, x::2] = np.where((a == b) & (a != c) & (b != d), a, grid)
-        return out
-
-    @staticmethod
-    def _characters():
-        source = SIGNS.read_text().split("const LARGE")[1].split("const SMALL")[0]
-        return {m[1]: re.findall(r'"([.#]+)"', m[2]) for m in re.finditer(r'"([^".#]+)": \[(.*?)\]', source, re.S)}
