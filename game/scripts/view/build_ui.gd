@@ -39,6 +39,9 @@ var toolbar := PanelContainer.new()
 var tabs := HBoxContainer.new()
 var panel := PanelContainer.new()
 var note := PanelContainer.new()
+## How far people got at the selected stall on the last evening. In the top left
+## corner, as the lot leaves no room for it above the panel.
+var report := PanelContainer.new()
 ## What to do first. Lets the mouse through, as it only tells.
 var advice := PanelContainer.new()
 ## Other panels, at the top of the window, that the note must not end up under.
@@ -64,6 +67,12 @@ var _title := Label.new()
 var _about := Label.new()
 var _hint := Label.new()
 var _warning := Label.new()
+# What the report is about, how many people got how far, and a line about it, which
+# is in the panel: what it suggests is done with the buttons there.
+var _when := Label.new()
+var _could_report := false
+var _steps := HBoxContainer.new()
+var _finding := Label.new()
 var _actions := HBoxContainer.new()
 var _note_text := Label.new()
 var _advice_text := Label.new()
@@ -107,6 +116,8 @@ func _init(p_builder: Builder, p_input: BuildInput, p_evenings: Evenings) -> voi
 	_fill_toolbar()
 	_stack.add_child(toolbar)
 
+	_fill_report()
+	_screen.add_child(report)
 	note.add_child(_note_text)
 	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_screen.add_child(note)
@@ -132,6 +143,9 @@ func _fit_window() -> void:
 
 
 func _process(_delta: float) -> void:
+	if evenings.has_reports() != _could_report:
+		refresh()  # A stall may stay selected from one evening to the next.
+	report.reset_size()  # By itself it only grows.
 	_show_advice()
 	_place_note()
 
@@ -155,6 +169,9 @@ func refresh() -> void:
 	_about.text = ""
 	_hint.text = ""
 	_warning.text = ""
+	_finding.text = ""
+	report.visible = false
+	_could_report = evenings.has_reports()
 	if described != null:
 		_title.text = described.name
 		_title.text += "  ·  customers pay %s" % Purse.yen(described.sells_at) if described.is_stall() else ""
@@ -168,16 +185,38 @@ func refresh() -> void:
 	elif item != null:
 		_title.text = "%s  ·  refund %s" % [item.type.name, Purse.yen(item.type.cost)]
 		_warning.text = builder.warning()
-		# With both, the panel would reach up to the lot, and this can wait.
-		if builder.behind() and _warning.text == "":
+		if item.type.is_stall() and _could_report:
+			_show_report(item, evenings.report_on(item.id))
+		# With any two of these, the panel would reach up to the lot. What is wrong
+		# now matters most, and another click works without being told.
+		if _warning.text != "":
+			_finding.text = ""
+		elif builder.behind() and _finding.text == "":
 			_hint.text = "Click again for: %s" % builder.layout.find(builder.behind()).type.name
-	for label: Label in [_about, _hint, _warning]:
+	for label: Label in [_about, _hint, _warning, _finding]:
 		label.visible = label.text != ""
 	_note_text.text = builder.reason()
 	if _note_text.text == "" and builder.preview_type() != null:
 		_note_text.text = builder.warning()
 	note.visible = _note_text.text != ""
 	_place_note()
+
+
+func _show_report(item: PlacedItem, found: StallReport) -> void:
+	_finding.text = "It hasn't stood here for a whole evening yet." if found == null else found.line()
+	report.visible = found != null
+	if found == null:
+		return
+	_when.text = "%s  ·  last evening" % item.type.name
+	for step: int in _steps.get_child_count():
+		var lost := found.lost_at(step) if step > 0 else 0
+		var is_worst := step == found.worst and lost > 0
+		var color := TEXT if not is_worst else ACCENT if found.did_well() else TOO_MUCH
+		var texts: Array[String] = [str(found.people[step]) + (" −%d" % lost if is_worst else ""), StallReport.STEP_NAMES[step]]
+		for i in 2:
+			var label: Label = _steps.get_child(step).get_child(i)
+			label.text = texts[i]
+			label.add_theme_color_override("font_color", color)
 
 
 func _how_to_place(type: ItemType) -> String:
@@ -207,7 +246,9 @@ func _place_note() -> void:
 	for part: Control in [panel, tabs]:
 		if part.visible and part.get_global_rect().intersects(note.get_global_rect()):
 			note.position.y = part.get_global_rect().position.y - note.size.y - MARGIN
-	for part in top_panels:
+	for part: Control in top_panels + [report]:
+		if not part.visible:
+			continue
 		if part.get_global_rect().intersects(note.get_global_rect()):
 			note.position.y = part.get_global_rect().end.y + MARGIN
 
@@ -218,12 +259,32 @@ func _fill_panel() -> void:
 	panel.add_child(rows)
 	_title.add_theme_color_override("font_color", ACCENT)
 	_warning.add_theme_color_override("font_color", TOO_MUCH)
-	for label: Label in [_title, _about, _hint, _warning]:
+	for label: Label in [_title, _about, _hint, _warning, _finding]:
 		_wrap(label)
 		rows.add_child(label)
 	for button: Button in [move_button, turn_button, remove_button]:
 		_actions.add_child(button)
 	rows.add_child(_actions)
+
+
+func _fill_report() -> void:
+	report.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	report.position = Vector2(MARGIN, NightUi.HEIGHT + 2 * MARGIN)
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 0)
+	report.add_child(rows)
+	_when.add_theme_color_override("font_color", ACCENT)
+	rows.add_child(_when)
+	rows.add_child(_steps)
+	_steps.add_theme_constant_override("separation", 6)
+	for step in StallReport.STEP_NAMES:
+		var column := VBoxContainer.new()
+		column.add_theme_constant_override("separation", 0)
+		for i in 2:
+			var label := Label.new()
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			column.add_child(label)
+		_steps.add_child(column)
 
 
 func _wrap(label: Label) -> void:

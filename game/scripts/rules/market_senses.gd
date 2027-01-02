@@ -8,6 +8,8 @@ class StallSign:
 	var middle: Vector2
 	var ahead: Vector2
 	var brightness: float
+	## How bright it would be with one more lantern, beside it.
+	var brightness_if_lit: float
 	var smells: bool
 
 
@@ -64,12 +66,34 @@ func smell_at(cell: Vector2i) -> float:
 
 ## The chance that one look around from here is enough to notice a stall.
 func chance_to_notice(stall: StallSign, from: Vector2) -> float:
+	return _chance(stall, from, stall.brightness, stall.ahead)
+
+
+## The same if the stall were different, for each StallSpot.Change.
+func chances_if_changed(stall: StallSign, from: Vector2) -> PackedFloat64Array:
+	var ahead := Vector2i(stall.ahead)
+	return PackedFloat64Array([
+		_chance(stall, from, stall.brightness_if_lit, stall.ahead),
+		_chance(stall, from, stall.brightness, Vector2(-ahead.y, ahead.x)),
+		_chance(stall, from, stall.brightness, -stall.ahead),
+		_chance(stall, from, stall.brightness, Vector2(ahead.y, -ahead.x)),
+	])
+
+
+func stall(id: int) -> StallSign:
+	for sign in stalls:
+		if sign.id == id:
+			return sign
+	return null
+
+
+func _chance(stall: StallSign, from: Vector2, brightness: float, ahead: Vector2) -> float:
 	var away := from - stall.middle
 	var distance := away.length()
-	var sight := stall.brightness * _fade(distance, CrowdTuning.SIGHT_DARK + CrowdTuning.SIGHT_LIT * stall.brightness)
+	var sight := brightness * _fade(distance, CrowdTuning.SIGHT_DARK + CrowdTuning.SIGHT_LIT * brightness)
 	if sight > 0.0 and distance > 0.0:
 		# From beside or behind the counter there is little to see.
-		var in_front := maxf(0.0, away.dot(stall.ahead) / distance)
+		var in_front := maxf(0.0, away.dot(ahead) / distance)
 		sight *= lerpf(CrowdTuning.SIGHT_FROM_BEHIND, 1.0, in_front)
 	var smell := CrowdTuning.SMELL * _fade(distance, CrowdTuning.SMELL_REACH) if stall.smells else 0.0
 	return CrowdTuning.LOOK_CATCHES * _together(sight, smell)
@@ -84,6 +108,12 @@ func _sign(item: PlacedItem, layout: MarketLayout) -> StallSign:
 	var cells := item.cells() + layout.front_cells(item.id)
 	for cell in cells:
 		stall.brightness += light_at(cell) / cells.size()
+	# Right at its end, in line with the counter.
+	var covered := item.cells()
+	var beside := Vector2(covered[-1] * 2 - covered[-2])
+	for cell in cells:
+		var lantern := CrowdTuning.LANTERN_LIGHT * _fade(beside.distance_to(Vector2(cell)), CrowdTuning.LANTERN_REACH)
+		stall.brightness_if_lit += _together(light_at(cell), lantern) / cells.size()
 	return stall
 
 
