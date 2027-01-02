@@ -46,16 +46,19 @@ func _time(name: String, layout: MarketLayout) -> void:
 func _play(layout: MarketLayout, changes: bool, quickest: PackedFloat64Array) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
-	var night := MarketNight.new(layout, rng, Land.most_visitors(layout.size) - WordOfMouth.USUAL)
+	# As the game does it, with what it does between steps.
+	var night_run := NightRun.new(layout)
+	night_run.open(rng, Land.most_visitors(layout.size) - WordOfMouth.USUAL)
+	var night := night_run.night
 	while night.time() < FROM:
-		night.step()
+		night_run.advance(CrowdTuning.STEP)
 	var most := 0
 	var i := 0
 	while night.time() < UNTIL:
 		if changes and i % EVERY == 0:
 			_change(layout, night, rng)
 		var started := Time.get_ticks_usec()
-		night.step()
+		night_run.advance(CrowdTuning.STEP)
 		var took := (Time.get_ticks_usec() - started) / 1000.0
 		if i == quickest.size():
 			quickest.append(took)

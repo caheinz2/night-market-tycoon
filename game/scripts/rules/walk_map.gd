@@ -5,6 +5,8 @@ extends RefCounted
 ##
 ## After a change, ways found before are kept. Only the part of one that led
 ## through the changed cells is found anew, once someone asks for that way again.
+## When many ask at once, some go on along the old way a little longer, as long as
+## their next step is clear.
 
 const AROUND: Array[Vector2i] = [
 	Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1),
@@ -17,6 +19,9 @@ const SQUEEZE := 1000.0
 const BETTER := 0.000001
 # A way that nobody asked for during this many changes is found from scratch.
 const MOST_MISSED := 6
+# How many cells may be looked at in a step to bring old ways up to date. Counted
+# rather than timed, so that the same changes give the same night on any computer.
+const WORK_A_STEP := 2500
 
 
 ## From every cell, the next one to walk to and how far it still is. A cell
@@ -44,6 +49,7 @@ var _out: Route
 var _squeeze_out: Route
 # For each change since the start, the cells from which a step may have changed.
 var _touched: Array[PackedInt32Array] = []
+var _work_left := 0
 
 
 ## With another map of the same layout at the same moment, only how far things
@@ -67,12 +73,14 @@ func _init(layout: MarketLayout, off_path := CrowdTuning.OFF_PATH, twin: WalkMap
 
 ## Takes in what changed on the layout, which must still have the same size.
 ## A twin has to be given again, after it took in the same changes itself.
-func take_in(layout: MarketLayout, twin: WalkMap = null) -> void:
+## Returns whether that changed where one can walk.
+func take_in(layout: MarketLayout, twin: WalkMap = null) -> bool:
 	assert(layout.size == _size)
 	var effort := _effort_on(layout)
 	var walkable := _walkable_on(layout)
-	if effort == _effort and walkable == _walkable:
-		return
+	var blocks := walkable != _walkable
+	if effort == _effort and not blocks:
+		return false
 	var touched: Dictionary[int, bool] = {}
 	for i in effort.size():
 		if effort[i] == _effort[i] and walkable[i] == _walkable[i]:
@@ -85,7 +93,7 @@ func take_in(layout: MarketLayout, twin: WalkMap = null) -> void:
 	_effort = effort
 	if twin != null:
 		_share(twin)
-	elif walkable != _walkable:
+	elif blocks:
 		_walkable = walkable
 		for i in touched:
 			_neighbours[i] = _find_neighbours(i)
@@ -94,6 +102,7 @@ func take_in(layout: MarketLayout, twin: WalkMap = null) -> void:
 		_costs[i] = _find_costs(i)
 	_touched.append(PackedInt32Array(touched.keys()))
 	_squeeze_out = null
+	return blocks
 
 
 func _share(twin: WalkMap) -> void:
@@ -185,9 +194,15 @@ func leads_out(cell: Vector2i) -> bool:
 	return _out_regions.has(_region[_index(cell)])
 
 
-func route_to(cell: Vector2i) -> Route:
+## To be called at the start of each step of the night.
+func start_step() -> void:
+	_work_left = WORK_A_STEP
+
+
+## For someone who is somewhere, this may still be the way from before a change.
+func route_to(cell: Vector2i, from := Visitor.NOWHERE) -> Route:
 	var route: Route = _routes.get(cell)
-	if route == null or route._changes != _touched.size():
+	if route == null or (route._changes != _touched.size() and not _will_do(route, from)):
 		route = _up_to_date(route, PackedInt32Array([_index(cell)]))
 		_routes[cell] = route
 	return route
@@ -196,7 +211,7 @@ func route_to(cell: Vector2i) -> Route:
 ## The route to the gate. From somewhere walled in it goes past obstacles.
 func way_out(from: Vector2i) -> Route:
 	if leads_out(from):
-		if _out == null or _out._changes != _touched.size():
+		if _out == null or (_out._changes != _touched.size() and not _will_do(_out, from)):
 			_out = _up_to_date(_out, _gates())
 		return _out
 	if _squeeze_out == null:
@@ -216,7 +231,7 @@ func next_on(route: Route, from: Vector2i) -> Vector2i:
 
 ## How far it feels, in cells of path.
 func distance(from: Vector2i, to: Vector2i) -> float:
-	return route_to(to).distance[_index(from)]
+	return route_to(to, from).distance[_index(from)]
 
 
 func _index(cell: Vector2i) -> int:
@@ -263,6 +278,14 @@ func _spread_through_everything() -> Route:
 		neighbours.append(near)
 		costs.append(cost)
 	return _spread(_gates(), neighbours, costs)
+
+
+## Whether someone can use an old route for now, as there is too much to do already.
+func _will_do(route: Route, from: Vector2i) -> bool:
+	if _work_left > 0 or from == Visitor.NOWHERE:
+		return false
+	var next := route.next[_index(from)]
+	return next != -1 and is_step(from, _cell(next))
 
 
 func _up_to_date(route: Route, to: PackedInt32Array) -> Route:
@@ -315,6 +338,7 @@ func _spread_from(todo: PackedInt32Array, route: Route, neighbours: Array[Packed
 					todo.append(near)
 	route.next = next
 	route.distance = distances
+	_work_left -= at
 
 
 ## Brings a route up to date with the changes it has missed. Returns false if it
@@ -355,8 +379,9 @@ func _repair(route: Route, to: PackedInt32Array) -> bool:
 		var nearest := distances[i] - BETTER
 		var from := -1
 		var k := 0
+		var costs := _costs[i]
 		for near in _neighbours[i]:
-			var far := distances[near] + _costs[i][k]
+			var far := distances[near] + costs[k]
 			k += 1
 			if far < nearest:
 				nearest = far
@@ -367,5 +392,7 @@ func _repair(route: Route, to: PackedInt32Array) -> bool:
 			todo.append(i)
 	route.next = next
 	route.distance = distances
+	# Each of these takes as long as two others.
+	_work_left -= 2 * (touched.size() + lost.size())
 	_spread_from(todo, route, _neighbours, _costs)
 	return true

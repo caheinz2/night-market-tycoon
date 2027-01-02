@@ -151,7 +151,7 @@ func test_no_lantern_is_suggested_where_none_fits() -> String:
 	var tally := StallTally.new(layout.find(id).type, StallSpot.of(layout, id))
 	tally.could_be_reached = true
 	for i in 60:
-		tally.add_in_reach(i)
+		tally._looks.between(i, tally._id)[WeighedLooks.IN_REACH] = 1.0
 	var full := StallReport.about(tally, 60, layout, id)
 	layout.remove(around[0])
 	var free := StallReport.about(tally, 60, layout, id)
@@ -161,8 +161,8 @@ func test_no_lantern_is_suggested_where_none_fits() -> String:
 	layout.place(&"lantern", Vector2i(4, 10))
 	tally.spot = StallSpot.of(layout, id)
 	for i in 60:
-		tally.add_missed(i, MarketSenses.Look.new(0.0, 1.0, 0.0, 0.0, 0.0))
-		tally.add_near(i)
+		WeighedLooks._add_missed(tally._looks.between(i, 0), MarketSenses.Look.new(0.0, 1.0, 0.0, 0.0, 0.0))
+		tally._looks.between(i, tally._id)[WeighedLooks.NEAR] = 1.0
 	full = StallReport.about(tally, 60, layout, id)
 	return "" if full.advice == Advice.NONE else "with a lantern already: '%s'" % full.line()
 
@@ -173,13 +173,13 @@ func test_turning_counts_those_it_would_lose() -> String:
 		var tally := StallTally.new(Catalogue.find(&"ramen"))
 		for i in 30:
 			tally.add_noticed(i)
-			tally.add_caught(i, MarketSenses.Look.new(0.5, 0.5, 0.0, 0.0, 0.25))
+			WeighedLooks._add_caught(tally._looks.between(i, 0), MarketSenses.Look.new(0.5, 0.5, 0.0, 0.0, 0.25))
 		for i in range(30, 30 + behind):
-			tally.add_missed(i, MarketSenses.Look.new(0.0, 0.0, 0.0, 1.0, 0.0))
+			WeighedLooks._add_missed(tally._looks.between(i, 0), MarketSenses.Look.new(0.0, 0.0, 0.0, 1.0, 0.0))
 		gains.append(tally.would_have_noticed(StallSpot.Change.TURN_2))
 		if absf(tally.would_have_noticed(StallSpot.Change.TURN_3) + 15.0) > 0.001:
 			return "half the chance should lose half: %f" % tally.would_have_noticed(StallSpot.Change.TURN_3)
-		tally.add_later_look(0, MarketSenses.Look.new(0.0, 0.0, 0.0, 1.0, 0.0))
+		WeighedLooks._add_later(tally._looks.between(0, 0), MarketSenses.Look.new(0.0, 0.0, 0.0, 1.0, 0.0))
 		if absf(tally.would_have_noticed(StallSpot.Change.TURN_2) - gains[-1] - 1.0) > 0.001:
 			return "someone who would have seen it later isn't lost"
 	return "" if gains == [-20.0, 0.0] else str(gains)
@@ -194,8 +194,8 @@ func test_it_says_how_often_to_press_turn() -> String:
 	var tally := StallTally.new(layout.find(id).type, StallSpot.of(layout, id))
 	tally.could_be_reached = true
 	for i in 60:
-		tally.add_near(i)
-		tally.add_missed(i, MarketSenses.Look.new(0.0, 0.0, 0.9, 0.8, 0.0))
+		tally._looks.between(i, tally._id)[WeighedLooks.NEAR] = 1.0
+		WeighedLooks._add_missed(tally._looks.between(i, 0), MarketSenses.Look.new(0.0, 0.0, 0.9, 0.8, 0.0))
 	var report := StallReport.about(tally, 60, layout, id)
 	if report.line() != "It faced away from many people. Turning it once would help.":
 		return "'%s'" % report.line()
@@ -449,10 +449,10 @@ func test_good_spots_are_only_praised_together_if_all_are() -> String:
 		var night := MarketNight.new(layout, RandomNumberGenerator.new())
 		night.arrived = 60
 		for i in 60:
-			night.tallies[ramen].add_near(i)
-			night.tallies[goldfish].add_in_reach(i)
+			night.tallies[ramen]._looks.between(i, night.tallies[ramen]._id)[WeighedLooks.NEAR] = 1.0
+			night.tallies[goldfish]._looks.between(i, night.tallies[goldfish]._id)[WeighedLooks.IN_REACH] = 1.0
 			if i < 27 or all_well:
-				night.tallies[goldfish].add_near(i)
+				night.tallies[goldfish]._looks.between(i, night.tallies[goldfish]._id)[WeighedLooks.NEAR] = 1.0
 			if i < 55:
 				night.tallies[ramen].add_noticed(i)
 			if i < 30:

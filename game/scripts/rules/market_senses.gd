@@ -11,6 +11,7 @@ class StallSign:
 	## How bright it would be with one more lantern, beside it.
 	var brightness_if_lit: float
 	var smells: bool
+	var sells_goods: bool
 	var seen_from: float
 	## From farther off than this nothing of it can be noticed, whatever it changed.
 	var reach: float
@@ -58,7 +59,7 @@ func _init(layout: MarketLayout) -> void:
 			var strength := CrowdTuning.STALL_LIGHT if item.type.is_stall() else CrowdTuning.LANTERN_LIGHT
 			_add_light(item.middle(), strength, light_reach(item.type))
 		if smell_reach(item.type) > 0.0:
-			_add(_smell, item.middle(), CrowdTuning.SMELL, smell_reach(item.type))
+			_add_smell(item.middle(), smell_reach(item.type))
 	for item in layout.items():
 		if item.type.is_stall():
 			stalls.append(_sign(item, layout))
@@ -91,15 +92,22 @@ func smell_at(cell: Vector2i) -> float:
 	return _smell[cell.y * _size.x + cell.x]
 
 
-## The chance that one look around from here is enough to notice a stall.
+## The chance that one look around from here is enough to notice a stall. The same
+## as look_at() finds, but quicker.
 func chance_to_notice(stall: StallSign, from: Vector2) -> float:
-	var look := Look.new()
-	look_at(stall, from, look)
-	return look.chance
+	var away := from - stall.middle
+	var distance := away.length()
+	var sight := stall.brightness * maxf(0.0, 1.0 - distance / stall._sight)
+	if sight > 0.0 and distance > 0.0:
+		# From beside or behind the counter there is little to see.
+		sight *= lerpf(CrowdTuning.SIGHT_FROM_BEHIND, 1.0, maxf(0.0, away.dot(stall.ahead) / distance))
+	if not stall.smells:
+		return CrowdTuning.LOOK_CATCHES * (1.0 - (1.0 - sight))
+	return CrowdTuning.LOOK_CATCHES * _together(sight, CrowdTuning.SMELL * maxf(0.0, 1.0 - distance / CrowdTuning.SMELL_REACH))
 
 
 ## Fills in a look at a stall. Asked for hundreds of times a step, so it is
-## all in one place, and the caller brings the same Look each time.
+## all in one place, and the caller can bring the same Look each time.
 func look_at(stall: StallSign, from: Vector2, look: Look) -> void:
 	var away := from - stall.middle
 	var distance := away.length()
@@ -109,7 +117,6 @@ func look_at(stall: StallSign, from: Vector2, look: Look) -> void:
 	var unsmelled := 1.0 - smell
 	var sight := stall.brightness * maxf(0.0, 1.0 - distance / stall._sight)
 	var sight_if_lit := stall.brightness_if_lit * maxf(0.0, 1.0 - distance / stall._sight_if_lit)
-	# From beside or behind the counter there is little to see.
 	var ahead := 1.0
 	var turned_1 := 1.0
 	var turned_2 := 1.0
@@ -141,6 +148,7 @@ func _sign(item: PlacedItem, layout: MarketLayout) -> StallSign:
 	stall.middle = item.middle()
 	stall.ahead = Vector2(Facing.ahead(item.facing))
 	stall.seen_from = item.type.seen_from
+	stall.sells_goods = item.type.kind == ItemType.Kind.GOODS_STALL
 	stall.smells = item.type.kind == ItemType.Kind.FOOD_STALL
 	var cells := item.cells() + layout.front_cells(item.id)
 	for cell in cells:
@@ -160,37 +168,41 @@ func _sign(item: PlacedItem, layout: MarketLayout) -> StallSign:
 
 
 func _add_light(middle: Vector2, strength: float, reach: float) -> void:
-	_add(_light, middle, strength, reach)
+	var fades := _fades_around(middle, reach)
 	var pull := strength / CrowdTuning.LANTERN_LIGHT
+	var around := _cells_near(middle, reach)
+	var inside := around.intersection(Rect2i(Vector2i.ZERO, _size))
+	for y in range(inside.position.y, inside.end.y):
+		var i := y * _size.x + inside.position.x
+		var k := (y - around.position.y) * around.size.x + inside.position.x - around.position.x
+		for x in inside.size.x:
+			var fade := fades[k + x]
+			if fade > 0.0:
+				_light[i + x] = 1.0 - (1.0 - _light[i + x]) * (1.0 - strength * fade)
+				_glow[i + x] = maxf(_glow[i + x], pull * fade)
+
+
+func _add_smell(middle: Vector2, reach: float) -> void:
 	var fades := _fades_around(middle, reach)
-	var k := 0
-	for y in _rows_near(middle, reach):
-		for x in _columns_near(middle, reach):
-			if y >= 0 and x >= 0 and y < _size.y and x < _size.x:
-				var i: int = y * _size.x + x
-				_glow[i] = maxf(_glow[i], pull * fades[k])
-			k += 1
+	var around := _cells_near(middle, reach)
+	var inside := around.intersection(Rect2i(Vector2i.ZERO, _size))
+	for y in range(inside.position.y, inside.end.y):
+		var i := y * _size.x + inside.position.x
+		var k := (y - around.position.y) * around.size.x + inside.position.x - around.position.x
+		for x in inside.size.x:
+			var fade := fades[k + x]
+			if fade > 0.0:
+				_smell[i + x] = 1.0 - (1.0 - _smell[i + x]) * (1.0 - CrowdTuning.SMELL * fade)
 
 
-func _add(map: PackedFloat64Array, middle: Vector2, strength: float, reach: float) -> void:
-	var fades := _fades_around(middle, reach)
-	var k := 0
-	for y in _rows_near(middle, reach):
-		for x in _columns_near(middle, reach):
-			if y >= 0 and x >= 0 and y < _size.y and x < _size.x:
-				var i: int = y * _size.x + x
-				map[i] = 1.0 - (1.0 - map[i]) * (1.0 - strength * fades[k])
-			k += 1
-
-
-## In the order of the rows and columns near it. Things only ever stand on whole
-## cells, so there are few different ones.
+## Row by row. Things only ever stand on whole cells, so there are few different ones.
 static func _fades_around(middle: Vector2, reach: float) -> PackedFloat64Array:
 	var key := Vector3(fposmod(middle.x, 1.0), fposmod(middle.y, 1.0), reach)
 	if not _fades.has(key):
 		var fades := PackedFloat64Array()
-		for y in _rows_near(middle, reach):
-			for x in _columns_near(middle, reach):
+		var around := _cells_near(middle, reach)
+		for y in range(around.position.y, around.end.y):
+			for x in range(around.position.x, around.end.x):
 				fades.append(_fade(middle.distance_to(Vector2(x, y)), reach))
 		_fades[key] = fades
 	return _fades[key]
@@ -198,12 +210,9 @@ static func _fades_around(middle: Vector2, reach: float) -> PackedFloat64Array:
 
 ## Only what can be reached: this is done anew for every cell the mouse crosses.
 ## They may be off the lot.
-static func _rows_near(middle: Vector2, reach: float) -> Array:
-	return range(ceili(middle.y - reach), floori(middle.y + reach) + 1)
-
-
-static func _columns_near(middle: Vector2, reach: float) -> Array:
-	return range(ceili(middle.x - reach), floori(middle.x + reach) + 1)
+static func _cells_near(middle: Vector2, reach: float) -> Rect2i:
+	var first := Vector2i((middle - Vector2(reach, reach)).ceil())
+	return Rect2i(first, Vector2i((middle + Vector2(reach, reach)).floor()) - first + Vector2i.ONE)
 
 
 ## Each one only fills part of what is still missing, so more of the same in
