@@ -26,6 +26,18 @@ def shifted(a, dy, dx):
     return np.roll(a, (-dy, -dx), (0, 1))
 
 
+ACROSS, UP = (np.array(a) / np.linalg.norm(a) for a in ((1, -1, 0), (-1, -1, 2)))
+
+
+def sides(normal, there):
+    """Which way each pixel faces, as the game's EveningLight reads it: to the right on screen as red
+    and up as green, with -1 to 1 as 0 to 255. How far to the viewer follows from those."""
+    way = np.stack([normal @ ACROSS, normal @ UP], axis=-1)
+    way /= np.maximum(1, np.linalg.norm(way, axis=-1, keepdims=True))
+    way = np.where(there[..., None], way * 127.5 + 128, 0).astype(np.uint8)
+    return np.dstack([way, np.zeros(there.shape, np.uint8)])
+
+
 def creases(p):
     """Where things are closed in by others, and darker for it: 0 open, 1 deep in a corner."""
     at = p.positions()

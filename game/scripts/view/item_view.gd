@@ -20,6 +20,7 @@ const ARROW_RIM := Color(0.1, 0.07, 0.15)
 ## Recolours the outermost solid pixels. The edge of the picture counts as empty.
 const OUTLINE_SHADER := "
 uniform vec4 line : source_color;
+uniform bool flat_light = false;
 varying float detail;
 // A macro, because TEXTURE can't be passed to a function.
 #define SOLID(uv) (all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0))) && textureLod(TEXTURE, uv, 0.0).a > 0.99)
@@ -37,7 +38,10 @@ void fragment() {
 		inner = inner && SOLID(UV + across * 2.0) && SOLID(UV - across * 2.0) && SOLID(UV + down * 2.0) && SOLID(UV - down * 2.0);
 	}
 	vec4 texel = texture(TEXTURE, UV);
-	vec3 lit = glows(texel.a) ? texel.rgb : in_light(texel.rgb, spot);
+	vec3 lit = texel.rgb;
+	if (!glows(texel.a)) {
+		lit = flat_light ? in_light(lit, spot) : in_light_from(lit, spot, side(texture(NORMAL_TEXTURE, UV).rg, 1.0));
+	}
 	COLOR = SOLID(UV) && !inner ? line : vec4(lit, texel.a);
 }"
 ## What the stalls that cook give off.
@@ -105,7 +109,7 @@ func show_item(id: StringName, at: Vector2i, new_facing := 0, new_preview := Pre
 	position = Vector2(_middle(cells).x, sort_y(cells))
 	_art = GroundArt.path(cell, small) if id == &"path" else ItemArt.picture(id, facing, small)
 	var corner := picture_rect().position - position
-	_picture.texture = _art.texture
+	_picture.texture = _art.sided if _art.sided != null else _art.texture
 	_picture.scale = Vector2.ONE / _art.detail
 	# In the picture's own pixels, as the scale applies to it too.
 	_picture.offset = corner * _art.detail
@@ -117,7 +121,7 @@ func show_item(id: StringName, at: Vector2i, new_facing := 0, new_preview := Pre
 	if SMOKE.has(id) and preview == Preview.NONE:
 		if smoke == null:
 			smoke = Smoke.new()
-			smoke.material = EveningLight.standing()
+			smoke.material = EveningLight.airy()
 			add_child(smoke)
 		if not stays:
 			smoke.clear()
@@ -151,7 +155,7 @@ func _apply_highlight() -> void:
 	if preview != Preview.NONE:
 		_picture.material = _preview_material()
 	elif highlight == Highlight.SELECTED:
-		_picture.material = _outline_material()
+		_picture.material = _outline_material(type.is_ground())
 	elif type.is_ground():
 		_picture.material = EveningLight.lying()
 	else:
@@ -271,7 +275,9 @@ static func _adding_material() -> CanvasItemMaterial:
 	return _adding
 
 
-static func _outline_material() -> ShaderMaterial:
-	var outline := EveningLight.material(&"outline", OUTLINE_SHADER)
+## The ground has no sides, and has to stay as bright as the cells beside it.
+static func _outline_material(flat: bool) -> ShaderMaterial:
+	var outline := EveningLight.material(&"flat outline" if flat else &"outline", OUTLINE_SHADER)
+	outline.set_shader_parameter("flat_light", flat)
 	outline.set_shader_parameter("line", SELECTED_COLOR)
 	return outline

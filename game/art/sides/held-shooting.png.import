@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://ivtt2ko4ducb"
+path="res://.godot/imported/held-shooting.png-577d8dd8e4947fa55bdf3f769ed7969b.image"
+
+[deps]
+
+source_file="res://art/sides/held-shooting.png"
+dest_files=["res://.godot/imported/held-shooting.png-577d8dd8e4947fa55bdf3f769ed7969b.image"]
+
+[params]
+

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b8naaxguf02fi"
+path="res://.godot/imported/bench-2.png-e78c7436e6ad34c88fe4af08e97eb905.image"
+
+[deps]
+
+source_file="res://art/small/sides/bench-2.png"
+dest_files=["res://.godot/imported/bench-2.png-e78c7436e6ad34c88fe4af08e97eb905.image"]
+
+[params]
+

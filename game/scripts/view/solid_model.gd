@@ -17,6 +17,8 @@ const DUSK := Color(0.74, 0.70, 0.92)
 class Picture:
 	var image: Image
 	var texture: Texture2D
+	## The same together with which way its pixels face, for EveningLight. Only for what was painted so.
+	var sided: Texture2D
 	var offset: Vector2
 	## Pixels to a unit, each way.
 	var detail: int

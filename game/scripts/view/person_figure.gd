@@ -33,8 +33,6 @@ func _init(p_art: PersonArt) -> void:
 	for sprite: Sprite2D in [_body, _head]:
 		sprite.region_enabled = true
 		sprite.material = PersonArt.material()
-		sprite.self_modulate = art.tint
-	_held.material = EveningLight.standing()
 
 
 ## `right` and `front` are where the body faces on screen, and the two for the head the same for
@@ -60,7 +58,8 @@ func _choose(pose: Pose, arm: Arm, right: bool, front: bool, head_right: bool, h
 	_held.visible = _shown_held != &""
 	if _held.visible:
 		var picture := PaintedArt.picture("held-" + _shown_held, small)
-		_held.texture = picture.texture
+		_held.texture = picture.sided
+		_held.material = EveningLight.standing() if right else EveningLight.standing_mirrored()
 		_held.scale = Vector2.ONE * unit
 		_held.flip_h = not right
 		var corner := picture.offset
@@ -77,6 +76,7 @@ func _show_piece(sprite: Sprite2D, piece: PersonArt.Piece, at: Vector2, flipped:
 	sprite.scale = Vector2.ONE * unit
 	sprite.region_rect = piece.region
 	sprite.flip_h = flipped
+	sprite.self_modulate = art.tint(flipped)
 	return Rect2((at + piece.corner_for(flipped)) * unit, piece.region.size * unit)
 
 

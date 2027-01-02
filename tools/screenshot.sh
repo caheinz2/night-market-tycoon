@@ -17,6 +17,7 @@
 # `people` shows thirty visitors in every pose instead of the game, others after `seed=7`.
 # `lot=20x16` gives the lot another size, and `lanes` fills the largest with a market of
 # several lanes. `money=9000` fills the purse.
+# `time` prints how long a frame takes from there on, to compare two versions in turns.
 # SIZE=1920x1080 before the command sets the window size. Needs xvfb.
 set -euo pipefail
 : "${1:?usage: tools/screenshot.sh <absolute path.png> [frames] [option]...}"

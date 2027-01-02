@@ -20,6 +20,7 @@ func _init() -> void:
 	await process_frame
 	var frames := 30
 	var random_seed := 1
+	var is_timed := false
 	for arg in args.slice(1):
 		if arg == "sixteen" or arg == "damaged":
 			pass
@@ -99,6 +100,8 @@ func _init() -> void:
 		elif arg.begins_with("cell="):
 			var at := arg.trim_prefix("cell=").split_floats(",")
 			main.camera.look_at_cell(Vector2(at[0], at[1]))
+		elif arg == "time":
+			is_timed = true
 		elif arg.is_valid_int():
 			frames = int(arg)
 		else:
@@ -107,8 +110,38 @@ func _init() -> void:
 			return
 	for frame in frames:
 		await process_frame
+	if is_timed:
+		await _time_frames(main)
 	await RenderingServer.frame_post_draw
 	quit(root.get_texture().get_image().save_png(args[0]))
+
+
+## Prints how long a frame takes while everyone walks on: the middle one of many, as other
+## programs make some of them late. Where there is no graphics card, the time that the
+## processor spent on each says more on a busy machine.
+func _time_frames(main: Node) -> void:
+	const FRAMES := 60
+	if main.night_run.paused:
+		main.night_run.toggle_pause()
+	var took: Array[float] = []
+	var worked := _processor_time()
+	for i in FRAMES:
+		var started := Time.get_ticks_usec()
+		await process_frame
+		took.append((Time.get_ticks_usec() - started) / 1000.0)
+	worked = _processor_time() - worked
+	took.sort()
+	print("a frame takes %.1f ms, the fastest quarter %.1f or less, and %.1f ms of the processor, with %d people" % [
+			took[FRAMES / 2], took[FRAMES / 4], worked / FRAMES, main.crowd.people().size()])
+
+
+## All that this program has used so far, in ms. Only on Linux.
+func _processor_time() -> float:
+	var file := FileAccess.open("/proc/self/stat", FileAccess.READ)
+	if file == null:
+		return 0.0
+	var numbers := file.get_line().get_slice(") ", 1).split(" ")
+	return (int(numbers[11]) + int(numbers[12])) * 10.0
 
 
 ## Builds a sample the way a player would, for money.

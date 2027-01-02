@@ -2,6 +2,8 @@
 
 Newest first. Each entry: date, what was decided, why, who decided, and how hard it is to undo.
 
+- **2027-01-02 · Lamps light the sides that face them, and things throw soft shadows** (Claude). Each spot knows one way to all its lamps together, so many lanterns cost no more than one; between two of them shadows get short. How much light a spot gets still comes from the rules, and the ground shows exactly that. Lamplight is stronger and reaches further on screen. Medium to undo: the painter and the visitors' picture carry the sides.
+- **2027-01-02 · White things get a paler evening than the rest** (Claude). In the sky's own violet they turned lavender, and in lamplight lemon yellow. Easy to change: `PALE_SKY` and `PALE_LAMP` in `EveningLight`.
 - **2027-01-02 · The neighbourhood is divided into uneven plots, once, from a fixed seed** (Claude). Even rows of four homes looked like a pattern. Each plot has a home that mostly faces a lane, turned any of four ways and unlike those nearby, and a garden. No plot crosses a line where land for sale can end, so buying land takes whole plots. Another `Town.SEED` gives another town. Easy to change.
 - **2027-01-02 · The back lanes are trodden earth** (Claude). Many such streets were unpaved then, and next to them the market's stone paths and the tarred street stand out. Easy to change: it is `lane` in `tools/art/ground.py`.
 - **2027-01-02 · About six in ten homes have a light on, and their windows are dimmer than lanterns** (Claude). The same picture shows a home lit or dark. Street lamps glow but light nothing, as light comes from the rules. Easy to change: `Town.LIT`.

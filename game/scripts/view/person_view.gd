@@ -34,6 +34,7 @@ var _to: Vector2
 # How far they have sat down, from 0 to 1, likewise.
 var _sat_from := 0.0
 var _sat_to := 0.0
+var _sat := 0.0
 var _seat_sort := 0.0
 var _outside := OUTSIDE
 var _speed: float
@@ -98,6 +99,16 @@ func walk_off() -> void:
 	_look(Vector2.LEFT)
 
 
+## Where they stand on the ground, or would if they got up, in the parent's coordinates.
+func on_ground() -> Vector2:
+	return position + foot + Vector2(0, _sat * SEAT_HEIGHT)
+
+
+## How much of their shadow shows. It goes as they sit down: the bench has one.
+func shadow_strength() -> float:
+	return modulate.a * (1.0 - _sat)
+
+
 func has_gone() -> bool:
 	return is_leaving and _outside >= OUTSIDE
 
@@ -121,6 +132,7 @@ func show_at(between: float, seconds: float, layout: MarketLayout) -> void:
 	position = Vector2(on_screen.x, sort)
 
 	var pose := Pose.STAND
+	_sat = sat
 	if sat > 0.5:
 		pose = Pose.SIT
 	elif _from != _to or _outside > 0.0:
