@@ -186,7 +186,8 @@ func test_it_mentions_a_stall_few_people_noticed() -> String:
 
 func test_a_lantern_that_reaches_the_front_counts() -> String:
 	_start()
-	_build([[&"yakitori", 2, 4, DOWN], [&"goldfish", 9, 11, UP], [&"lantern", 11, 7]])
+	# The other stall gets one too, or on some evenings even fewer notice that one.
+	_build([[&"yakitori", 2, 4, DOWN], [&"lantern", 4, 4], [&"goldfish", 9, 11, UP], [&"lantern", 11, 7]])
 	for x in range(1, 8):
 		_build([[&"bench", x, 7, UP]])
 	var remark := _play().observation

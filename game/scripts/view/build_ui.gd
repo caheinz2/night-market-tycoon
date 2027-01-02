@@ -233,7 +233,7 @@ func _show_advice() -> void:
 	if not has_stall:
 		_advice_text.text = "Pick a stall below and place it near the gate, where people come in.\nThe market gets %d%% of what it sells." % Purse.SHARE_PERCENT
 	else:
-		_advice_text.text = "Lanterns help people notice a stall, and benches let them sit down to eat.\nReady? Open the market, top right."
+		_advice_text.text = "Lanterns help people notice a stall, and benches let them sit down to eat.\nThey are under \"%s\". Ready? Open the market, top right." % input.shelf.groups[-1].name
 
 
 ## Beside the mouse, but always in the window and clear of the panels.

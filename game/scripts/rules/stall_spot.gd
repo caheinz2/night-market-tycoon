@@ -17,17 +17,33 @@ var brightness: float
 var lanterns := 0
 ## How many stalls of its kind there are, with itself.
 var alike := 0
+## How many can queue at a stall whose queue needs room in front, or -1 for any other.
+var places := -1
 
 
 func _init(layout: MarketLayout, item: PlacedItem, p_brightness: float) -> void:
 	cell = item.cell
 	facing = item.facing
 	brightness = p_brightness
+	places = places_if_straight(layout, item)
 	for other in layout.items():
 		if other.type == item.type:
 			alike += 1
 		elif other.type.kind == ItemType.Kind.LIGHT:
 			lanterns += int(other.middle().distance_to(item.middle()) <= AROUND)
+
+
+## As `places`.
+static func places_if_straight(layout: MarketLayout, item: PlacedItem, map: WalkMap = null) -> int:
+	if not item.type.queues_straight:
+		return -1
+	var attended := AttendedItem.new(item)
+	attended.lay_line(layout, map if map != null else WalkMap.new(layout))
+	return 0 if attended.line.is_empty() else attended.places()
+
+
+static func is_cramped(p_places: int) -> bool:
+	return p_places >= 0 and p_places < CrowdTuning.ROOM_TO_QUEUE
 
 
 static func of(layout: MarketLayout, id: int) -> StallSpot:

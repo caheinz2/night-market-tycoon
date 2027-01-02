@@ -53,8 +53,8 @@ func take_step(night: MarketNight) -> void:
 		var person: PersonView = _people.get(event.visitor_id)
 		if person == null:
 			continue
-		if event.kind == CrowdEvent.Kind.BOUGHT and night.tallies[event.item_id].type.kind == ItemType.Kind.GAME_STALL:
-			person.win_fish()
+		if event.kind == CrowdEvent.Kind.BOUGHT and night.tallies[event.item_id].type.kind != ItemType.Kind.FOOD_STALL:
+			person.keep(night.tallies[event.item_id].type.id)
 		if event.kind in [CrowdEvent.Kind.NOTICED, CrowdEvent.Kind.SAW_LIGHT]:
 			var item := _layout.find(event.item_id)
 			if item != null:

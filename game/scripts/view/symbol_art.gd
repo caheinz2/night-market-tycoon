@@ -25,6 +25,9 @@ const CARRIED: Dictionary[StringName, Array] = {
 	&"yakitori": ["bb.", "bb.", "bb.", ".N."],
 	&"ramen": ["WWWW", "RWWR", ".WW."],
 	&"goldfish": [".W.", "AAA", "AFA", "AAA"],
+	&"taiyaki": ["yy.y", "yyyy", "WW.y"],
+	&"shooting": [".R.", "RWR", "RRR"],
+	&"toys": ["I.R", ".W.", "R.I", ".N.", ".N."],
 }
 
 static var _pictures: Dictionary[Variant, Texture2D] = {}

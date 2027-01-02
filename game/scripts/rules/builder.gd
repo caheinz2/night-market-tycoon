@@ -202,7 +202,11 @@ func reason() -> String:
 ## all the same: the player may be about to clear the way.
 func warning() -> String:
 	var shown := effect()
-	if shown == null or shown.blocked == ThingEffect.Blocked.NO:
+	if shown == null:
+		return ""
+	if shown.only_queue > 0:
+		return "Only %d can queue here. Keep %d cells clear in front" % [shown.only_queue, CrowdTuning.ROOM_TO_QUEUE]
+	if shown.blocked == ThingEffect.Blocked.NO:
 		return ""
 	var type := preview_type() if preview_type() != null else layout.find(selected).type
 	var text := "Nobody can %s here: " % ("buy" if type.is_stall() else "sit")

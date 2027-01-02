@@ -36,6 +36,7 @@ void fragment() {
 ## What the stalls that cook give off.
 const SMOKE: Dictionary[StringName, Color] = {
 	&"yakitori": Color(0.74, 0.72, 0.78, 0.7), &"ramen": Color(0.95, 0.95, 1.0, 0.75),
+	&"taiyaki": Color(0.92, 0.88, 0.84, 0.5),
 }
 const PREVIEW_SHADER := "
 shader_type canvas_item;

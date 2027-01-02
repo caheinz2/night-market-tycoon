@@ -1,7 +1,7 @@
 extends RefCounted
 ## One layout played over a range of seeds, and what came of it.
 
-## Per measure, one number for each seed, in order.
+## Per measure, one number for each seed, in order. Stalls of one type are added up.
 var values: Dictionary[StringName, PackedFloat64Array] = {}
 
 
@@ -20,11 +20,16 @@ func _init(layout: MarketLayout, seeds: int, first_seed := 1, area := Rect2i()) 
 		_add(&"mood", night.average_mood())
 		_add(&"seats", night.seats_used)
 		_add(&"visitors", night.arrived)
-		assert(_one_of_each(night), "stalls are told apart by type, so a layout can't have two of one")
+		var by_type: Dictionary[StringName, Array] = {}
 		for tally: StallTally in night.tallies.values():
-			_add(tally.type.id + &" noticed", tally.noticed)
-			_add(tally.type.id + &" queued", tally.queued)
-			_add(tally.type.id, tally.bought)
+			by_type.get_or_add(tally.type.id, []).append(tally)
+		for type in by_type:
+			var same: Array[StallTally] = []
+			same.assign(by_type[type])
+			_add(type + &" noticed", StallTally.noticed_any(same))
+			_add(type + &" queued", same.reduce(func(sum: int, tally: StallTally) -> int: return sum + tally.queued, 0))
+			_add(type, same.reduce(func(sum: int, tally: StallTally) -> int: return sum + tally.bought, 0))
+			_add(type + &" gave up", same.reduce(func(sum: int, tally: StallTally) -> int: return sum + tally.gave_up, 0))
 
 
 func _watch(night: MarketNight, layout: MarketLayout, area: Rect2i) -> void:
@@ -67,15 +72,6 @@ func beats(other: RefCounted, measure: StringName) -> float:
 	for i in values[measure].size():
 		better += int(values[measure][i] > other.values[measure][i])
 	return float(better) / values[measure].size()
-
-
-func _one_of_each(night: MarketNight) -> bool:
-	var types: Array[StringName] = []
-	for tally: StallTally in night.tallies.values():
-		if tally.type.id in types:
-			return false
-		types.append(tally.type.id)
-	return true
 
 
 func _add(measure: StringName, value: float) -> void:

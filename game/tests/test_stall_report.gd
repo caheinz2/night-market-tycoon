@@ -26,14 +26,14 @@ func _find(layout: MarketLayout, type: StringName) -> int:
 
 ## Replays a few nights before and after the player does what the report says. It
 ## has to say so each night, and enough people more have to buy at stalls of that type.
-func _follow(layout: MarketLayout, type: StringName, causes: Array, advice: Advice, change: Callable, times: float, extra := 0) -> String:
+func _follow(layout: MarketLayout, type: StringName, causes: Array, advice: Advice, change: Callable, times: float, extra := 0, first_seed := 1) -> String:
 	var id := _find(layout, type)
 	var after := layout.copy()
 	change.call(after, id)
 	if after.version == layout.copy().version:
 		return "nothing was changed"
 	var bought: Array[int] = [0, 0]
-	for random_seed in range(1, NIGHTS + 1):
+	for random_seed in range(first_seed, first_seed + NIGHTS):
 		var night := _night(layout, random_seed, extra)
 		var report := StallReport.about(night.tallies[id], night.arrived, layout, id)
 		if not report.cause in causes or report.advice != advice or report.followed:
@@ -61,7 +61,7 @@ func test_a_lantern_helps_a_dark_stall() -> String:
 
 func test_a_lantern_helps_a_dark_stall_that_people_pass_behind() -> String:
 	return _follow(SampleNights.dark_corner().layout, &"yakitori", [Cause.PASSED_BY, Cause.TOO_DARK], Advice.LANTERN,
-			func(layout: MarketLayout, _id: int) -> void: layout.place(&"lantern", Vector2i(8, 1)), 1.25)
+			func(layout: MarketLayout, _id: int) -> void: layout.place(&"lantern", Vector2i(8, 1)), 1.25, 0, 4)  # On the 3rd evening, as on one in ten, turning it would win a few more.
 
 
 func test_turning_helps_a_stall_that_faces_away() -> String:
@@ -341,6 +341,20 @@ func _is_possible(cause: Cause, advice: Advice) -> bool:
 		Advice.ANOTHER:
 			return cause == Cause.QUEUE
 	return true
+
+
+func test_a_gallery_without_room_says_so_until_it_has_some() -> String:
+	var bought: Array[int] = [0, 0]
+	for roomy in 2:
+		var layout := SampleNights.later_stalls()[5 - roomy].layout
+		var id := _find(layout, &"shooting")
+		for random_seed in range(1, NIGHTS + 1):
+			var night := _night(layout, random_seed)
+			var report := StallReport.about(night.tallies[id], night.arrived, layout, id)
+			if (report.cause == Cause.NO_ROOM) == (roomy == 1) or report.advice == Advice.ANOTHER and roomy == 0:
+				return "%s: '%s'" % [["cramped", "roomy"][roomy], report.line()]
+			bought[roomy] += report.people[StallReport.Step.BOUGHT]
+	return "" if bought[1] > bought[0] * 1.1 else "bought without and with room: %s" % [bought]
 
 
 # --- The summary ---

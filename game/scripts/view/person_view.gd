@@ -40,7 +40,8 @@ var _seat_sort := 0.0
 var _outside := OUTSIDE
 var _speed: float
 var _food: StringName = &""
-var _has_fish := false
+## What they took home from a game or a shop, by the stall's type.
+var _keepsake: StringName = &""
 var _looks_right := true
 var _looks_front := true
 var _walked := 0.0
@@ -97,8 +98,8 @@ func glance_at(point: Vector2) -> void:
 	_glance_left = GLANCE_FOR
 
 
-func win_fish() -> void:
-	_has_fish = true
+func keep(from: StringName) -> void:
+	_keepsake = from
 
 
 func walk_off() -> void:
@@ -148,7 +149,7 @@ func show_at(between: float, seconds: float, layout: MarketLayout) -> void:
 
 
 func _show_held(height: float) -> void:
-	var carried := _food if _food != &"" else (&"goldfish" if _has_fish else &"")
+	var carried := _food if _food != &"" else _keepsake
 	_held.visible = carried != &""
 	if not _held.visible:
 		return

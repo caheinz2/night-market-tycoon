@@ -20,10 +20,12 @@ var light_reach: float
 var smell_reach: float
 ## The ids of other stalls that it makes easier to notice.
 var lights_up: Array[int] = []
-## For a bench, the ids of the food stalls it is near enough to; for a food
-## stall, those of the benches near enough to it.
+## For a bench, the ids of the stalls with food to sit down for that it is
+## near enough to; for such a stall, those of the benches near enough to it.
 var seats_for: Array[int] = []
 var blocked := Blocked.NO
+## How many can queue, if that is too few for a stall whose queue needs room in front, or 0.
+var only_queue := 0
 ## For something blocked, whether another way to face would fit and help.
 var turning_helps := false
 
@@ -58,7 +60,10 @@ func _init(layout: MarketLayout, id: int) -> void:
 	blocked = _why_blocked(layout, map, item)
 	if blocked != Blocked.NO:
 		turning_helps = _would_turning_help(layout, item)
-	if item.type.kind == ItemType.Kind.SEAT or item.type.kind == ItemType.Kind.FOOD_STALL:
+	else:
+		var places := StallSpot.places_if_straight(layout, item, map)
+		only_queue = places if StallSpot.is_cramped(places) else 0
+	if item.type.kind == ItemType.Kind.SEAT or item.type.wants_seat > 0.0:
 		_find_seats(layout, map, item)
 
 
@@ -94,9 +99,9 @@ static func _would_turning_help(layout: MarketLayout, item: PlacedItem) -> bool:
 
 func _find_seats(layout: MarketLayout, map: WalkMap, item: PlacedItem) -> void:
 	var here := _front(layout, map, item)
-	var wanted := ItemType.Kind.FOOD_STALL if item.type.kind == ItemType.Kind.SEAT else ItemType.Kind.SEAT
 	for other in layout.items():
-		if other.type.kind != wanted:
+		var suits := other.type.wants_seat > 0.0 if item.type.kind == ItemType.Kind.SEAT else other.type.kind == ItemType.Kind.SEAT
+		if not suits:
 			continue
 		var there := _front(layout, map, other)
 		if here == Visitor.NOWHERE or there == Visitor.NOWHERE or not map.can_walk(here, there):

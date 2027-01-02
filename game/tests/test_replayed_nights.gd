@@ -45,6 +45,21 @@ func test_a_lane_or_a_lantern_doubles_the_time_in_an_empty_corner() -> String:
 	return "percent of all time there, with nothing, a lane, a lantern, both: %s" % [there]
 
 
+func test_taiyaki_pleases_people_where_there_are_no_seats() -> String:
+	var moods := _averages(SampleNights.later_stalls().slice(0, 2), &"mood")
+	return "" if moods[1] > moods[0] * 1.05 else "mood with yakitori and with taiyaki: %s" % [moods]
+
+
+func test_a_shooting_gallery_earns_more_in_a_far_corner_than_goldfish() -> String:
+	var takings := _averages(SampleNights.later_stalls().slice(2, 4), &"takings")
+	return "" if takings[1] > takings[0] * 1.1 else "takings with goldfish and with a gallery: %s" % [takings]
+
+
+func test_toys_sell_beside_busy_stalls() -> String:
+	var bought := _averages(SampleNights.later_stalls().slice(6, 8), &"toys")
+	return "" if bought[1] > bought[0] * 2.5 else "customers, far away and beside busy stalls: %s" % [bought]
+
+
 func _averages(samples: Array[SampleNights.Sample], measure: StringName, nights := NIGHTS) -> Array[float]:
 	var averages: Array[float] = []
 	for sample in samples:

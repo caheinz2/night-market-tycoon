@@ -171,6 +171,8 @@ func _act(visitor: Visitor) -> bool:
 		_go_home(visitor)
 	if (_steps + visitor.id) % STEPS_TO_LOOK == 0 and is_open() and visitor.doing != Doing.LEAVING:
 		_look_around(visitor)
+	elif (_steps + visitor.id) % STEPS_TO_LOOK == 0 and _still_buys_goods(visitor):
+		_look_around(visitor, true)
 	match visitor.doing:
 		Doing.STROLLING:
 			_stroll(visitor)
@@ -206,8 +208,15 @@ func _calls_it_a_night(visitor: Visitor) -> bool:
 
 # --- Noticing and choosing ---
 
-func _look_around(visitor: Visitor) -> void:
+## Someone on the way home who would still take something along.
+func _still_buys_goods(visitor: Visitor) -> bool:
+	return visitor.doing == Doing.LEAVING and visitor.has_bought and is_open() and time() < visitor.home_by and not visitor.squeezing
+
+
+func _look_around(visitor: Visitor, only_goods := false) -> void:
 	for stall in _senses.stalls:
+		if only_goods and _stalls[stall.id].type.kind != ItemType.Kind.GOODS_STALL:
+			continue
 		if visitor.known.has(stall.id):
 			tallies[stall.id].add_later_look(visitor.id, _senses.chances_if_changed(stall, visitor.pos))
 			continue
@@ -222,22 +231,22 @@ func _look_around(visitor: Visitor) -> void:
 			_report(CrowdEvent.Kind.NOTICED, visitor, stall.id)
 		else:
 			tallies[stall.id].add_missed(visitor.id, chance, _senses.chances_if_changed(stall, visitor.pos))
-	if visitor.doing == Doing.STROLLING and visitor.food == &"":
-		_choose_stall(visitor)
+	if only_goods or (visitor.doing == Doing.STROLLING and visitor.food == &""):
+		_choose_stall(visitor, only_goods)
 
 
-func _choose_stall(visitor: Visitor) -> void:
+func _choose_stall(visitor: Visitor, only_goods := false) -> void:
 	var best: AttendedItem = null
 	var best_worth := CrowdTuning.WORTH_IT
 	for id in visitor.known:
-		if visitor.put_off.get(id, 0.0) > time():
+		if visitor.put_off.get(id, 0.0) > time() or (only_goods and _stalls[id].type.kind != ItemType.Kind.GOODS_STALL):
 			continue
 		var worth := _worth(visitor, _stalls[id])
 		if worth > best_worth:
 			best = _stalls[id]
 			best_worth = worth
 		elif worth <= CrowdTuning.WORTH_IT:
-			_note_if_queue_is_why(visitor, _stalls[id], worth)
+			_note_if_queue_is_why(visitor, _stalls[id])
 	if best != null:
 		visitor.doing = Doing.GOING_TO_STALL
 		visitor.item_id = best.id
@@ -245,17 +254,31 @@ func _choose_stall(visitor: Visitor) -> void:
 
 ## How much someone wants to go to a stall, given its queue and the walk.
 func _worth(visitor: Visitor, stall: AttendedItem) -> float:
+	if stall.people.size() >= stall.places():
+		return 0.0
+	return _worth_without_queue(visitor, stall) - stall.people.size() * CrowdTuning.QUEUE_DISLIKE / visitor.patience
+
+
+func _worth_without_queue(visitor: Visitor, stall: AttendedItem) -> float:
 	if stall.line.is_empty() or not _map.can_walk(visitor.cell(), stall.line[0]):
 		return 0.0
-	var need := visitor.hunger if stall.type.kind == ItemType.Kind.FOOD_STALL else visitor.fun
-	return (need * visitor.taste[stall.type.id]
-			- stall.people.size() * CrowdTuning.QUEUE_DISLIKE / visitor.patience
+	return (_need(visitor, stall.type) * visitor.taste[stall.type.id]
 			- _map.distance(visitor.cell(), stall.line[0]) * CrowdTuning.WALK_DISLIKE)
 
 
+static func _need(visitor: Visitor, type: ItemType) -> float:
+	match type.kind:
+		ItemType.Kind.FOOD_STALL:
+			return visitor.hunger
+		ItemType.Kind.GAME_STALL:
+			return visitor.fun
+	# Nobody carries something around before they have had a good time.
+	return visitor.fancy if visitor.has_bought else 0.0
+
+
 ## Only for the tally, when a stall isn't worth it to someone.
-func _note_if_queue_is_why(visitor: Visitor, stall: AttendedItem, worth: float) -> void:
-	if worth + stall.people.size() * CrowdTuning.QUEUE_DISLIKE / visitor.patience > CrowdTuning.WORTH_IT:
+func _note_if_queue_is_why(visitor: Visitor, stall: AttendedItem) -> void:
+	if not stall.people.is_empty() and _worth_without_queue(visitor, stall) > CrowdTuning.WORTH_IT:
 		tallies[stall.id].add_put_off_by_queue(visitor.id)
 
 
@@ -336,7 +359,7 @@ func _approach_stall(visitor: Visitor) -> void:
 		stall.people.append(visitor)
 		tallies[stall.id].add_queued(visitor.id)
 	else:
-		_note_if_queue_is_why(visitor, stall, worth)
+		_note_if_queue_is_why(visitor, stall)
 		visitor.put_off[stall.id] = time() + CrowdTuning.PUT_OFF_FOR
 		_let_go(visitor)
 
@@ -348,7 +371,7 @@ func _queue(visitor: Visitor) -> void:
 	if place == 0:
 		if in_place:
 			visitor.doing = Doing.BUYING
-			visitor.busy_until = time() + (CrowdTuning.SERVE_FOOD if stall.type.kind == ItemType.Kind.FOOD_STALL else CrowdTuning.SERVE_GAME)
+			visitor.busy_until = time() + stall.type.serve_time
 		return
 	visitor.waited += CrowdTuning.STEP
 	if visitor.waited > CrowdTuning.WAIT_FREELY:
@@ -370,14 +393,17 @@ func _sell(visitor: Visitor) -> void:
 	_report(CrowdEvent.Kind.BOUGHT, visitor, stall.id)
 	_change_mood(visitor, CrowdTuning.MOOD_BOUGHT)
 	_let_go(visitor)
-	if stall.type.kind == ItemType.Kind.FOOD_STALL:
-		visitor.hunger = maxf(0.0, visitor.hunger - CrowdTuning.NEED_MET)
-		visitor.food = stall.type.id
-		visitor.food_until = time() + CrowdTuning.EAT_FOR
-		if is_open() and visitor.rng.randf() < CrowdTuning.WANTS_SEAT:
-			_look_for_seat(visitor)
-	else:
-		visitor.fun = maxf(0.0, visitor.fun - CrowdTuning.NEED_MET)
+	match stall.type.kind:
+		ItemType.Kind.FOOD_STALL:
+			visitor.hunger = maxf(0.0, visitor.hunger - stall.type.satisfies)
+			visitor.food = stall.type.id
+			visitor.food_until = time() + CrowdTuning.EAT_FOR
+			if is_open() and visitor.rng.randf() < stall.type.wants_seat:
+				_look_for_seat(visitor)
+		ItemType.Kind.GAME_STALL:
+			visitor.fun = maxf(0.0, visitor.fun - stall.type.satisfies)
+		ItemType.Kind.GOODS_STALL:
+			visitor.fancy = maxf(0.0, visitor.fancy - stall.type.satisfies)
 
 
 # --- Benches ---

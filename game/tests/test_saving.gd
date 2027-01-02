@@ -186,9 +186,24 @@ func test_the_version_goes_up_with_what_is_saved() -> String:
 	var keys: Array = data.keys() + data.layout.keys() + data.layout.items[0].keys()
 	keys.sort()
 	var things := Catalogue.all().map(func(type: ItemType) -> String: return String(type.id))
-	var known := [1, ["cell", "crowd", "evening", "facing", "id", "items", "layout", "money", "next_id", "seed", "size", "type", "version"],
-			["yakitori", "ramen", "goldfish", "lantern", "bench", "path"]]
+	var known := [2, ["cell", "crowd", "evening", "facing", "id", "items", "layout", "money", "next_id", "seed", "size", "type", "version"],
+			["yakitori", "ramen", "goldfish", "taiyaki", "shooting", "toys", "lantern", "bench", "path"]]
 	return "" if [SavedMarket.VERSION, keys, things] == known else "raise SavedMarket.VERSION, then bring this test up to date"
+
+
+## As written by version 1, before there were more than three stalls.
+func test_a_market_from_before_the_later_stalls_still_opens() -> String:
+	var old := '{"version": 1, "evening": 4, "money": 1234, "crowd": 75, "seed": 7, "layout": {"size": [12, 12], "next_id": 3, "items": [' \
+			+ '{"id": 1, "type": "goldfish", "cell": [5, 5], "facing": 1}, {"id": 2, "type": "lantern", "cell": [4, 5], "facing": 0}]}}'
+	var saved := SavedMarket.from_text(old, SIZE)
+	if saved.problem != SavedMarket.Problem.NONE or saved.number != 4 or saved.money != 1234 or saved.crowd != 75:
+		return "it didn't open"
+	if saved.layout.items().size() != 2 or saved.layout.find(1).type.id != &"goldfish":
+		return "something is missing from the lot"
+	for type: StringName in [&"taiyaki", &"shooting", &"toys"]:
+		saved.layout.place(type, Vector2i(5, [&"taiyaki", &"shooting", &"toys"].find(type) * 2 + 7), Facing.UP_RIGHT)
+	var again := SavedMarket.from_text(saved.to_text(), SIZE)
+	return "" if again.layout.to_dict() == saved.layout.to_dict() and again.layout.items().size() == 5 else "the new stalls weren't kept"
 
 
 func test_a_crash_while_writing_ruins_nothing() -> String:

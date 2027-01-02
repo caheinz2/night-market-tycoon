@@ -173,6 +173,50 @@ static func single_tricks() -> Array[Sample]:
 	]
 
 
+## Ramen and goldfish on a lit street, with room for one more stall.
+static func _room_for_one() -> Array:
+	return _paths(0, 8, 5) + [
+		[&"ramen", 6, 3, DOWN], [&"goldfish", 6, 8, UP], [&"lantern", 5, 3], [&"lantern", 5, 8],
+	]
+
+
+const SEATS := [[&"bench", 2, 7, UP], [&"bench", 3, 7, UP], [&"bench", 4, 7, UP]]
+
+
+## Each of the three stalls that came later, where it is meant to be and where not,
+## or beside one that came earlier.
+static func later_stalls() -> Array[Sample]:
+	var market := _room_for_one()
+	var samples: Array[Sample] = [
+		Sample.new("no seats, yakitori", &"mood", market + [[&"yakitori", 3, 3, DOWN]]),
+		Sample.new("no seats, taiyaki", &"mood", market + [[&"taiyaki", 3, 3, DOWN]]),
+		Sample.new("far corner, 2nd goldfish", &"takings", market + [[&"goldfish", 9, 10, UP]]),
+		Sample.new("far corner, gallery", &"takings", market + [[&"shooting", 9, 10, UP]]),
+		Sample.new("gallery on the street", &"", market + [[&"shooting", 3, 2, DOWN]]),
+		Sample.new("the same, no room in front", &"shooting", market + [[&"shooting", 3, 2, DOWN], [&"lantern", 3, 4], [&"lantern", 4, 4]]),
+		Sample.new("far corner, toys", &"toys", market + [[&"toys", 9, 10, UP]]),
+		Sample.new("beside busy stalls, toys", &"toys", market + [[&"toys", 3, 3, DOWN]]),
+	]
+	samples[3].against = 2
+	samples[5].against = 4
+	samples[7].against = 6
+	# Only there to compare with.
+	samples[2].watch = &""
+	samples[6].watch = &""
+	return samples
+
+
+## By name: what is there already, and where one more stall goes.
+static func spots() -> Dictionary[String, Array]:
+	var market := _room_for_one()
+	return {
+		"on the street, no seats": [market, [3, 3, DOWN]],
+		"on the street, seats near": [market + SEATS, [3, 3, DOWN]],
+		"dim spot by the gate": [market, [1, 8, UP]],
+		"far dark corner": [market, [9, 10, UP]],
+	}
+
+
 ## Left as they are for several evenings, to see what word of mouth does.
 static func to_repeat() -> Array[Sample]:
 	var tricks := single_tricks()
