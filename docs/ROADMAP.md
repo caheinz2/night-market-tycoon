@@ -52,7 +52,7 @@ Second half, ending in **0.3.0, the build the owner reviews**. They want more co
 
 Done: #16 quicker checks (72 s to under 30 s on an idle machine), #19 mood brings people, #20 people go home one by one, #21 room in the toolbar, #27 twice the detail, #28 paths and lanterns steer people, #29 see what a thing will do, #31 evening light, and #32 stalls and things of the time.
 
-Order now (2027-01-01): #34 is ready and is the last thing before 0.2.0. Publish that, then #42 and #47 side by side. After #42: #45, #33 and #30, two at a time. Then #46 and #23.
+Order now (2027-01-01): #34 is being built and is the last thing before 0.2.0. Publish that, then #42 and #47 side by side. After #42: #45, #33 and #30, two at a time. Then #46 and #23.
 
 Measured on 2027-01-01, after #19 (12 markets, ten evenings):
 
@@ -75,7 +75,8 @@ For the project manager:
 - #28 was checked and approved on 2027-01-01: `only benches` is still 20% behind `street` on the first evening and 16% over five.
 - From #32: the signs can be read at 2×, and a reviewer who knew only the repo's name said Japan, 1950s-60s. People showing through a stall cover its vendor and sign; #33 fixes that, so say so in the 0.2.0 notes. Vendors stand still; moving them can wait until after the playtest.
 - #29 was checked and approved on 2027-01-01, and so was #21: blocked fronts are explained, and the whole lot shows at 1080p.
-- `tools/check.sh` is at 57 s with another session running (37 s before #21), over the 30 s goal. #34 settles it.
+- #41 was checked on 2027-01-01 after its merge. Its later corrections (light costs 104 ms a frame against 68, halved pictures fall apart) are in #42, #45, #33 and #46. At 1280×720 the new art gains little so far, so look at that size when checking them.
+- `tools/check.sh` took 42 s on a fairly quiet machine after #41, over the 30 s goal. #34 settles it.
 - After publishing 0.2.0, remove `blocked` from #42 and #47, and from #30 once #42 is merged.
 - The owner was asked about the look in a comment on #41. If they answer, their answer wins: change #42, #45, #33 and #46 to match, before #42 starts if possible. No answer means carry on.
 - Milestone row for EXPERIMENT.md: the owner stepped in twice so far (#26, and on 2027-01-01 about the art after seeing pictures, with the PM having approved #27 and #32). What to change: show the owner pictures earlier, as numbers went well while the look and the sense of purpose fell short.
