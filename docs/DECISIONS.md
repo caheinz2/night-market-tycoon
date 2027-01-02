@@ -2,6 +2,9 @@
 
 Newest first. Each entry: date, what was decided, why, who decided, and how hard it is to undo.
 
+- **2027-01-01 · New art has two pixels to a unit, and places keep the units they had** (Claude). So 128×64 tiles came without touching rules, clicks or the camera's limits, and old art fits beside new until it is redrawn. Medium to undo.
+- **2027-01-01 · The view zooms to 1, 2, 4, 6 and so on** (Claude). At 3 the new art would be shown at one and a half. 3840×2160 therefore starts at 4× instead of 3×. Easy to change.
+- **2027-01-01 · The ground is put together from tiles again, in one draw** (Claude). One picture of it all would take about 130 MB at this detail. Tiles repeat after 8 cells at most, and grass grows over its edges so that they aren't straight. Easy to change.
 - **2027-01-01 · Each stall shows where it lost people, between evenings only** (PM guess). The steps from coming near to buying, and one line of advice that has been shown to help (#49). On good evenings the summary said little a player could use. No heat maps, as watching the crowd should stay the main way to learn. Easy to change.
 - **2027-01-01 · The four decorations are banners, wind chimes, morning glories and a tub of cold water** (PM guess). Noticed from far off, heard round corners, cheering people who pass, and making them stay longer: jobs that lanterns, benches and paths don't have. #50 measures whether that holds. Easy to change until they are drawn.
 - **2027-01-01 · What there is to know is in the top left corner, what there is to press in the top right** (Claude). The lot's farthest corner comes up between them at 1080p, where one bar used to cover it while the market was open. Replaces the price named in "The view starts a little low on a 1080p screen" below. Easy to change: it is in `NightUi`.
