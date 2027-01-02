@@ -3,17 +3,22 @@ extends SceneTree
 
 const SampleNights := preload("res://tests/sample_nights.gd")
 const SampleMarket := preload("res://tests/sample_market.gd")
+const SampleCatalogue := preload("res://tests/sample_catalogue.gd")
 
 
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
+	if "sixteen" in args:
+		SampleCatalogue.use()  # The toolbar is filled as soon as the scene is made.
 	var main := (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(main)
 	await process_frame
 	var frames := 30
 	var random_seed := 1
 	for arg in args.slice(1):
-		if arg == "sample":
+		if arg == "sixteen":
+			pass
+		elif arg == "sample":
 			SampleMarket.fill(main.layout, main.lot)
 		elif arg == "market":
 			SampleMarket.fill_market(main.layout, main.lot)
@@ -59,6 +64,9 @@ func _init() -> void:
 			var spot := arg.get_slice("=", 1).split_floats(",")
 			var on_lot := IsoGrid.point_to_screen(Vector2(spot[0], spot[1]))
 			_mouse(main.lot.get_global_transform_with_canvas() * on_lot, arg.begins_with("click="))
+		elif arg.begins_with("tool="):
+			await process_frame
+			_mouse(main.build_ui.tools[StringName(arg.trim_prefix("tool="))].get_global_rect().get_center(), false)
 		elif arg.begins_with("zoom="):
 			main.camera.zoom_by(int(arg.trim_prefix("zoom=")) - main.camera.pixel_size, root.get_visible_rect().size / 2.0)
 		elif arg.begins_with("cell="):

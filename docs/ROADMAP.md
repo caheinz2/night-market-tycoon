@@ -36,23 +36,23 @@ screams "Japan in the 1960s". So this comes before finer balancing.
 
 First half, ending in an extra **pre-release** (0.2.0) with before and after pictures:
 - Paths and lanterns clearly steer people (#28), and you see what a thing will do while placing it (#29).
-- Evening light (#31), then stalls and things on the lot (#32) and visitors (#33) of the time.
+- Evening light (#31), then stalls and things on the lot (#32) of the time. The visitors (#33) moved to the second half.
 - Room in the toolbar (#21), moved here from the second half: at 1080p the front of the lot starts hidden under it.
 - Play through everything and fix what is wrong (#34), last before publishing. 0.3.0 needs one too.
 
 Second half, ending in **0.3.0, the build the owner reviews**. They want more content in it, and another go at the art:
-- Art trial (#41), then the redraw (#42): sharper, more detailed, no writing except on the gate and each stall's main sign. The trial can run now. Show its pictures to the owner, then choose; if they don't answer, go with the best guess. Visitors and houses may need issues of their own.
+- New art: #41 compared styles, and 128×64 was chosen. First the groundwork with ground, paths, lantern and bench (#42), then the stalls and gate (#45) and the visitors (#33), then light and shadows (#46). Houses come with the neighbourhood.
 - Buy land, up to about 20×20 (#30, moved here from stage C). After 0.2.0, so that build isn't held up.
-- Three more stalls (#23), after the redraw. Then, to be written, two more to make eight.
+- Three more stalls (#23), after #45. Then, to be written, two more to make eight.
 - To be written: four or so decorations, each with an effect of its own that you can notice and a reason to pick it over a lantern; nothing that is only pretty.
-- To be written after #30, as that moves the surroundings: the neighbourhood. Wooden houses with laundry poles and TV aerials, a bathhouse chimney, a tobacco shop, a red post box, a three-wheeled truck, a commuter train going by.
-- To be written: save and carry on (moved here from stage C), as there will be enough to do for more than one sitting.
+- To be written after #30, as that moves the surroundings: the neighbourhood. Wooden houses with laundry poles and TV aerials, a bathhouse chimney, a tobacco shop, a red post box, a three-wheeled truck, a commuter train going by. The trial's reviewer said that empty land around the market hurts more than the drawing, so give this real weight.
+- Save and carry on (#47, moved here from stage C), as there will be enough to do for more than one sitting.
 - To be written: another play through everything, like #34, last before 0.3.0.
 - To be written: the player can see why a spot does well or badly. On good nights the summary's remark says little ("Nearly everyone noticed your stalls").
 
-Done: #16 quicker checks (72 s to under 30 s on an idle machine), #19 mood brings people, #20 people go home one by one, #27 twice the detail, #28 paths and lanterns steer people, #29 see what a thing will do, #31 evening light, and #32 stalls and things of the time.
+Done: #16 quicker checks (72 s to under 30 s on an idle machine), #19 mood brings people, #20 people go home one by one, #21 room in the toolbar, #27 twice the detail, #28 paths and lanterns steer people, #29 see what a thing will do, #31 evening light, and #32 stalls and things of the time.
 
-Order now: the art comes first, as it is what the owner cares about most (2027-01-01). #41 and #21 are ready and can be built side by side. #33 waits for #41: once a style is chosen, write into #33 how to draw people, and remove `blocked`. #34 comes last in 0.2.0. Then #30 and #42.
+Order now (2027-01-01): #34 is ready and is the last thing before 0.2.0. Publish that, then #42 and #47 side by side. After #42: #45, #33 and #30, two at a time. Then #46 and #23.
 
 Measured on 2027-01-01, after #19 (12 markets, ten evenings):
 
@@ -73,10 +73,11 @@ For the project manager:
 - Don't publish 0.2.0 while #34 is open or a bug it found is unfixed. Say in the release notes what couldn't be checked.
 - #27's, #31's and #32's pictures were checked and approved on 2027-01-01. Nobody has measured a frame with a graphics card, so ask about it in the 0.2.0 notes.
 - #28 was checked and approved on 2027-01-01: `only benches` is still 20% behind `street` on the first evening and 16% over five.
-- From #32: the signs can be read at 2×, and a reviewer who knew only the repo's name said Japan, 1950s-60s. People showing through a stall cover its vendor and sign, so #33 now includes that: look at it when checking #33. Vendors stand still; moving them can wait until after the playtest.
-- #29 was checked and approved on 2027-01-01. A bench or stall whose front is blocked shows no signs and doesn't say why; #21 now includes that. Look at it when checking #21.
-- `tools/check.sh` is at 37 s, over the 30 s goal. #34 settles it.
-- After publishing 0.2.0, remove `blocked` from #30, and from #42 once the style is chosen and written into it. #23 waits for #42.
+- From #32: the signs can be read at 2×, and a reviewer who knew only the repo's name said Japan, 1950s-60s. People showing through a stall cover its vendor and sign; #33 fixes that, so say so in the 0.2.0 notes. Vendors stand still; moving them can wait until after the playtest.
+- #29 was checked and approved on 2027-01-01, and so was #21: blocked fronts are explained, and the whole lot shows at 1080p.
+- `tools/check.sh` is at 57 s with another session running (37 s before #21), over the 30 s goal. #34 settles it.
+- After publishing 0.2.0, remove `blocked` from #42 and #47, and from #30 once #42 is merged.
+- The owner was asked about the look in a comment on #41. If they answer, their answer wins: change #42, #45, #33 and #46 to match, before #42 starts if possible. No answer means carry on.
 - Milestone row for EXPERIMENT.md: the owner stepped in twice so far (#26, and on 2027-01-01 about the art after seeing pictures, with the PM having approved #27 and #32). What to change: show the owner pictures earlier, as numbers went well while the look and the sense of purpose fell short.
 
 ### C. A reason to come back tomorrow (after the 0.3.0 review)

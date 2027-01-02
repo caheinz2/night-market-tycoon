@@ -199,3 +199,28 @@ func test_a_move_shows_its_preview_where_the_item_was_just_placed() -> String:
 	_builder.turn()
 	_builder.start_move()
 	return "" if _builder.preview_facing() == Facing.normalized(before + 1) else "starting the move again undid the turn"
+
+
+func test_a_thing_nobody_could_use_is_warned_about_but_allowed() -> String:
+	var builder := Builder.new(MarketLayout.new())
+	builder.layout.place(&"lantern", Vector2i(5, 6))
+	builder.pick_up(&"bench")  # Faces down and to the left.
+	builder.point_at(Vector2i(5, 5))
+	if builder.warning() != "Nobody can sit here: something is in front. R turns it" or builder.reason() != "":
+		return "'%s' and '%s'" % [builder.warning(), builder.reason()]
+	builder.press()
+	var bench := builder.layout.standing_at(Vector2i(5, 5))
+	if bench == null:
+		return "it couldn't be placed"
+	builder.cancel()
+	builder.point_at(Vector2i(5, 5), [bench.id])
+	builder.press()
+	if not builder.warning().begins_with("Nobody can sit here"):
+		return "once selected it says '%s'" % builder.warning()
+	builder.turn()
+	if builder.warning() != "":
+		return "after turning it still says '%s'" % builder.warning()
+	builder.cancel()
+	builder.pick_up(&"yakitori")
+	builder.point_at(Vector2i(8, 11))
+	return "" if builder.warning() == "Nobody can buy here: it faces out of the lot. R turns it" else builder.warning()

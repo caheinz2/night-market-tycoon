@@ -10,7 +10,8 @@
 # and `evenings=2` plays that many, up to the summary of the last. `zoom=2` shows
 # an art pixel as 2×2 window pixels, `plain` leaves out the interface and symbols,
 # `cell=x,y` centres the view, `key=R` presses a key, `point=x,y` and `click=x,y`
-# use the mouse at a cell.
+# use the mouse at a cell, and `tool=bench` points at a tool button. `sixteen`
+# fills the toolbar with made-up things.
 # SIZE=1920x1080 before the command sets the window size. Needs xvfb.
 set -euo pipefail
 : "${1:?usage: tools/screenshot.sh <absolute path.png> [frames] [option]...}"
