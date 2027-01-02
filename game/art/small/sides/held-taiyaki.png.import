@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bk428e2m8147l"
+path="res://.godot/imported/held-taiyaki.png-45d6da650d32ce4d2a341b0c4a67d69e.image"
+
+[deps]
+
+source_file="res://art/small/sides/held-taiyaki.png"
+dest_files=["res://.godot/imported/held-taiyaki.png-45d6da650d32ce4d2a341b0c4a67d69e.image"]
+
+[params]
+

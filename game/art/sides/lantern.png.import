@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://hxqwyqe31crr"
+path="res://.godot/imported/lantern.png-2ca9e7786461bbe2e3ab02de1629cdb7.image"
+
+[deps]
+
+source_file="res://art/sides/lantern.png"
+dest_files=["res://.godot/imported/lantern.png-2ca9e7786461bbe2e3ab02de1629cdb7.image"]
+
+[params]
+

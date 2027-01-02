@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://v3kxq346gviw"
+path="res://.godot/imported/held-yakitori.png-fc3beefeac6f51c77f46aa3a3a02bdaf.image"
+
+[deps]
+
+source_file="res://art/sides/held-yakitori.png"
+dest_files=["res://.godot/imported/held-yakitori.png-fc3beefeac6f51c77f46aa3a3a02bdaf.image"]
+
+[params]
+

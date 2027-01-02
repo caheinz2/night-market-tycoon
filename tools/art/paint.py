@@ -1,13 +1,11 @@
 """Paints the game's art: python3 tools/art/paint.py
 
-Writes every picture to game/art/ twice, full size and half size in small/, and
-where each one goes to game/scripts/view/art_places.gd and, for the visitors,
+Writes every picture to game/art/ twice, full size and half size in small/, which way
+the pixels of most of them face to sides/, for the light of the lamps, and where each one goes to game/scripts/view/art_places.gd and, for the visitors,
 art_people.gd. Needs Python with numpy and Pillow.
 With nothing changed, the same pictures come out again.
 
     --check            only say whether the files are what the tool would make
-    --faces <folder>   also save, outside the game, which way each pixel faces:
-                       x, y and z as red, green and blue, with -1 to 1 as 0 to 255
     --sheet <file>     also put everything in one picture, to look at
 """
 import argparse
@@ -57,7 +55,7 @@ THINGS = [
 
 
 def paint_thing(thing, facing, scale):
-    """Its picture, its faces, and where its corner and its smoke go from the middle of its first cell."""
+    """Its picture, which way it faces, and where its corner and its smoke go from the middle of its first cell."""
     w, d = thing.size
     turns = (facing - 1) % 4 if facing is not None else 0
     reach = w + d
@@ -80,20 +78,18 @@ def paint_thing(thing, facing, scale):
     cut = (slice(max(0, low[0]), high[0]), slice(max(0, low[1]), high[1]))
     alpha = np.where(there, np.where(p.glow, GLOW, 255), 0)
     place = (left_top[0] + cut[1].start // scale, left_top[1] + cut[0].start // scale - CELL // 2)
-    return _pixels(color, alpha)[cut], _pixels((p.normal + 1) / 2, there * 255)[cut], place, vent
+    return _pixels(color, alpha)[cut], looks.sides(p.normal, there)[cut], place, vent
 
 
 def paint_sheet(tiles, columns, m):
     h, w = tiles[0].h, tiles[0].w
     rows = -(-len(tiles) // columns)
     out = np.zeros((rows * h, columns * w, 4), np.uint8)
-    faces = out.copy()
     for i, tile in enumerate(tiles):
         at = (slice(i // columns * h, (i // columns + 1) * h), slice(i % columns * w, (i % columns + 1) * w))
         alpha = tile.keep.reshape(h, w) * 255
         out[at] = _pixels(tile.color().reshape(h, w, 3) * looks.DUSK, alpha)
-        faces[at] = _pixels((tile.normal.reshape(h, w, 3) + 1) / 2, alpha)
-    return out, faces
+    return out
 
 
 def _pixels(color, alpha):
@@ -109,7 +105,7 @@ def _on_diamond(tiles):
 
 
 def paint_all(scale, slots):
-    """Pictures by name, the places of those that stand and of their smoke, and where the visitors are in theirs."""
+    """Pictures by name, with those of the sides of what stands on the lot, the places of those that stand and of their smoke, and where the visitors are in theirs."""
     m = Materials(Painter(1, 1, scale, (0, 0)))
     made = {
         "ground": paint_sheet(ground.tiles(m) + ground.grass_edges(m), ground.COLUMNS, m),
@@ -119,16 +115,16 @@ def paint_all(scale, slots):
     for thing in THINGS:
         for facing in thing.facings or (None,):
             name = thing.name if facing is None else f"{thing.name}-{facing}"
-            picture, faces, places[name], vent = paint_thing(thing, facing, scale)
-            made[name] = picture, faces
+            made[name], sides, places[name], vent = paint_thing(thing, facing, scale)
+            if thing.name != "fence":  # Outside the lot, where the light is flat.
+                made[f"sides/{name}"] = sides
             if vent:
                 vents[name] = vent
     for name in visitors.HELD:
         color, there, normal, place = visitors.paint_held(name, scale)
-        made[f"held-{name}"] = _pixels(color, there * 255), _pixels((normal + 1) / 2, there * 255)
+        made[f"held-{name}"], made[f"sides/held-{name}"] = _pixels(color, there * 255), looks.sides(normal, there)
         places[f"held-{name}"] = place
-    sheet, faces, people = visitors.pack(visitors.paint_all(slots, scale))
-    made["people"] = sheet, faces
+    made["people"], people = visitors.pack(visitors.paint_all(slots, scale))
     return made, places, vents, people
 
 
@@ -146,7 +142,8 @@ def write_places(places, vents):
 
 def write_people(slots, sets):
     lines = ["class_name ArtPeople", "extends RefCounted", "## Made by tools/art/paint.py: don't change it here.", "",
-             "## What the pixels of people.png mean. Red is slot * STEP + how light it is, from 0 to TONES - 1.",
+             "## What the pixels of people.png mean. Red is slot * STEP + how light it is, from 0 to TONES - 1. Green",
+             "## and blue say which way it faces: see EveningLight.",
              f"const STEP := {visitors.STEP_BITS}", f"const TONES := {visitors.TONES}",
              "## The first are named for what PersonLook gives a colour. The others are the same for everyone.",
              "const SLOTS: Array[String] = [" + ", ".join(f'"{code}"' for code in slots.slots) + "]",
@@ -170,19 +167,13 @@ def save(pixels, path):
 def main():
     options = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     options.add_argument("--check", action="store_true")
-    options.add_argument("--faces", type=pathlib.Path)
     options.add_argument("--sheet", type=pathlib.Path)
     options = options.parse_args()
-    pictures, faces, places, people, slots = {}, {}, {}, {}, visitors.Slots()
+    pictures, places, people, slots = {}, {}, {}, visitors.Slots()
     for scale, folder, name in ((FULL, "", "FULL"), (SMALL, "small/", "SMALL")):
         made, places[name], vents, people[name] = paint_all(scale, slots)
-        for key, (picture, facing) in made.items():
-            pictures[f"{folder}{key}.png"], faces[f"{folder}{key}.png"] = picture, facing
+        pictures |= {f"{folder}{key}.png": picture for key, picture in made.items()}
     code = {PLACES: write_places(places, vents), PEOPLE: write_people(slots, people)}
-    if options.faces:
-        for name, pixels in faces.items():
-            (options.faces / name).parent.mkdir(parents=True, exist_ok=True)
-            Image.fromarray(pixels).save(options.faces / name)
     if options.sheet:
         _sheet(pictures).save(options.sheet)
     there = {str(f.relative_to(ART)) for f in ART.rglob("*.png")}
@@ -205,7 +196,7 @@ def _sheet(pictures):
     """Everything that stands, full size above half size, at 4x and 8x."""
     rows = []
     for small in (False, True):
-        row = [Image.fromarray(a) for name, a in pictures.items() if name.startswith("small/") == small and not any(flat in name for flat in ("ground", "path", "people"))]
+        row = [Image.fromarray(a) for name, a in pictures.items() if name.startswith("small/") == small and not any(flat in name for flat in ("ground", "path", "people", "sides"))]
         rows.append([a.resize((a.width * (8 if small else 4), a.height * (8 if small else 4)), Image.NEAREST) for a in row])
     sheet = Image.new("RGB", (max(sum(a.width + 10 for a in r) for r in rows), sum(max(a.height for a in r) + 10 for r in rows)), (90, 75, 85))
     y = 0
