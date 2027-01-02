@@ -148,7 +148,7 @@ def body(m, wear, top, bottom="4a5578", sash="c8402f", pattern=None, child=False
         if raised == "hold":
             elbow, hand = (x * 1.12, 1.0, shoulder - 4.3 * k), (x * 0.72, 4.3 * k, shoulder - 3.2 * k)
         elif raised == "bite":
-            elbow, hand = (x * 1.2, 2.2, shoulder - 3.0 * k), (x * 0.5, 5.4 * k, shoulder + 2.4 * k)
+            elbow, hand = (x * 1.2, 2.2, shoulder - 3.0 * k), (x * -0.2, 4.9 * k, shoulder + 0.9 * k)
         elif raised == "lean":
             elbow, hand = (x * 1.12, 1.4, shoulder - 4.0 * k), (x * 1.05, 4.6 * k, shoulder - 5.6 * k)
         else:
@@ -242,11 +242,12 @@ def head(m, c, k, hair, style="short", hat=None, skin=SKIN, band=None, look=0.0,
         p.ball(spot(0, -4.0, 1.9), 0.95, m.plain("e0503c", 0.8))
         p.limb([spot(0, -4.9, 1.6), spot(0, -5.8, -1.6)], [1.5 * k, 0.9 * k], strands(everywhere))
     if hat in ("school", "ball", "flat"):
+        brow_up = 0.9 if hat == "flat" else 0.0  # It is wide, and would hide the eyes.
         code = {"school": "2e2c38", "ball": tint, "flat": tint}[hat]
         deep = {"school": 4.1, "ball": 3.9, "flat": 4.5}[hat]
-        p.cone(spot(0, 0, 1.7), spot(0, 0, 3.3), 4.05 * k, 4.1 * k, m.plain(code, -0.6))
-        p.ball(spot(0, 0.1 if hat != "flat" else 0.5, 3.3), np.array([deep, deep + 0.2, {"school": 1.9, "ball": 2.5, "flat": 1.7}[hat]]) * k, m.plain(code, 0.5))
-        p.ball(spot(0, 3.9, 1.9), np.array([2.9, 2.2, 0.55]) * k, m.plain("231f2a" if hat == "school" else code, 0.3 if hat == "school" else -0.5))
+        p.cone(spot(0, 0, 1.7 + brow_up), spot(0, 0, 3.3 + brow_up), 4.05 * k, 4.1 * k, m.plain(code, -0.6))
+        p.ball(spot(0, 0.1 if hat != "flat" else -0.3, 3.3 + brow_up), np.array([deep, deep + 0.2, {"school": 1.9, "ball": 2.5, "flat": 1.6}[hat]]) * k, m.plain(code, 0.5))
+        p.ball(spot(0, 3.9 - brow_up, 1.9 + brow_up), np.array([2.9, 2.2 - brow_up, 0.55]) * k, m.plain("231f2a" if hat == "school" else code, 0.3 if hat == "school" else -0.5))
         if hat == "school":
             p.ball(spot(0, 4.1, 3.0), 0.75, m.plain("e6b84a", 1.5))
     elif hat:

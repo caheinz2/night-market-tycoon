@@ -10,7 +10,7 @@ It needs Python with numpy and Pillow, and the pictures are in `docs/pictures/ar
 
 `<folder>` has to exist and be an absolute path. The first line draws the game, without its ground since #42, and saves its light at 19:40, which the second starts from. They write `today.png`, `1.png`, `2.png` and so on, which were given longer names here.
 
-- `today.gd` holds the layout: who and what stands where. `corner.py` repeats its numbers.
+- `today.gd` draws the people from before #33, so it only runs on commit 7a1d534 or older. It holds the layout: who and what stands where. `corner.py` repeats its numbers.
 - `tools/art/painter.py` traces small models made of simple solids, one ray to a pixel, at any scale.
 - `tools/art/materials.py` has wood, cloth and tiles, `people.py` people and `stalls.py` the stalls; `corner_ground.py` has the trial's ground and `corner.py` the rest.
 - `tools/art/looks.py` turns that into a picture: `game_light` for versions 1 and 2, `lamp_light` for 3.

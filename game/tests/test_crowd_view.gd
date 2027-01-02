@@ -188,6 +188,29 @@ func test_symbols_are_drawn_over_stalls_and_previews() -> String:
 	return "" if over else "something could cover a symbol"
 
 
+## From the start, and for people who come later, not only once the view is zoomed.
+func test_people_use_the_pictures_that_suit_the_window() -> String:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var before := root.size
+	var problem := ""
+	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
+		root.size = size
+		_open()
+		for i in 200:
+			_main._process(FRAME)
+		var small := _main.camera.shows_small()
+		if small != (size.y == 720):
+			problem = "the test needs a window for each set of pictures"
+		if _main.crowd.people().is_empty():
+			problem = "the test needs people"
+		for person in _main.crowd.people():
+			if person.small != small or person._body.texture != PersonArt.texture(small):
+				problem = "the wrong pictures at %s" % size
+		_main.free()
+	root.size = before
+	return problem
+
+
 ## Everything that can be seen at a glance. Shades of skin and hair don't count.
 static func _looks_like(look: PersonLook) -> String:
 	var has_sash := not (look.body.begins_with("shirt") or look.body.begins_with("student-boy") or look.body in ["child-shorts", "child-hoops", "child-jinbei", "elder-man"])
