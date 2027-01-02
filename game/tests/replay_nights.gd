@@ -81,7 +81,7 @@ func _corner(title: String, samples: Array, seeds: int, first_seed: int) -> void
 func _in_a_row(title: String, samples: Array, seeds: int, first_seed: int, in_a_row := 5, crowd := WordOfMouth.USUAL) -> void:
 	print("\n%s" % title)
 	print("Visitors / mood / takings.")
-	var header := "%-18s" % ""
+	var header := "%-20s" % ""
 	for i in in_a_row:
 		header += "%-20s" % ("evening %d" % (i + 1))
 	print(header + "all takings")
@@ -104,7 +104,7 @@ func _in_a_row(title: String, samples: Array, seeds: int, first_seed: int, in_a_
 				moods[i] += night.average_mood()
 				takings[i] += night.takings()
 				evenings.go_on()
-		var row := "%-18s" % sample.name
+		var row := "%-20s" % sample.name
 		var total := 0.0
 		for i in in_a_row:
 			row += "%-20s" % ("%3.0f / %.2f / %4.0f" % [visitors[i] / seeds, moods[i] / seeds, takings[i] / seeds])

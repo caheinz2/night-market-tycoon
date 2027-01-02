@@ -48,7 +48,7 @@ func test_a_lane_or_a_lantern_doubles_the_time_in_an_empty_corner() -> String:
 ## Without a path hardly anyone finds it, however long the night.
 func test_a_path_brings_customers_to_an_out_of_the_way_stall() -> String:
 	var samples := SampleNights.out_of_the_way()
-	var bought := _averages([samples[0], samples[1], samples[4]], &"goldfish")
+	var bought := _averages([samples[0], samples[1], samples[4]], &"goldfish", 3)
 	return "" if bought[1] > bought[0] + 2.0 and bought[2] > bought[1] * 2.0 \
 			else "customers with nothing, a path, a lit path: %s" % [bought]
 
