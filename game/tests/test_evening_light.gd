@@ -84,6 +84,10 @@ func _watch_smoke(lot: LotView) -> String:
 	if 0 in _puffs(lot):
 		return "no smoke while open: %s" % [_puffs(lot)]
 	var before := _puffs(lot)
+	lot.show_detail(true)
+	lot.show_detail(false)
+	if _puffs(lot) != before:
+		return "smoke vanishes when the view is zoomed"
 	lot.show_evening(0.5, true, 0.0)
 	if _puffs(lot) != before:
 		return "smoke goes on in a pause"

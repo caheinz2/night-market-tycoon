@@ -145,7 +145,7 @@ static func step_of(size: int) -> int:
 ## so that a 1080p screen gets 2×, also when a title bar and a taskbar take some of
 ## its height, and a 4K one 4×.
 static func first_pixel_size(window: Vector2) -> int:
-	return size_at(step_of(floori(_fit(window) * 1.45)))
+	return size_at(step_of(floori(_fit(window) * 1.49)))
 
 
 ## Where to centre the view so that the whole lot can be seen: in the middle, or

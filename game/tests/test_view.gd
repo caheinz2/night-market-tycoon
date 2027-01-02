@@ -257,7 +257,7 @@ func test_the_picture_starts_at_a_size_that_suits_the_window() -> String:
 	# The first, smallest and largest size of a unit.
 	var expected := {
 		Vector2(640, 360): [1, 1, 4], Vector2(1280, 720): [1, 1, 4], Vector2(1366, 768): [1, 1, 4],
-		Vector2(1920, 1010): [2, 1, 6], Vector2(1920, 1080): [2, 1, 6],
+		Vector2(1920, 970): [2, 1, 4], Vector2(1920, 1010): [2, 1, 6], Vector2(1920, 1080): [2, 1, 6],
 		Vector2(2560, 1440): [2, 2, 8], Vector2(3840, 2160): [4, 2, 12],
 	}
 	for window: Vector2 in expected:

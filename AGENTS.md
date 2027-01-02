@@ -10,7 +10,7 @@
   everything in `game/art/` and `art_places.gd` again, the same each time. Don't change those by
   hand. Run it with `--check` before merging a change to `tools/art/`. To add a thing:
   1. Write its model in `tools/art/things.py`, with its front at the largest y, and list it in `THINGS` in `paint.py`.
-  2. Look at it from every side: `--sheet <file.png>` shows all things in both sets, enlarged.
+  2. Look at it from every side: `--sheet <file.png>` also shows all things in both sets, enlarged.
   3. Run `godot --headless --path game --import` and commit the `.png` and `.png.import` files.
   4. Get it with `PaintedArt.picture(name, small)`, and use its `detail` when placing it. See `ItemArt`.
 - **The small set**, one pixel to a unit, is for 1280×720 and for zooming out. Look at it at 1:1.

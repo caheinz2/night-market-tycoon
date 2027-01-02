@@ -81,6 +81,7 @@ func _init() -> void:
 ## as in MarketLayout. Call again to move, turn or re-tint it, but add a new
 ## view to swap a path for something that stands: they live in different layers.
 func show_item(id: StringName, at: Vector2i, new_facing := 0, new_preview := Preview.NONE) -> void:
+	var stays := cell == at and facing == Facing.normalized(new_facing)
 	type = Catalogue.find(id)
 	cell = at
 	facing = Facing.normalized(new_facing)
@@ -105,7 +106,8 @@ func show_item(id: StringName, at: Vector2i, new_facing := 0, new_preview := Pre
 			smoke = Smoke.new()
 			smoke.material = EveningLight.standing()
 			add_child(smoke)
-		smoke.clear()
+		if not stays:
+			smoke.clear()
 		smoke.color = SMOKE[id]
 		smoke.from = IsoGrid.cell_to_screen(cell) - position + _art.vent
 	if type.kind == ItemType.Kind.LIGHT and preview == Preview.NONE:
