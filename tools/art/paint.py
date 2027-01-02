@@ -17,6 +17,7 @@ import numpy as np
 from PIL import Image
 import ground
 import homes
+import landmarks
 import looks
 import stalls
 import street
@@ -88,6 +89,15 @@ TOWN = [
     Thing("pine", street.pine, tall=80),
     Thing("bush", street.bush, tall=40),
     Thing("reeds", street.reeds, tall=40),
+    Thing("bathhouse", landmarks.bathhouse, size=(128, 64), facings=(1,), tall=130),
+    Thing("tobacco", landmarks.tobacco, size=(64, 64), facings=(1,)),
+    Thing("post-box", landmarks.post_box, facings=(1,), tall=50),
+    Thing("truck", landmarks.truck, size=(64, CELL), facings=(0,), tall=50),
+    Thing("train-front", landmarks.train_front, size=(landmarks.CAR, CELL), facings=(0,), tall=80),
+    Thing("train-car", landmarks.train_car, size=(landmarks.CAR, CELL), facings=(0,), tall=80),
+    Thing("mast", landmarks.mast, facings=(0,), tall=110),
+    Thing("cyclist", landmarks.cyclist, facings=(0, 2), tall=50),
+    Thing("cyclist-later", landmarks.cyclist_later, facings=(0, 2), tall=50),
 ]
 TOWN_WIDTH = 1024  # Of their picture, in units.
 

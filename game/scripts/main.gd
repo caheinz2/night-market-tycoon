@@ -26,6 +26,8 @@ var land_ui := LandUi.new(builder, evenings, lot, land_view)
 
 var _behind := Surroundings.new(false, layout.size)
 var _in_front := Surroundings.new(true, layout.size)
+# How late it is there, in seconds after the market opened.
+var _town_time := 0.0
 
 
 func _ready() -> void:
@@ -77,8 +79,22 @@ func _process(delta: float) -> void:
 	var seconds := 0.0 if night_run.paused else delta
 	crowd.show_frame(night_run.between_steps(), passed, seconds)
 	# It stays night under the summary, until the next evening begins.
+	_show_town(passed)
 	lot.show_evening(1.0 if evenings.summary != null else 1.0 - night_run.left(), night_run.is_running(), seconds)
 	auto_save.keep_up()
+
+
+## Around the lot the night goes on for as long as the summary is up, and waits while the
+## player is arranging.
+func _show_town(passed: float) -> void:
+	if night_run.is_running():
+		_town_time = night_run.night.time() + night_run.between_steps() * CrowdTuning.STEP
+	elif evenings.summary != null:
+		_town_time += passed
+	else:
+		_town_time = 0.0
+	_behind.show_evening(_town_time, evenings.number, passed)
+	_in_front.show_evening(_town_time, evenings.number, passed)
 
 
 ## The last change may have come since the last frame.

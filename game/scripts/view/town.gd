@@ -26,6 +26,23 @@ const WIRE_HEIGHT := 100.0
 const RIDGES: Dictionary[String, float] = {"old": 58.0, "tall": 69.0, "tin": 41.0, "row": 47.0, "hip": 54.0, "narrow": 64.0}
 ## Cells a wire from a pole to a home may bridge.
 const WIRE_REACH := 6.0
+## The landmarks are where the view at the start shows them on the smallest lot, and no land is ever for sale.
+const SHOP := Rect2i(5, -4, 2, 2)
+const BATHHOUSE := Rect2i(8, -4, 4, 2)
+## Kept free of homes, or the next one would hide the foot of the chimney.
+const YARD := Rect2i(12, -4, 1, 2)
+const TRUCK := Rect2i(-4, 8, 1, 2)
+## Where smoke leaves the bathhouse, from the corner of its first cell: along x and y in cells, and
+## how high. The same as CHIMNEY in tools/art/landmarks.py.
+const CHIMNEY := Vector2(112, 50) / 32.0
+const CHIMNEY_HEIGHT := 102.0
+## Between the tracks. The wires hang from them over the middle of each track.
+const MASTS := -11
+const TRACK_WIRE := 66.0
+## Of the homes that are lit when the market opens, how many put out their light during the evening, and
+## of the dark ones, how many get one.
+const TURN_IN := 0.25
+const COME_HOME := 0.35
 
 
 class Thing:
@@ -35,13 +52,20 @@ class Thing:
 	var area: Rect2
 	## The middle of the first cell of its picture.
 	var at: Vector2
-	var is_lit: bool
+	## When its windows are lit, as a part of the evening from 0 to 1. Until 1 is for the whole night, and until
+	## 0 never.
+	var lit_from := 0.0
+	var lit_until := 1.0
 
-	func _init(p_art: String, p_area: Rect2, p_at: Vector2, p_is_lit := true) -> void:
+	func _init(p_art: String, p_area: Rect2, p_at: Vector2, is_lit := true) -> void:
 		art = p_art
 		area = p_area
 		at = p_at
-		is_lit = p_is_lit
+		lit_until = 1.0 if is_lit else 0.0
+
+	## As the shader in Surroundings has it.
+	func is_lit_at(evening: float) -> bool:
+		return evening >= lit_from and (evening < lit_until or lit_until == 1.0)
 
 
 class Plot:
@@ -115,8 +139,10 @@ static func _lay_out() -> void:
 	for plot in made:
 		_build_on(plot, made, rng)
 	_put_up_poles(made)
+	_add_landmarks(made)
 	_leave_things_in_lanes(made, rng)
 	_cross_the_street(made)
+	_keep_hours(made)
 	for plot in made:
 		var areas: Array[Rect2] = []
 		for thing in plot.things:
@@ -169,7 +195,7 @@ static func _divide(rng: RandomNumberGenerator) -> Array[Plot]:
 	var open: Dictionary[Vector2i, bool] = {}
 	for y in range(REACH.position.y, REACH.end.y):
 		for x in range(REACH.position.x, REACH.end.x):
-			if Neighbourhood.is_free(Rect2i(x, y, 1, 1), Land.SMALLEST):
+			if Neighbourhood.is_free(Rect2i(x, y, 1, 1), Land.SMALLEST) and not [SHOP, BATHHOUSE, YARD].any(func(taken: Rect2i) -> bool: return taken.has_point(Vector2i(x, y))):
 				open[Vector2i(x, y)] = true
 	for y in range(REACH.position.y, REACH.end.y):
 		for x in range(REACH.position.x, REACH.end.x):
@@ -431,15 +457,45 @@ static func _add_beside_lane(made: Array[Plot], art: String, at: Vector2, half: 
 	made.append(plot)
 
 
+static func _add_landmarks(made: Array[Plot]) -> void:
+	_stand(made, "tobacco-1", SHOP)
+	_stand(made, "bathhouse-1", BATHHOUSE)
+	_stand(made, "crates", Rect2i(YARD.position, Vector2i.ONE))
+	_stand(made, "reeds", Rect2i(YARD.position + Vector2i(0, 1), Vector2i.ONE))
+	# Close to the kerb, so that it is parked and not in the way.
+	var truck := Plot.new(TRUCK)
+	truck.things.append(Thing.new("truck-0", Rect2(Vector2(TRUCK.position) - Vector2(0.2, 0), TRUCK.size), Vector2(TRUCK.position) + Vector2(0.3, 0.5)))
+	made.append(truck)
+	# On the corner, where the lane comes past the counter.
+	_add_beside_lane(made, "post-box-1", Vector2(SHOP.end) + Vector2(0.24, -0.3), 0.2)
+
+
+## Has numbers of its own, so that other hours don't mean another town.
+static func _keep_hours(made: Array[Plot]) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SEED
+	for plot in made:
+		for thing in plot.things:
+			if not HOMES.has(thing.art.get_slice("-", 0)):
+				continue
+			if thing.lit_until == 1.0 and rng.randf() < TURN_IN:
+				thing.lit_until = rng.randf_range(0.3, 0.95)
+			elif thing.lit_until == 0.0 and rng.randf() < COME_HOME:
+				thing.lit_from = rng.randf_range(0.08, 0.8)
+				thing.lit_until = 1.0
+
+
 # Across the street. Nothing is for sale there, so each place is given by hand.
 
 static func _cross_the_street(made: Array[Plot]) -> void:
 	_stand(made, "station-0", Rect2i(-8, 2, 2, 7))
 	for y in range(-8, 20, 2):
-		_stand(made, "platform-roof-0" if y >= 0 and y < 12 else "platform-0", Rect2i(-9, y, 1, 2))
+		_stand(made, "platform-roof-0" if y >= 0 and y < 6 else "platform-0", Rect2i(-9, y, 1, 2))
 	for y in range(-26, 44):
 		_stand(made, "railing-0", Rect2i(-14, y, 1, 1))
-	# Beside the station. From y = 10 to 17 there is room for what comes with #58.
+	for y in range(-26, 44, 7):
+		_stand(made, "mast-0", Rect2i(MASTS, y, 1, 1))
+	# Beside the station.
 	for spot: Array in [
 			["bicycle-0", Vector2i(-7, 9)], ["bicycle-0", Vector2i(-6, 9)], ["crates", Vector2i(-8, 1)], ["bicycle-1", Vector2i(-6, 0)],
 			["tree", Vector2i(-6, -2)], ["pine", Vector2i(-7, 0)], ["bush", Vector2i(-8, -1)], ["tree", Vector2i(-7, -4)], ["bush", Vector2i(-6, -5)],

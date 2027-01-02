@@ -16,6 +16,10 @@
   and painted into one picture, `town.png`, so that the game draws it in one go. `Town` says where each
   thing stands: plots are laid out once from a seed, and things across the street are placed by hand.
   Use its `Town.Thing` with an area that no other thing shares, or the drawing order can't be right.
+  The landmarks and the train are in `landmarks.py`. The landmarks stand where the view at the start shows them: a test says so.
+  What goes on there in the evening is in `TownEvening`, and follows from the night time alone, so that it
+  stops with a pause and keeps up at 4×. What moves is drawn by `TownTraffic`, between two layers of what stands.
+  When a home's windows are lit is in `Town.Thing`, and the shader in `Surroundings` decides, so nothing is drawn again for it.
   Most of the screen is the surroundings, so measure the time for a frame when you change their shaders
   or add anything wide: what is see-through costs as much as what isn't.
 - **The small set**, one pixel to a unit, is for 1280×720 and for zooming out. Look at it at 1:1.
