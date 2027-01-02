@@ -2,6 +2,9 @@
 
 Newest first. Each entry: date, what was decided, why, who decided, and how hard it is to undo.
 
+- **2027-01-01 · The last two stalls are shaved ice and potted plants** (PM guess). The first six mostly do best where the crowd is. These do best far from the gate or where it is calm, so the far ends of a large lot get a purpose. #59 measures whether that holds. Easy to change until they are drawn.
+- **2027-01-01 · The neighbourhood comes in two parts, homes first** (PM guess). Homes, lanes and the station fill most of the screen around the lot; landmarks and the train add charm and could be cut. All of it is only for looks: the owner's rule that everything must change what visitors do is about what you can build. Easy to change.
+- **2027-01-01 · The prices of land stay as #30 set them for now** (PM guess). With the same stalls it takes about 29 evenings to earn all of it back, but room for more stalls is what it is for. #23 measures that. Easy to change: it is in `Land`.
 - **2027-01-01 · From behind, a stall is known by what is on its counter** (Claude). Its back is low and open, with no poster or second sign, as only the main sign carries writing. The characters moved from `SignArt` to `tools/art/signs.py`. It also shows more of the queue on the far side. Easy to change: it is in `tools/art/stalls.py`.
 - **2027-01-01 · Vendors turn their head to the side the view is from** (Claude). Otherwise one of the two fronts only shows the side of a face. Easy to change.
 - **2027-01-01 · Stalls in the toolbar are shown at one and a half at 1080p** (Claude). At 1 they were lost beside the lantern, and at 2 nearly half of them wouldn't fit. They are shrunk from the full pictures and a little soft. Like in smaller windows, they lose the lowest part of their counter. Easy to change: it is in `BuildUi`.
