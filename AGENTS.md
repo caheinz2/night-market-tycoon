@@ -28,6 +28,8 @@
   `offset`. Pictures are painted for early dusk, and glowing pixels have an alpha of 254.
 - What a thing does is shown while placing it. When something you can build gets a new effect,
   add it to `ThingEffect` too, and take the numbers from the rules.
+- `StallReport` says why a stall did well or badly. When a new rule decides who notices, queues or
+  buys, see that its lines stay true. New advice needs a test that follows it in replayed nights.
 - Each thing in the `Catalogue` has a line, `about`, that says what it does for the market.
   Keep it true to the rules when they change, and to two lines in the panel. Up to eight
   stalls and eight other things fit in the toolbar; `sixteen` in `tools/screenshot.sh` shows that many.
@@ -39,7 +41,7 @@
   lose them without a word. Give a new key a default for files without it. A test reminds you.
 - The main scene only uses the player's own file when it is the game itself. A test that needs
   one sets `auto_save.file` before adding the scene; to run the game by hand, add `-- save=<path>`.
-- `tools/check.sh` should stay under 30 s. It lists the slowest tests: look there first when it grows.
+- `tools/check.sh` should stay under 45 s on a quiet machine. It lists the slowest tests: look there first when it grows.
 - After changing how people walk, queue or sit, or how changes to the lot are
   taken in, run `tools/fiddle-nights.sh`, the long version of the random-changes test.
 - Commit the `.uid` files Godot creates beside scripts. Never commit `.godot/` or `build/`.

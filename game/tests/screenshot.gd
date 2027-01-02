@@ -53,6 +53,12 @@ func _init() -> void:
 				if i > 0:
 					main.evenings.go_on()
 				_run_night(main, random_seed + i, 300.0)
+		elif arg.begins_with("facing="):
+			for item in SampleNights.facing()[int(arg.trim_prefix("facing="))].layout.items():
+				main.layout.place(item.type.id, item.cell, item.facing)
+			main.lot.show_layout(main.layout)
+		elif arg == "go-on":
+			main.evenings.go_on()
 		elif arg.begins_with("seed="):
 			random_seed = int(arg.trim_prefix("seed="))
 		elif arg.begins_with("crowd="):

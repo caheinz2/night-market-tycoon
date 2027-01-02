@@ -10,7 +10,6 @@ const MOST_LINES := 8
 const MANY_WITHOUT_SEAT := 0.3
 const FEW_NOTICED := 0.4
 const MANY_GAVE_UP := 0.1
-const NEARLY_ALL := 0.8
 
 
 class StallLine:
@@ -168,7 +167,7 @@ func _observe() -> String:
 	for id in _night.tallies:
 		if _night.tallies[id].stood_all_night:
 			fair.append(id)
-	for remark: String in [_on_blocked(fair), _on_seats(), _on_unnoticed(fair), _on_queues(fair), _on_attention(fair)]:
+	for remark: String in [_on_blocked(fair), _on_seats(), _on_unnoticed(fair), _on_queues(fair), _on_spots(fair)]:
 		if remark != "":
 			return remark
 	return "%d of %d visitors bought something." % [visitors - bought_nothing, visitors]
@@ -211,23 +210,36 @@ func _on_queues(fair: Array[int]) -> String:
 	return "The queue at %s was too long for some: they gave up %d times." % [_the(worst), _night.tallies[worst].gave_up]
 
 
-func _on_attention(fair: Array[int]) -> String:
-	if fair.is_empty():
+## On a good evening: the stall with the most to gain, or else the one that did best.
+func _on_spots(fair: Array[int]) -> String:
+	# Comparing would be wrong if there is a stall that isn't judged.
+	if fair.is_empty() or fair.size() != _night.tallies.size():
 		return ""
-	var least := _least_noticed(fair)
-	var most := least
+	var best := 0
+	var most_to_gain := 0
+	var reports: Dictionary[int, StallReport] = {}
 	for id in fair:
-		if _night.tallies[id].noticed > _night.tallies[most].noticed:
-			most = id
-	if most == least:
-		return "%d of %d visitors noticed %s." % [_night.tallies[most].noticed, visitors, _the(most)]
-	# "Fewest" would be wrong if a stall that isn't judged had fewer.
-	if fair.size() != _night.tallies.size():
+		var report := StallReport.about(_night.tallies[id], visitors, _layout, id)
+		reports[id] = report
+		if best == 0 or report.people[-1] > reports[best].people[-1]:
+			best = id
+		if report.advice != StallReport.Advice.NONE and not report.followed and (most_to_gain == 0 or report.gain > reports[most_to_gain].gain):
+			most_to_gain = id
+	if most_to_gain != 0:
+		var start := "%s could do better" if fair.size() == 1 else "%s has the most to gain"
+		return "%s: %d of %d visitors bought there. %s" % [
+			start % _the_at_start(most_to_gain), reports[most_to_gain].people[-1], visitors, reports[most_to_gain].line()]
+	if not reports[best].did_well():
 		return ""
-	if _night.tallies[least].noticed >= visitors * NEARLY_ALL:
-		return "Nearly everyone noticed your stalls. Fewest noticed %s: %d of %d." % [_the(least), _night.tallies[least].noticed, visitors]
-	return "People noticed %s most (%d of %d), and %s least (%d)." % [
-		_the(most), _night.tallies[most].noticed, visitors, _the(least), _night.tallies[least].noticed]
+	var start := "%s did best" % _the_at_start(best)
+	if reports.values().all(func(report: StallReport) -> bool: return report.did_well()):
+		start = "Your stall is in a good spot" if fair.size() == 1 else "Your stalls are in good spots, and %s did best" % _the(best)
+	return "%s: %d of %d visitors bought there." % [start, reports[best].people[-1], visitors]
+
+
+func _the_at_start(id: int) -> String:
+	var called := _the(id)
+	return called.left(1).to_upper() + called.substr(1)
 
 
 ## The id of the stall that fewest people noticed, or 0 if there is none.

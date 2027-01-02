@@ -393,12 +393,14 @@ func _check_the_lot_is_clear() -> String:
 	# Resizing a window nobody has moved the view in starts it over.
 	for size: Vector2i in [Vector2i(1920, 1080), Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1920, 1017), Vector2i(2560, 1440)]:
 		_root.size = size
-		for state: String in ["empty", "with a stall", "goldfish", "path", "selected", "open"]:
+		for state: String in ["empty", "with a stall", "goldfish", "path", "selected", "reported", "reported and blocked", "open"]:
 			_set_up(state)
 			await _frames()
 			var hidden := _hidden_part_of_lot()
 			if state == "selected" and not (_main.build_ui._warning.visible and _main.builder.behind()):
 				hidden = "the test needs a blocked thing with another under it"
+			if state.begins_with("reported") and not _main.build_ui.report.visible:
+				hidden = "the test needs a stall with numbers"
 			if hidden != "" and problem == "":
 				problem = "at %s, %s: %s" % [size, state, hidden]
 		_main.night_run.night = null
@@ -430,6 +432,32 @@ func _set_up(state: String) -> void:
 		"open":
 			builder.cancel()
 			_main.evenings.open()
+		"reported":
+			# With two lines to say, and a path under it.
+			_main.night_run.night = null
+			_main.evenings.summary = null
+			_main.builder.let_go()
+			var layout := _main.layout
+			for item in layout.items():
+				layout.remove(item.id)
+			_main.builder.let_go()
+			var id := layout.place(&"goldfish", Vector2i(5, 5), Facing.UP_RIGHT)
+			layout.place(&"path", Vector2i(5, 5))
+			var night := MarketNight.new(layout, RandomNumberGenerator.new())
+			night.arrived = 60
+			for i in 60:
+				night.tallies[id].add_near(i)
+				if i < 40:
+					night.tallies[id].add_noticed(i)
+				else:
+					night.tallies[id].add_missed(i, 0.0, PackedFloat64Array([1.0, 0.0, 0.0, 0.0]))
+			_main.evenings.last_night = night
+			_main.build_input.refresh()
+			_click(_at(Vector2(5, 5)))
+		"reported and blocked":
+			_main.layout.place(&"bench", Vector2i(5, 4))
+			_main.layout.place(&"bench", Vector2i(6, 4))
+			_main.builder.changed.emit()
 
 
 func _hidden_part_of_lot() -> String:
@@ -441,7 +469,7 @@ func _hidden_part_of_lot() -> String:
 	for corner in lot:
 		if not window.has_point(corner):
 			return "a corner at %s is outside %s" % [corner, window]
-	for part: Control in [ui.toolbar, ui.tabs, ui.panel, ui.advice, _main.night_ui.status, _main.night_ui.controls]:
+	for part: Control in [ui.toolbar, ui.tabs, ui.panel, ui.advice, ui.report, _main.night_ui.status, _main.night_ui.controls]:
 		if not part.is_visible_in_tree():
 			continue
 		var box := part.get_global_rect()
