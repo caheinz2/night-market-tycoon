@@ -39,7 +39,10 @@ static func is_free(cells: Rect2i, lot: Vector2i) -> bool:
 	for y in LANES_AWAY:
 		if cells.position.y <= y and y < cells.end.y and cells.end.x > lot.x + 1:
 			return false
-	return not LANES.any(func(lane: Rect2i) -> bool: return lane.intersects(cells))
+	for lane in LANES:
+		if lane.intersects(cells):
+			return false
+	return true
 
 
 ## Whether anything tall here could hide the lot, or would stand on land that is for sale.
@@ -51,7 +54,7 @@ static func ground_at(cell: Vector2i, lot: Vector2i) -> GroundArt.Kind:
 	if Rect2i(Vector2i.ZERO, lot).has_point(cell):
 		return GroundArt.Kind.DIRT
 	if cell.x < -13:
-		return GroundArt.Kind.FIELD if FIELDS.any(func(field: Rect2i) -> bool: return field.has_point(cell)) else GroundArt.Kind.GRASS
+		return GroundArt.Kind.FIELD if _has_cell(FIELDS, cell) else GroundArt.Kind.GRASS
 	match cell.x:
 		-1, -5:
 			return GroundArt.Kind.KERB
@@ -73,7 +76,14 @@ static func _is_lane(cell: Vector2i, lot: Vector2i) -> bool:
 		return cell.y == beside.y or cell.x == beside.x
 	if cell.x > beside.x and cell.y in LANES_AWAY:
 		return true
-	return LANES.any(func(lane: Rect2i) -> bool: return lane.has_point(cell))
+	return _has_cell(LANES, cell)
+
+
+static func _has_cell(areas: Array[Rect2i], cell: Vector2i) -> bool:
+	for area in areas:
+		if area.has_point(cell):
+			return true
+	return false
 
 
 static func _kept_clear(lot: Vector2i) -> Rect2i:

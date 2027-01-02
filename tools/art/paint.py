@@ -30,7 +30,7 @@ GAME = pathlib.Path(__file__).parents[2] / "game"
 ART, PLACES = GAME / "art", GAME / "scripts/view/art_places.gd"
 PEOPLE = PLACES.with_name("art_people.gd")
 FULL, SMALL = 2, 1  # Pixels to a unit.
-GLOW = 254  # As SolidModel.GLOW_ALPHA.
+GLOW = 254  # The alpha that EveningLight takes for a light of its own.
 CELL = 32
 
 
@@ -118,8 +118,8 @@ def paint_thing(thing, facing, scale):
 
 
 def paint_town(scale):
-    """One picture of everything in TOWN, its faces, and by name where each is in it, its size and where
-    its corner goes, all in units."""
+    """One picture of everything in TOWN, its faces, and by name where each is in it, its size, where
+    its corner goes and how far it reaches along the two slants (see _slants), all in units."""
     todo = [(thing, facing, scale) for thing in TOWN for facing in thing.facings or (None,)]
     with multiprocessing.Pool(max(1, multiprocessing.cpu_count() - 1)) as pool:
         painted = pool.starmap(paint_thing, todo, 1)
@@ -130,7 +130,7 @@ def paint_town(scale):
         if x + w > TOWN_WIDTH:
             x, y, tall = 0, y + tall, 0
         tall = max(tall, h)
-        places[name] = [x, y, w, h, *made[name][2]]
+        places[name] = [x, y, w, h, *made[name][2], *_slants(made[name][0], scale)]
         x += w
     sheet = np.zeros(((y + tall) * scale, TOWN_WIDTH * scale, 4), np.uint8)
     all_faces = sheet.copy()
@@ -138,6 +138,17 @@ def paint_town(scale):
         at = slice(y * scale, (y + h) * scale), slice(x * scale, (x + w) * scale)
         sheet[at], all_faces[at] = made[name][:2]
     return sheet, all_faces, {name: places[name] for name in made}
+
+
+def _slants(picture, scale):
+    """The least and the most of y + x / 2 and of y - x / 2 where there is anything. What stands on the map
+    fills a diamond more than a rectangle, and the game needn't draw the empty corners."""
+    rows, columns = np.nonzero(picture[..., 3])
+    found = []
+    for way in (0.5, -0.5):
+        corners = [(rows + r) + way * (columns + c) for r in (0, 1) for c in (0, 1)]
+        found += [int(np.floor(min(a.min() for a in corners) / scale)), int(np.ceil(max(a.max() for a in corners) / scale))]
+    return found
 
 
 def paint_sheet(tiles, columns, m):
@@ -200,7 +211,8 @@ def write_places(places, vents, towns):
             lines += ["## Where smoke leaves it, counted in the same way."]
         lines += [f"const {name}: Dictionary[String, Vector2] = {{"]
         lines += [f'\t"{key}": Vector2({x}, {y}),' for key, (x, y) in of.items()] + ["}"]
-    lines += ["## What town.png holds: left, top, width and height in it, and where the top left goes. All in units."]
+    lines += ["## What town.png holds: left, top, width and height in it, where the top left goes, and the",
+              "## least and the most of y + x / 2 and of y - x / 2 that it fills. All in units."]
     for name, of in towns.items():
         lines += [f"const TOWN_{name}: Dictionary[String, Array] = {{"] + [f'\t"{key}": {value},' for key, value in of.items()] + ["}"]
     return "\n".join(lines) + "\n"

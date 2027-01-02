@@ -157,14 +157,14 @@ func test_the_lanes_hang_together() -> String:
 
 func test_homes_stay_where_they_are_or_go() -> String:
 	var around := Surroundings.new(true, Land.SMALLEST)
-	var before: Dictionary[Vector2, Texture2D] = {}
+	var before: Dictionary[Vector2, Rect2] = {}
 	for piece in around._pieces:
-		before[piece.at] = piece.texture
+		before[piece.at] = piece.source
 	around.show_lot(Vector2i(16, 12))
 	var stayed := 0
 	var problem := ""
 	for piece in around._pieces:
-		stayed += int(before.get(piece.at) == piece.texture)
+		stayed += int(before.get(piece.at) == piece.source)
 	# New ones only come out of the dark, far away.
 	for piece in around._pieces:
 		if not before.has(piece.at) and piece.nearness > 0.35:

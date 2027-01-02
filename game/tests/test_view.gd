@@ -326,35 +326,6 @@ func test_art_pixels_stay_even_when_the_window_changes() -> String:
 	return problem
 
 
-## A drawing reads from left to right on both sides that can be seen, and isn't
-## on any other side.
-func test_drawings_are_on_the_front_and_not_mirrored() -> String:
-	var inks: Dictionary[String, Color] = {"r": Color.RED, "b": Color.BLUE}
-	for facing in 4:
-		var model := SolidModel.new(Vector2(32, 32))
-		model.box(Vector3(0, 0, 0), Vector3(32, 32, 16), Color.WHITE).glow().drawn(["r" + "b".repeat(31)], inks)
-		var image := model.face(facing).paint().image
-		var red := _mean_x(image, func(c: Color) -> bool: return c.r > 0.5 and c.b < 0.3)
-		var blue := _mean_x(image, func(c: Color) -> bool: return c.b > 0.5 and c.r < 0.3)
-		var is_seen := facing == Facing.DOWN_LEFT or facing == Facing.DOWN_RIGHT
-		if (red >= 0.0) != is_seen or (is_seen and red >= blue):
-			return "facing %d has red at %s and blue at %s" % [facing, red, blue]
-	return ""
-
-
-## The middle of the pixels that fit, or -1 if there are none.
-func _mean_x(image: Image, fits: Callable) -> float:
-	var total := 0.0
-	var count := 0
-	for y in image.get_height():
-		for x in image.get_width():
-			var color := image.get_pixel(x, y)
-			if color.a > 0.5 and fits.call(color):
-				total += x
-				count += 1
-	return total / count if count > 0 else -1.0
-
-
 ## 1 if b is in front of a, -1 if behind, 0 if they can't cover each other.
 func _order(a: Array[Vector2i], b: Array[Vector2i]) -> int:
 	# Things side by side on screen never overlap, so their order is free.

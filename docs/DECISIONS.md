@@ -2,6 +2,10 @@
 
 Newest first. Each entry: date, what was decided, why, who decided, and how hard it is to undo.
 
+- **2027-01-02 · The neighbourhood is divided into uneven plots, once, from a fixed seed** (Claude). Even rows of four homes looked like a pattern. Each plot has a home that mostly faces a lane, turned any of four ways and unlike those nearby, and a garden. No plot crosses a line where land for sale can end, so buying land takes whole plots. Another `Town.SEED` gives another town. Easy to change.
+- **2027-01-02 · The back lanes are trodden earth** (Claude). Many such streets were unpaved then, and next to them the market's stone paths and the tarred street stand out. Easy to change: it is `lane` in `tools/art/ground.py`.
+- **2027-01-02 · About six in ten homes have a light on, and their windows are dimmer than lanterns** (Claude). The same picture shows a home lit or dark. Street lamps glow but light nothing, as light comes from the rules. Easy to change: `Town.LIT`.
+- **2027-01-02 · Everything around the lot is in one picture** (Claude). It takes about 12 MB of graphics memory in full, and the whole neighbourhood is drawn in a few draws instead of over a hundred. Easy to change.
 - **2027-01-02 · Of people behind a stall only the heads show, as outlines** (Claude). Whole outlines turned into a tangle in a queue and ran over the food. Heads can be counted, and the vendor and the sign stay readable. Replaces how "People behind a stall show through it" below looks. Easy to change: it is in `HiddenPeople`.
 - **2027-01-02 · Visitors are painted without colours, and the game gives everyone their own** (Claude). 26 bodies and 28 heads in one picture make thousands of different people, drawn together. Medium to undo.
 - **2027-01-02 · Students wear the summer uniform** (Claude). White shirt and black cap, or a sailor blouse: the black winter jacket doesn't suit a summer evening and would sink into the night. Easy to change: it is in `PersonLook`.

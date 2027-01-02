@@ -158,44 +158,44 @@ static func is_behind(a: Rect2, b: Rect2) -> bool:
 
 static func _divide(rng: RandomNumberGenerator) -> Array[Plot]:
 	var made: Array[Plot] = []
-	var taken: Dictionary[Vector2i, bool] = {}
+	var open: Dictionary[Vector2i, bool] = {}
 	for y in range(REACH.position.y, REACH.end.y):
 		for x in range(REACH.position.x, REACH.end.x):
-			if not _is_open(Vector2i(x, y), taken):
+			if Neighbourhood.is_free(Rect2i(x, y, 1, 1), Land.SMALLEST):
+				open[Vector2i(x, y)] = true
+	for y in range(REACH.position.y, REACH.end.y):
+		for x in range(REACH.position.x, REACH.end.x):
+			if not open.has(Vector2i(x, y)):
 				continue
 			var size := Vector2i(rng.randi_range(3, 5), rng.randi_range(3, 4))
 			var wide := 1
-			while wide < size.x and _is_open(Vector2i(x + wide, y), taken) and not _ends_at(x + wide, y):
+			while wide < size.x and open.has(Vector2i(x + wide, y)) and not _ends_at(x + wide, y):
 				wide += 1
 			# A single cell left over is no use to anyone.
-			if _is_open(Vector2i(x + wide, y), taken) and not _ends_at(x + wide, y) \
-					and (not _is_open(Vector2i(x + wide + 1, y), taken) or _ends_at(x + wide + 1, y)):
+			if open.has(Vector2i(x + wide, y)) and not _ends_at(x + wide, y) \
+					and (not open.has(Vector2i(x + wide + 1, y)) or _ends_at(x + wide + 1, y)):
 				wide += 1
 			var deep := 1
-			while deep < size.y and not (y + deep in LAND_ENDS) and _is_row_open(x, y + deep, wide, taken):
+			while deep < size.y and not (y + deep in LAND_ENDS) and _is_row_open(x, y + deep, wide, open):
 				deep += 1
 			var plot := Plot.new(Rect2i(x, y, wide, deep))
 			made.append(plot)
 			for a in wide:
 				for b in deep:
-					taken[Vector2i(x + a, y + b)] = true
+					open.erase(Vector2i(x + a, y + b))
 	return made
 
 
-static func _is_open(cell: Vector2i, taken: Dictionary[Vector2i, bool]) -> bool:
-	return not taken.has(cell) and Neighbourhood.is_free(Rect2i(cell, Vector2i.ONE), Land.SMALLEST)
-
-
-static func _is_row_open(x: int, y: int, wide: int, taken: Dictionary[Vector2i, bool]) -> bool:
+static func _is_row_open(x: int, y: int, wide: int, open: Dictionary[Vector2i, bool]) -> bool:
 	for a in wide:
-		if not _is_open(Vector2i(x + a, y), taken):
+		if not open.has(Vector2i(x + a, y)):
 			return false
 	return true
 
 
-## Behind the lot no land is for sale.
+## Far behind the lot no land is for sale.
 static func _ends_at(x: int, y: int) -> bool:
-	return y >= 0 and x in LAND_ENDS
+	return y >= -Neighbourhood.CLEAR_FAR and x in LAND_ENDS
 
 
 static func _build_on(plot: Plot, all: Array[Plot], rng: RandomNumberGenerator) -> void:
@@ -222,6 +222,18 @@ static func _build_on(plot: Plot, all: Array[Plot], rng: RandomNumberGenerator) 
 static func _choose_home(plot: Plot, all: Array[Plot], rng: RandomNumberGenerator) -> Rect2i:
 	var best := 0.0
 	var size := Vector2i.ZERO
+	# What each home would lose here by being like those nearby, facing any way or the same one.
+	var alike: Dictionary[String, float] = {}
+	for other in all:
+		var away := Vector2(other.cells.get_center() - plot.cells.get_center()).length()
+		if other.home != "" and away < 11.0:
+			var loss := 3.0 if away < 6.0 else 1.0
+			alike[other.home] = alike.get(other.home, 0.0) + loss
+			var same_way := "%s-%d" % [other.home, other.facing]
+			alike[same_way] = alike.get(same_way, 0.0) + 0.8 * loss
+	var on_lane: Array[bool] = []
+	for facing in 4:
+		on_lane.append(_has_lane(plot.cells, facing))
 	for home in HOMES:
 		for facing in 4:
 			var needs := Vector2i(HOMES[home], HOME_DEPTH)
@@ -230,11 +242,9 @@ static func _choose_home(plot: Plot, all: Array[Plot], rng: RandomNumberGenerato
 			if needs.x > plot.cells.size.x or needs.y > plot.cells.size.y:
 				continue
 			# Fronts toward the viewer are nicer to look at, but all alike they would look lined up.
-			var score := 10.0 + rng.randf() * 1.6 + (2.0 if _has_lane(plot.cells, facing) else 0.0) \
+			var score := 10.0 + rng.randf() * 1.6 + (2.0 if on_lane[facing] else 0.0) \
 					+ (0.6 if facing in [Facing.DOWN_LEFT, Facing.DOWN_RIGHT] else 0.0) + 0.25 * HOMES[home]
-			for other in all:
-				if other.home == home and Vector2(other.cells.get_center() - plot.cells.get_center()).length() < 11.0:
-					score -= 1.8 if other.facing == facing else 1.0
+			score -= alike.get(home, 0.0) + alike.get("%s-%d" % [home, facing], 0.0)
 			if score > best:
 				best = score
 				size = needs
