@@ -34,7 +34,7 @@ than hoped, in looks and in how much there is to do. They want a reason to build
 paths, lanterns and decorations, higher resolution graphics, and a scene that
 screams "Japan in the 1960s". So this comes before finer balancing.
 
-First half, ending in an extra **pre-release** (0.2.0) with before and after pictures:
+First half, **done and published as pre-release 0.2.0 on 2027-01-01**:
 - Paths and lanterns clearly steer people (#28), and you see what a thing will do while placing it (#29).
 - Evening light (#31), then stalls and things on the lot (#32) of the time. The visitors (#33) moved to the second half.
 - Room in the toolbar (#21), moved here from the second half: at 1080p the front of the lot starts hidden under it.
@@ -44,15 +44,15 @@ Second half, ending in **0.3.0, the build the owner reviews**. They want more co
 - New art: #41 compared styles, and 128×64 was chosen. First the groundwork with ground, paths, lantern and bench (#42), then the stalls and gate (#45) and the visitors (#33), then light and shadows (#46). Houses come with the neighbourhood.
 - Buy land, up to about 20×20 (#30, moved here from stage C). After 0.2.0, so that build isn't held up.
 - Three more stalls (#23), after #45. Then, to be written, two more to make eight.
-- To be written: four or so decorations, each with an effect of its own that you can notice and a reason to pick it over a lantern; nothing that is only pretty.
+- Four decorations, each with an effect of its own and a reason to pick it over a lantern (#50), after #23.
 - To be written after #30, as that moves the surroundings: the neighbourhood. Wooden houses with laundry poles and TV aerials, a bathhouse chimney, a tobacco shop, a red post box, a three-wheeled truck, a commuter train going by. The trial's reviewer said that empty land around the market hurts more than the drawing, so give this real weight.
 - Save and carry on (#47, moved here from stage C), as there will be enough to do for more than one sitting.
 - To be written: another play through everything, like #34, last before 0.3.0.
-- To be written: the player can see why a spot does well or badly. On good nights the summary's remark says little ("Nearly everyone noticed your stalls").
+- The player can see why a stall does well or badly (#49). On good nights the summary's remark says little.
 
-Done: #16 quicker checks (72 s to under 30 s on an idle machine), #19 mood brings people, #20 people go home one by one, #21 room in the toolbar, #27 twice the detail, #28 paths and lanterns steer people, #29 see what a thing will do, #31 evening light, and #32 stalls and things of the time.
+Done: #16 quicker checks (72 s to under 30 s on an idle machine), #19 mood brings people, #20 people go home one by one, #21 room in the toolbar, #27 twice the detail, #28 paths and lanterns steer people, #29 see what a thing will do, #31 evening light, #32 stalls and things of the time, #34 play through everything, and #41 the art trial.
 
-Order now (2027-01-01): #34 is being built and is the last thing before 0.2.0. Publish that, then #42 and #47 side by side. After #42: #45, #33 and #30, two at a time. Then #46 and #23.
+Order now (2027-01-01): #42, #47 and #49 are ready, side by side. After #42: #45, #33 and #30, two at a time. Then #46 and #23, and after #23 #50. #51 (keys on Dvorak and Colemak) is for later.
 
 Measured on 2027-01-01, after #19 (12 markets, ten evenings):
 
@@ -70,14 +70,14 @@ Measured on 2027-01-01, after #19 (12 markets, ten evenings):
 - That corner earns nothing extra, as nothing is sold there. Whether a path to an out-of-the-way stall pays is not known; #30 measures it. If it doesn't, paths still lack a point for the player.
 
 For the project manager:
-- Don't publish 0.2.0 while #34 is open or a bug it found is unfixed. Say in the release notes what couldn't be checked.
-- #27's, #31's and #32's pictures were checked and approved on 2027-01-01. Nobody has measured a frame with a graphics card, so ask about it in the 0.2.0 notes.
+- #27's, #31's and #32's pictures were checked and approved on 2027-01-01. Nobody has measured a frame with a graphics card; the 0.2.0 notes ask about it, and the playtest should too.
 - #28 was checked and approved on 2027-01-01: `only benches` is still 20% behind `street` on the first evening and 16% over five.
-- From #32: the signs can be read at 2×, and a reviewer who knew only the repo's name said Japan, 1950s-60s. People showing through a stall cover its vendor and sign; #33 fixes that, so say so in the 0.2.0 notes. Vendors stand still; moving them can wait until after the playtest.
+- From #32: the signs can be read at 2×, and a reviewer who knew only the repo's name said Japan, 1950s-60s. People showing through a stall cover its vendor and sign; #33 fixes that. Vendors stand still; moving them can wait until after the playtest.
 - #29 was checked and approved on 2027-01-01, and so was #21: blocked fronts are explained, and the whole lot shows at 1080p.
 - #41 was checked on 2027-01-01 after its merge. Its later corrections (light costs 104 ms a frame against 68, halved pictures fall apart) are in #42, #45, #33 and #46. At 1280×720 the new art gains little so far, so look at that size when checking them.
-- `tools/check.sh` took 42 s on a fairly quiet machine after #41, over the 30 s goal. #34 settles it.
-- After publishing 0.2.0, remove `blocked` from #42 and #47, and from #30 once #42 is merged.
+- #34 was checked and approved on 2027-01-01. `tools/check.sh` takes 29 s on a quiet machine, so there is no room left: the next slow test needs another one made quicker.
+- Once #42 is merged, remove `blocked` from #45 and from #33 or #30. #42, #30 and the neighbourhood all change the surroundings, so never run two of those together.
+- Still to write: the last two stalls, the neighbourhood (after #30), and the last play through everything.
 - The owner was asked about the look in a comment on #41. If they answer, their answer wins: change #42, #45, #33 and #46 to match, before #42 starts if possible. No answer means carry on.
 - Milestone row for EXPERIMENT.md: the owner stepped in twice so far (#26, and on 2027-01-01 about the art after seeing pictures, with the PM having approved #27 and #32). What to change: show the owner pictures earlier, as numbers went well while the look and the sense of purpose fell short.
 
