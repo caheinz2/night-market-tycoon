@@ -3,10 +3,16 @@ extends SceneTree
 ## passes, or a message saying what went wrong.
 ##
 ## Given a folder after --, several of these can share the tests: each test is
-## run by whichever process makes its folder there first. tools/test-report.awk
+## run by whichever process makes its folder there first. A file can have a constant
+## SHARES with a group for some of its tests: those of one group, also in other files,
+## are all run by the same process, as they look at the same nights. tools/test-report.awk
 ## reads the lines that start with @, and everything printed between two of them.
 
+const PlayedNights := preload("res://tests/played_nights.gd")
+
 var _claims := ""
+# The groups of tests that this process has, or hasn't, got hold of.
+var _groups: Dictionary[String, bool] = {}
 
 
 func _init() -> void:
@@ -15,6 +21,7 @@ func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty():
 		_claims = args[0]
+	PlayedNights.keeps = true
 	var found := 0
 	var run := 0
 	var failures := 0
@@ -37,7 +44,8 @@ func _init() -> void:
 				continue
 			found += 1
 			var test := "%s %s" % [file, method.name]
-			if not _claim(test.replace(" ", ".")):
+			var group: String = script.get_script_constant_map().get("SHARES", {}).get(method.name, "")
+			if not (_claim_group(group) if group != "" else _claim(test.replace(" ", "."))):
 				continue
 			run += 1
 			print("@start %s" % test)
@@ -54,6 +62,12 @@ func _init() -> void:
 	if _claims == "":
 		print("%d tests, %d failures" % [run, failures])
 	quit(1 if failures > 0 or found == 0 else 0)
+
+
+func _claim_group(group: String) -> bool:
+	if not _groups.has(group):
+		_groups[group] = _claim("group." + group)
+	return _groups[group]
 
 
 func _claim(what: String) -> bool:

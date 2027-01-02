@@ -1,6 +1,8 @@
 extends RefCounted
 ## One layout played over a range of seeds, and what came of it.
 
+const PlayedNights := preload("res://tests/played_nights.gd")
+
 ## Per measure, one number for each seed, in order. Stalls of one type are added up.
 var values: Dictionary[StringName, PackedFloat64Array] = {}
 
@@ -9,13 +11,14 @@ var values: Dictionary[StringName, PackedFloat64Array] = {}
 ## what part of their steps on a stroll was on paths, both in percent.
 func _init(layout: MarketLayout, seeds: int, first_seed := 1, area := Rect2i()) -> void:
 	for random_seed in range(first_seed, first_seed + seeds):
-		var rng := RandomNumberGenerator.new()
-		rng.seed = random_seed
-		var night := MarketNight.new(layout, rng)
+		var night: MarketNight
 		if area.has_area():
+			var rng := RandomNumberGenerator.new()
+			rng.seed = random_seed
+			night = MarketNight.new(layout, rng)
 			_watch(night, layout, area)
 		else:
-			night.play_out()
+			night = PlayedNights.play(layout, random_seed)
 		_add(&"takings", night.takings())
 		_add(&"mood", night.average_mood())
 		_add(&"seats", night.seats_used)

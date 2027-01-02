@@ -2,19 +2,26 @@ extends RefCounted
 ## What is said about a stall's last evening, and that following it helps.
 
 const SampleNights := preload("res://tests/sample_nights.gd")
+const PlayedNights := preload("res://tests/played_nights.gd")
 const Advice := StallReport.Advice
 const Cause := StallReport.Cause
 const UP := Facing.UP_RIGHT
 const DOWN := Facing.DOWN_LEFT
 const NIGHTS := 3
+## Mostly with tests in test_replayed_nights.gd.
+const SHARES := {
+	"test_a_lantern_helps_a_stall_few_people_come_to": "far corner",
+	"test_turning_helps_a_stall_that_faces_away": "facing",
+	"test_a_lantern_helps_a_dark_stall": "piled lanterns",
+	"test_toys_alone_are_told_what_is_missing": "toys",
+	"test_a_lit_path_helps_a_stall_far_from_everyone": "out of the way",
+	"test_another_stall_helps_where_the_queue_is_too_long": "street",
+	"test_a_good_evening_names_the_stall_with_the_most_to_gain": "street",
+}
 
 
 func _night(layout: MarketLayout, random_seed := 1, extra := 0) -> MarketNight:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = random_seed
-	var night := MarketNight.new(layout, rng, extra)
-	night.play_out()
-	return night
+	return PlayedNights.play(layout, random_seed, extra)
 
 
 func _find(layout: MarketLayout, type: StringName) -> int:

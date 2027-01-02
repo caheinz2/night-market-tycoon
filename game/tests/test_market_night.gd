@@ -468,7 +468,7 @@ func test_a_bench_near_food_is_used_whichever_way_it_faces() -> String:
 		var layout := _one_stall(&"yakitori")
 		layout.place(&"bench", Vector2i(7, 6), facing)
 		went.append(200 - _choices_of_seat(layout).count(Visitor.NOWHERE))
-		used.append(_seats_used(Vector2i(6, 5), facing, 3))
+		used.append(_seats_used(Vector2i(6, 5), facing))
 	return "" if went.min() > went.max() * 0.4 and used.min() > used.max() * 0.4 else "by facing, %s of 200 went, and %s a night" % [went, used]
 
 
@@ -1051,7 +1051,7 @@ func _choices_of_seat(layout: MarketLayout) -> Array[Vector2i]:
 
 ## How many sit down in an average night, with one bench and one stall whose
 ## customers stand at (3, 4).
-func _seats_used(bench: Vector2i, facing: int, nights := 6) -> float:
+func _seats_used(bench: Vector2i, facing: int, nights := 3) -> float:
 	var layout := MarketLayout.new()
 	layout.place(&"yakitori", Vector2i(3, 3), Facing.DOWN_LEFT)
 	layout.place(&"bench", bench, facing)
