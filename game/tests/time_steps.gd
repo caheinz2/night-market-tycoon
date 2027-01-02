@@ -106,7 +106,7 @@ func _place_anywhere(layout: MarketLayout, type: StringName) -> void:
 	for y in range(layout.size.y - 1, -1, -1):
 		for x in layout.size.x:
 			for facing in 4:
-				var ahead := Vector2i(x, y) + Facing.ahead(facing) * 1
+				var ahead := Vector2i(x, y) + Facing.ahead(facing)
 				if layout.is_walkable(ahead) and layout.place(type, Vector2i(x, y), facing) != 0:
 					return
 

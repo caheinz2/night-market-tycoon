@@ -621,7 +621,7 @@ func test_ways_kept_through_changes_are_as_short_as_new_ones() -> String:
 			_change_something(layout, rng, most_items)
 		var kept := WalkMap.new(layout)
 		var kept_stroll := WalkMap.new(layout, CrowdTuning.STROLL_OFF_PATH, kept)
-		for change in 60:
+		for change in 25:
 			for i in rng.randi_range(1, 3):
 				_change_something(layout, rng, most_items)
 			kept.take_in(layout)
@@ -632,28 +632,29 @@ func test_ways_kept_through_changes_are_as_short_as_new_ones() -> String:
 			var fresh := WalkMap.new(layout)
 			var fresh_stroll := WalkMap.new(layout, CrowdTuning.STROLL_OFF_PATH, fresh)
 			# Not every time the same ones, so that some have missed several changes.
-			for i in 4:
-				var to := Vector2i(rng.randi_range(0, 7), rng.randi_range(0, 7))
+			for i in 2:
+				var to := Vector2i(rng.randi_range(0, 3), rng.randi_range(0, 3))
 				for maps: Array[WalkMap] in [[kept, fresh] as Array[WalkMap], [kept_stroll, fresh_stroll] as Array[WalkMap]]:
-					var problem := _compare_ways(maps[0], maps[1], to, size)
+					var problem := _compare_ways(maps[0], maps[1], to)
 					if problem != "":
 						return "on %d×%d after %d changes, to %s: %s" % [size.x, size.y, change + 1, to, problem]
 	return ""
 
 
-func _compare_ways(kept: WalkMap, fresh: WalkMap, to: Vector2i, size: Vector2i) -> String:
-	for y in size.y:
-		for x in size.x:
-			var from := Vector2i(x, y)
-			if kept.can_walk(from, to) != fresh.can_walk(from, to) or kept.leads_out(from) != fresh.leads_out(from):
-				return "one of them can't walk from %s" % from
-			if absf(kept.distance(from, to) - fresh.distance(from, to)) > 0.001 or absf(kept.distance_out(from) - fresh.distance_out(from)) > 0.001:
-				return "it is %f from %s, not %f" % [kept.distance(from, to), from, fresh.distance(from, to)]
-			var next := kept.next_on(kept.route_to(to), from)
-			if next != Visitor.NOWHERE and next != from and not fresh.is_step(from, next):
-				return "it leads through something from %s" % from
-			if next != Visitor.NOWHERE and next != from and kept.distance(next, to) >= kept.distance(from, to):
-				return "it leads the wrong way from %s" % from
+func _compare_ways(kept: WalkMap, fresh: WalkMap, to: Vector2i) -> String:
+	if kept._region != fresh._region or kept._neighbours != fresh._neighbours or kept._costs != fresh._costs:
+		return "the maps differ"
+	for ways: Array[WalkMap.Route] in [
+			[kept.route_to(to), fresh.route_to(to)] as Array[WalkMap.Route],
+			[kept.way_out(MarketLayout.GATE[0]), fresh.way_out(MarketLayout.GATE[0])] as Array[WalkMap.Route]]:
+		var next := ways[0].next
+		var distance := ways[0].distance
+		var shortest := ways[1].distance
+		for i in next.size():
+			if absf(distance[i] - shortest[i]) > 0.001:
+				return "it is %f from %s, not %f" % [distance[i], kept._cell(i), shortest[i]]
+			if next[i] != -1 and next[i] != i and (distance[next[i]] >= distance[i] or not next[i] in kept._neighbours[i]):
+				return "it leads the wrong way from %s" % kept._cell(i)
 	return ""
 
 

@@ -67,6 +67,19 @@
 - The main scene only uses the player's own file when it is the game itself. A test that needs
   one sets `auto_save.file` before adding the scene; to run the game by hand, add `-- save=<path>`.
 - `tools/check.sh` should stay under 45 s on a quiet machine. It lists the slowest tests: look there first when it grows.
+  Nearly all of it is nights being played, about 0.2 s each on the smallest lot. Before you replay more, see
+  whether a test that already plays the same market can look at it too, and use the fewest nights that show the
+  effect clearly. What is settled at opening, like who comes when, needs no night at all.
+- **No step of the rules may take more than about 20 ms**, or the game stops for a moment just when the player
+  has moved something. `tools/time-steps.sh` measures that in full markets. When you add a rule:
+  - `_act()`, `_look_around()` and `_choose_stall()` run for everyone, for every stall. Do the cheap test that
+    settles most cases first, and work out what only depends on the layout once, in `_take_in_changes()`.
+  - Draw the same random numbers whether or not something is near enough to matter.
+  - What only a report needs goes in `WeighedLooks`, which does its work on steps with nothing else to do.
+  - Ask `WalkMap` for a way only when someone is about to take it or weighs up going there, and say from where:
+    after a change it repairs old ways a few at a time. Limit work by counting it, never by the clock, or
+    the same seed gives another night on a slower computer.
+  - To see that a quicker way changes nothing, compare every position in every step with main, not only the table.
 - After changing how people walk, queue or sit, or how changes to the lot are
   taken in, run `tools/fiddle-nights.sh`, the long version of the random-changes test.
 - Commit the `.uid` files Godot creates beside scripts. Never commit `.godot/` or `build/`.
