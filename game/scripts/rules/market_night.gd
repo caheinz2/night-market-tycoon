@@ -181,7 +181,7 @@ func _arrive() -> void:
 func _act(visitor: Visitor) -> bool:
 	if visitor.food != &"" and _time >= visitor.food_until:
 		visitor.food = &""
-	if not is_open() and visitor.doing == Doing.GOING_TO_STALL:
+	if visitor.doing == Doing.GOING_TO_STALL and not is_open():
 		_let_go(visitor)
 	# Nobody does sooner, and this is asked for everyone in every step.
 	if _time >= CrowdTuning.HEAD_HOME[0] and _calls_it_a_night(visitor):
@@ -337,10 +337,13 @@ func _note_if_queue_is_why(visitor: Visitor, stall: AttendedItem) -> void:
 func _stroll(visitor: Visitor) -> void:
 	# After closing only the hour counts. With several reasons to go at once,
 	# people would bunch up at the gate.
-	if is_open() and time() >= minf(visitor.leave_at, visitor.bored_at):
+	if (_time >= visitor.leave_at or _time >= visitor.bored_at) and is_open():
 		_go_home(visitor)
 		return
-	if time() < visitor.busy_until:
+	if _time < visitor.busy_until:
+		return
+	# What most people do in most steps. The rest can wait until they get there.
+	if visitor.next_cell != Visitor.NOWHERE and _keeps_walking(visitor):
 		return
 	# Nobody lingers in a place that has been closed off around them.
 	if not _map.leads_out(visitor.cell()):
@@ -590,6 +593,16 @@ func _follow(visitor: Visitor, map: WalkMap, goal: Vector2i, to: Vector2) -> boo
 			return true
 		visitor.next_cell = Visitor.NOWHERE
 	return false
+
+
+## Moves someone on towards their next cell, unless they get there in this step.
+func _keeps_walking(visitor: Visitor) -> bool:
+	var target := Vector2(visitor.next_cell) + visitor.lane
+	var reach := visitor.speed * CrowdTuning.STEP
+	if visitor.pos.distance_to(target) <= reach:
+		return false
+	visitor.pos = visitor.pos.move_toward(target, reach)
+	return true
 
 
 # --- Changes to the layout ---
