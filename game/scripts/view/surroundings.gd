@@ -3,10 +3,14 @@ extends Node2D
 ## What lies around the lot: a street and the station beyond the upper-left
 ## edge, homes on the other sides. Only for looks; nothing here has rules.
 ##
-## The far half is drawn behind the lot and the near half in front of it.
+## The far half is drawn behind the lot and the near half in front of it. Which
+## cells are free for homes at each size of the lot is up to Neighbourhood.
 
 ## How far the ground reaches: enough for the largest view at the lot's edge.
 const REACH := Rect2i(-1720, -960, 3440, 2320)
+## Rows of homes, and homes in each: enough to reach into the dark around the largest lot.
+const ROWS := 7
+const COLUMNS := 12
 const NIGHT := Color("1f1b3a")
 ## Sinks far things into the night. A plain tint would turn them black instead.
 ## COLOR holds the nearness, how far down REACH a piece stands, and 1 if it does stand.
@@ -116,6 +120,20 @@ func show_detail(small: bool) -> void:
 			_soil.queue_redraw()
 
 
+## The lot has another size: what is in its way goes, and the rest stays.
+func show_lot(size: Vector2i) -> void:
+	if size == lot_size:
+		return
+	lot_size = size
+	if _soil != null:
+		_tiles = Tiles.new()
+		_edges = Tiles.new()
+		_lay_ground()
+		_soil.queue_redraw()
+	_add_pieces()
+	queue_redraw()
+
+
 func _add_pieces() -> void:
 	_pieces.clear()
 	if _near:
@@ -175,27 +193,6 @@ static func _paint_gate() -> SolidModel.Picture:
 	return m.paint()
 
 
-func _kind_at(cell: Vector2i) -> GroundArt.Kind:
-	if Rect2i(Vector2i.ZERO, lot_size).has_point(cell):
-		return GroundArt.Kind.DIRT
-	if cell.x < -13:
-		return GroundArt.Kind.GRASS
-	match cell.x:
-		-1, -5:
-			return GroundArt.Kind.KERB
-		-2, -3, -4:
-			return GroundArt.Kind.STREET
-		-10, -12:
-			return GroundArt.Kind.RAIL
-	if cell.x < 0:
-		return GroundArt.Kind.GRAVEL
-	if cell.y == lot_size.y + 1 or (cell.x == lot_size.x + 1 and cell.y <= lot_size.y):
-		return GroundArt.Kind.LANE
-	if cell.y == -1 or cell.y == lot_size.y or cell.x == lot_size.x:
-		return GroundArt.Kind.GRASS
-	return GroundArt.Kind.YARD
-
-
 ## 0 beside the lot, up to 1 where everything has sunk into the dark.
 func _darkness(cell: Vector2) -> float:
 	var nearest := cell.clamp(Vector2.ZERO, Vector2(lot_size - Vector2i.ONE))
@@ -215,13 +212,13 @@ func _lay_ground() -> void:
 			var cell := Vector2i(x, y)
 			if _darkness(Vector2(cell)) == 1.0:
 				continue
-			var kind := _kind_at(cell)
+			var kind := Neighbourhood.ground_at(cell, lot_size)
 			_tiles.add(cell, GroundArt.tile(kind, cell), _darkness)
 			if kind != GroundArt.Kind.GRASS:
 				not_grass.append(cell)
 	for cell in not_grass:
 		for side in GroundArt.EDGES_FROM.size():
-			if _kind_at(cell + GroundArt.EDGES_FROM[side]) == GroundArt.Kind.GRASS:
+			if Neighbourhood.ground_at(cell + GroundArt.EDGES_FROM[side], lot_size) == GroundArt.Kind.GRASS:
 				_edges.add(cell, GroundArt.grass_edge(side, cell), _darkness)
 
 
@@ -248,22 +245,29 @@ func _add_station() -> void:
 
 	var pole := _shared(&"pole", _paint_pole)
 	var tree := _shared(&"tree", _paint_tree)
-	for y in range(-12, 24, 6):
+	for y in range(-12, 48, 6):
 		_add(pole, Vector2(-1, y + 2))
 		_add(pole, Vector2(-13, y))
-	for y in range(-18, 30, 3):
+	for y in range(-18, 48, 3):
 		_add(tree, Vector2(-15 - posmod(y * 5, 4), y))
+
+
+## What belongs around the lot, unless the lot needs the room. `at` may not depend
+## on the size of the lot: homes don't move when the player buys land.
+func _add_if_free(art: SolidModel.Picture, at: Vector2i, size := Vector2i.ONE) -> void:
+	if Neighbourhood.is_free(Rect2i(at, size), lot_size):
+		_add(art, Vector2(at), Vector2(size))
 
 
 func _add_far_homes() -> void:
 	var homes := HomeArt.pictures(Facing.DOWN_LEFT)
 	var tree := _shared(&"tree", _paint_tree)
 	for row in 5:
-		for column in 9:
-			var cell := Vector2(column * 4 + row % 2, -4 - row * 4)
-			_add(homes[(column * 3 + row) % 4], cell, Vector2(3, 2))
+		for column in COLUMNS:
+			var cell := Vector2i(column * 4 + row % 2, -4 - row * 4)
+			_add_if_free(homes[(column * 3 + row) % 4], cell, Vector2i(3, 2))
 			if (column + row) % 2 == 0:
-				_add(tree, cell + Vector2(3, 0))
+				_add_if_free(tree, cell + Vector2i(3, 0))
 
 
 ## Homes nearer the viewer stand far enough away not to hide the lot.
@@ -271,16 +275,16 @@ func _add_near_homes() -> void:
 	var below_left := HomeArt.pictures(Facing.DOWN_LEFT)
 	var below_right := HomeArt.pictures(Facing.DOWN_RIGHT)
 	var tree := _shared(&"tree", _paint_tree)
-	for row in 5:
-		for column in 9:
+	for row in ROWS:
+		for column in COLUMNS:
 			var along := column * 4 + row % 2
-			_add(below_left[(column + row * 3) % 4], Vector2(along, lot_size.y + 4 + row * 4), Vector2(3, 2))
-			var cell := Vector2(lot_size.x + 4 + row * 4, lot_size.y - 3 - along)
+			_add_if_free(below_left[(column + row * 3) % 4], Vector2i(along, 16 + row * 4), Vector2i(3, 2))
+			var cell := Vector2i(16 + row * 4, 9 - along)
 			if cell.y < -1:
 				continue  # The far homes stand here.
-			_add(below_right[(column * 3 + row) % 4], cell, Vector2(2, 3))
+			_add_if_free(below_right[(column * 3 + row) % 4], cell, Vector2i(2, 3))
 			if (column + row) % 2 == 1:
-				_add(tree, cell + Vector2(0, 3))
+				_add_if_free(tree, cell + Vector2i(0, 3))
 
 
 ## A low bamboo fence along the far edges, open at the gate.

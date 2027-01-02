@@ -2,11 +2,10 @@ extends Node2D
 ## The lot at dusk, what surrounds it, the tools to arrange it and the nights
 ## when it is open.
 
-const LOT_SIZE := Vector2i(12, 12)
 ## The smallest window the interface fits in, at one window pixel to its unit.
 const SMALLEST_WINDOW := Vector2i(640, 360)
 
-var layout := MarketLayout.new(LOT_SIZE)
+var layout := MarketLayout.new()
 var purse := Purse.new()
 var builder := Builder.new(layout, purse)
 var lot := LotView.new()
@@ -22,6 +21,11 @@ var auto_save := AutoSave.new(layout, purse, evenings, null)
 var night_ui := NightUi.new(evenings, auto_save)
 var summary_ui := SummaryUi.new(evenings)
 var message_ui := MessageUi.new()
+var land_view := LandView.new()
+var land_ui := LandUi.new(builder, evenings, lot, land_view)
+
+var _behind := Surroundings.new(false, layout.size)
+var _in_front := Surroundings.new(true, layout.size)
 
 
 func _ready() -> void:
@@ -29,18 +33,19 @@ func _ready() -> void:
 	window.min_size = SMALLEST_WINDOW
 	window.size_changed.connect(_fit_window)
 	_fit_window()
-	camera.lot_size = LOT_SIZE
 	camera.covered_below = BuildUi.BAR_HEIGHT + BuildUi.MARGIN
-	var behind := Surroundings.new(false, LOT_SIZE)
-	add_child(behind)
+	add_child(_behind)
+	add_child(land_view)
 	add_child(lot)
 	EveningLight.show_layout(layout)
 	Surroundings.add_gate(lot.things)
-	add_child(Surroundings.new(true, LOT_SIZE))
+	add_child(_in_front)
 	camera.detail_changed.connect(lot.show_detail)
-	camera.detail_changed.connect(behind.show_detail)
+	camera.detail_changed.connect(_behind.show_detail)
 	add_child(camera)
 	add_child(build_input)
+	add_child(land_ui)
+	land_ui.wanted.connect(_ask_to_buy)
 	add_child(build_ui)
 	lot.add_child(crowd)
 	add_child(night_ui)
@@ -56,11 +61,13 @@ func _ready() -> void:
 		auto_save.file = MarketFile.new(_file_to_use())
 	var trouble := auto_save.carry_on()
 	builder.let_go()
+	_fit_lot()
 	if trouble != "":
 		message_ui.tell(trouble)
 
 
 func _process(delta: float) -> void:
+	_fit_lot()
 	var passed := night_run.advance(delta)
 	var seconds := 0.0 if night_run.paused else delta
 	crowd.show_frame(night_run.between_steps(), passed, seconds)
@@ -74,8 +81,26 @@ func _exit_tree() -> void:
 	auto_save.keep_up(true)
 
 
+## Brings everything around the lot in line with its size.
+func _fit_lot() -> void:
+	if camera.lot_size != layout.size:
+		_behind.show_lot(layout.size)
+		_in_front.show_lot(layout.size)
+		camera.show_lot(layout.size)
+
+
+func _ask_to_buy(offer: Land.Offer) -> void:
+	if not purse.can_afford(offer.cost):
+		message_ui.tell("This land costs %s, and you have %s." % [Purse.yen(offer.cost), Purse.yen(purse.money)])
+		return
+	message_ui.ask("Buy this land for %s?\nThe lot grows to %d by %d cells, with room for a crowd of up to %d instead of %d. Land can't be sold again." % [
+			Purse.yen(offer.cost), offer.size_then.x, offer.size_then.y,
+			Land.most_visitors(offer.size_then), Land.most_visitors(layout.size)],
+			"Buy it", "Not now", builder.buy_land.bind(offer))
+
+
 func _ask_to_start_over() -> void:
-	message_ui.ask("Start over with an empty lot, %s and the first evening?\nThis market and its %s will be gone for good." % [
+	message_ui.ask("Start over with a small, empty lot, %s and the first evening?\nThis market and its %s will be gone for good." % [
 			Purse.yen(Purse.TO_BEGIN_WITH), Purse.yen(purse.money)],
 			"Start over", "Keep this market", _start_over)
 
