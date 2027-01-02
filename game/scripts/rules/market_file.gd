@@ -9,9 +9,11 @@ const PLAYERS_OWN := "user://market.json"
 const LARGEST := 1 << 20
 
 var path: String
+## In milliseconds. Another program, such as a virus scanner, may be looking at it.
+var wait_to_open := 1000
 ## Whether the last text that should have been written is safely in the file.
 var is_up_to_date := true
-# Set when a file is in the way that could be neither read nor set aside.
+# Set when a file is in the way that can't be used and must not be ruined.
 var _hands_off := false
 
 
@@ -29,10 +31,19 @@ func find() -> String:
 	return ""
 
 
-## The text in the file, or something that is no market if it can't be read.
-func read() -> String:
+## The text in the file, or "" if that is no market for sure. Null if the file
+## can't be opened: it may be perfectly good, so it is left alone from now on.
+func read() -> Variant:
 	var file := FileAccess.open(find(), FileAccess.READ)
-	if file == null or file.get_length() > LARGEST:
+	var give_up_at := Time.get_ticks_msec() + wait_to_open
+	while file == null and Time.get_ticks_msec() < give_up_at:
+		OS.delay_msec(50)
+		file = FileAccess.open(find(), FileAccess.READ)
+	if file == null:
+		_hands_off = true
+		is_up_to_date = false
+		return null
+	if file.get_length() > LARGEST:
 		return ""
 	var bytes := file.get_buffer(file.get_length())
 	# The game writes plain ASCII. Anything else would fill the log with errors.
@@ -59,6 +70,8 @@ func write(text: String) -> bool:
 	file.close()
 	# A full disk isn't always reported, so see what arrived.
 	if error != OK or FileAccess.get_file_as_string(_unfinished()) != text:
+		# Left behind, half a file could be taken for the only copy.
+		DirAccess.remove_absolute(_unfinished())
 		return false
 	is_up_to_date = DirAccess.rename_absolute(_unfinished(), path) == OK
 	return is_up_to_date
@@ -74,6 +87,7 @@ func set_aside() -> String:
 		number += 1
 	if DirAccess.rename_absolute(find(), aside) != OK:
 		_hands_off = true
+		is_up_to_date = false
 		return ""
 	return aside
 

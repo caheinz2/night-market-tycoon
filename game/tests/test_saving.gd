@@ -21,6 +21,7 @@ class Sitting:
 	func _init(path: String, market_seed: int) -> void:
 		evenings = Evenings.new(purse, NightRun.new(layout), market_seed)
 		auto_save = AutoSave.new(layout, purse, evenings, MarketFile.new(path))
+		auto_save.file.wait_to_open = 60
 		told = auto_save.carry_on()
 		auto_save.keep_up()
 
@@ -146,6 +147,45 @@ func test_a_newer_file_is_kept_and_said() -> String:
 	if not sitting.told.contains("newer version"):
 		return "it says '%s'" % sitting.told
 	return "" if _text(_path.get_basename() + ".unreadable-1.json") == newer else "it wasn't kept"
+
+
+func test_a_file_that_cannot_be_opened_or_moved_is_left_alone() -> String:
+	_new_folder()
+	var sitting := Sitting.new(_path, 11)
+	_build(sitting)
+	sitting.auto_save.keep_up()
+	var good := _text()
+	FileAccess.set_unix_permissions(_path, 0)
+	if FileAccess.open(_path, FileAccess.READ) != null:
+		FileAccess.set_unix_permissions(_path, 0x180)
+		return ""  # Nothing is locked for the administrator.
+	var again := Sitting.new(_path, 12)
+	again.purse.add(1)
+	again.auto_save.keep_up(true)
+	FileAccess.set_unix_permissions(_path, 0x180)
+	if not again.told.contains("could not be opened") or again.auto_save.file.is_up_to_date or _text() != good:
+		return "a locked file: '%s'" % again.told
+	for bad: String in ["{", "{\"version\": 999}"]:
+		_put(bad)
+		FileAccess.set_unix_permissions(_folder.get_current_dir(), 0x140)
+		again = Sitting.new(_path, 12)
+		again.purse.add(1)
+		again.auto_save.keep_up(true)
+		FileAccess.set_unix_permissions(_folder.get_current_dir(), 0x1C0)
+		if not again.told.contains(", and the file could not be moved") or _text() != bad or again.auto_save.file.is_up_to_date:
+			return "'%s' in a locked folder: '%s'" % [bad, again.told]
+	return ""
+
+
+## An older game drops keys it doesn't know and can't place things it doesn't
+## know. Only a higher version makes it leave the file alone.
+func test_the_version_goes_up_with_what_is_saved() -> String:
+	var keys: Array = JSON.parse_string(SavedMarket.new(SIZE).to_text()).keys()
+	keys.sort()
+	var things := Catalogue.all().map(func(type: ItemType) -> String: return String(type.id))
+	var known := [1, ["crowd", "evening", "layout", "money", "seed", "version"],
+			["yakitori", "ramen", "goldfish", "lantern", "bench", "path"]]
+	return "" if [SavedMarket.VERSION, keys, things] == known else "raise SavedMarket.VERSION, then bring this test up to date"
 
 
 func test_a_crash_while_writing_ruins_nothing() -> String:

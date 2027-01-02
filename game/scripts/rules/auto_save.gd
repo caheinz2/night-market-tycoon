@@ -32,7 +32,10 @@ func _init(p_layout: MarketLayout, p_purse: Purse, p_evenings: Evenings, p_file:
 func carry_on() -> String:
 	if file == null or file.find() == "":
 		return ""
-	var saved := SavedMarket.from_text(file.read(), layout.size)
+	var text: Variant = file.read()
+	if text == null:
+		return "Your saved market could not be opened just now, so this is a new one that will not be saved; closing the game and starting it again may bring yours back."
+	var saved := SavedMarket.from_text(text, layout.size)
 	if saved.problem == SavedMarket.Problem.NONE:
 		_use(saved)
 		_kept = _state()
@@ -41,7 +44,7 @@ func carry_on() -> String:
 			else "Your saved market is from a newer version of the game"
 	var aside := file.set_aside()
 	if aside == "":
-		return told + " or moved out of the way, so this is a new one that will not be saved."
+		return told + ", and the file could not be moved out of the way, so this is a new one that will not be saved."
 	print("Kept the saved market that could not be used as ", ProjectSettings.globalize_path(aside))
 	return told + ", so this is a new one, and the old file is kept as \"%s\"." % aside.get_file()
 

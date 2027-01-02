@@ -3,8 +3,9 @@ extends RefCounted
 ## All that is kept of a market from one sitting to the next, as it stands
 ## between two evenings. The same market opens to the same people.
 
-## Goes up when an older game would misread what a newer one writes. New keys
-## with a sensible default, and new things in the Catalogue, don't need that.
+## Goes up whenever an older game would misread or lose something a newer one
+## writes, so also with every new key and every new thing in the Catalogue. A file
+## with a lower version is still read: give what it lacks a default.
 const VERSION := 1
 ## JSON only has floating point numbers, which are exact up to here.
 const LARGEST := 1 << 53
