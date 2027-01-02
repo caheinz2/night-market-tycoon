@@ -16,6 +16,9 @@ var builder: Builder
 var evenings: Evenings
 var lot: LotView
 var land_view: LandView
+## While one of these shows, the boards don't: they would lie under it, and catch
+## clicks meant for what is in hand.
+var makes_way_for: Array[Control] = []
 var boards: Array[Button] = []
 
 var _offers: Array[Land.Offer] = []
@@ -66,8 +69,9 @@ func refresh() -> void:
 		_offers_for = builder.layout.size
 		_offers = Land.offers(_offers_for)
 	var pointed := -1
+	var has_room := evenings.is_arranging() and not makes_way_for.any(func(part: Control) -> bool: return part.visible)
 	for i in boards.size():
-		boards[i].visible = i < _offers.size() and evenings.is_arranging()
+		boards[i].visible = i < _offers.size() and has_room
 		if not boards[i].visible:
 			continue
 		_prices[i].text = Purse.yen(_offers[i].cost)
@@ -92,10 +96,22 @@ func _place_for(offer: Land.Offer) -> Vector2:
 	var along := ALONG
 	while along <= length - ALONG:
 		var cell := Vector2(across, along) if is_beyond else Vector2(along, across)
-		var place := (to_screen * IsoGrid.point_to_screen(cell) - BOARD / 2.0).round()
+		var place := _beside_lot(to_screen * IsoGrid.point_to_screen(cell) - BOARD / 2.0, offer, to_screen)
 		if window.encloses(Rect2(place, BOARD)):
 			return place
 		if first == Vector2.INF:
 			first = place
 		along += 0.25
 	return first
+
+
+## Zoomed out, a board is wider than its strip. Moves it away from the lot until it
+## leaves all of that free to click.
+func _beside_lot(place: Vector2, offer: Land.Offer, to_screen: Transform2D) -> Vector2:
+	var is_beyond := offer.cells.position.x > 0
+	var inner := place if is_beyond else place + Vector2(BOARD.x, 0)
+	var at := IsoGrid.screen_to_point(to_screen.affine_inverse() * inner)
+	var missing := maxf(0.0, offer.cells.position.x - 0.4 - at.x if is_beyond else offer.cells.position.y - 0.4 - at.y)
+	# One step to the side on screen is 1 / TILE_SIZE.x of a cell.
+	place.x += missing * IsoGrid.TILE_SIZE.x * to_screen.get_scale().x * (1.0 if is_beyond else -1.0)
+	return place.round()

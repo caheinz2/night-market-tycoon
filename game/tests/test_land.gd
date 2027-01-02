@@ -175,6 +175,43 @@ func test_homes_stay_where_they_are_or_go() -> String:
 	return problem
 
 
+## Boards keep their size while the cells shrink.
+func test_boards_leave_the_lot_free_to_click() -> String:
+	_root = (Engine.get_main_loop() as SceneTree).root
+	var before := _root.size
+	_root.size = Vector2i(1920, 1080)
+	var problem := ""
+	for size: Vector2i in [Land.SMALLEST, Vector2i(16, 20)]:
+		_main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+		_main.layout.grow(size)
+		_root.add_child(_main)
+		await _frames()
+		_main.camera.zoom_by(-1, _root.get_visible_rect().size / 2.0)
+		await _frames()
+		var shown := 0
+		for board in _main.land_ui.boards:
+			shown += int(board.visible)
+			for x in size.x:
+				for y in size.y:
+					var at := _main.lot.get_global_transform_with_canvas() * IsoGrid.cell_to_screen(Vector2i(x, y))
+					if board.visible and board.get_global_rect().has_point(at):
+						problem = "a board covers the middle of %s on %s" % [Vector2i(x, y), size]
+		if shown == 0:
+			problem = "no board shows on %s" % size
+		# With a thing in hand they make way, as its panel would cover them.
+		_main.builder.pick_up(&"lantern")
+		await _frames()
+		if not _main.build_ui.panel.visible or _main.land_ui.boards.any(func(board: Button) -> bool: return board.visible):
+			problem = "boards show with a thing in hand"
+		_main.builder.cancel()
+		await _frames()
+		if not _main.land_ui.boards.any(func(board: Button) -> bool: return board.visible):
+			problem = "the boards don't come back"
+		_main.free()
+	_root.size = before
+	return problem
+
+
 func test_land_is_bought_on_the_map_between_evenings() -> String:
 	_root = (Engine.get_main_loop() as SceneTree).root
 	var before := _root.size
@@ -202,6 +239,9 @@ func test_land_for_sale_is_seen_at_once() -> String:
 			await _frames()
 			for board in _main.land_ui.boards:
 				var box := board.get_global_rect()
+				var ui := _main.build_ui
+				if board.visible and ui.advice.visible and box.intersects(ui.advice.get_global_rect()):
+					hidden.append([window, size, "advice"])
 				if board.visible and (not _root.get_visible_rect().encloses(box) or box.intersects(_main.build_ui.toolbar.get_global_rect())):
 					hidden.append([window, size, box])
 			_main.free()

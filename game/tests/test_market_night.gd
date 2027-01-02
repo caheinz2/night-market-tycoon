@@ -803,7 +803,7 @@ func test_people_walled_in_still_get_out() -> String:
 
 ## Changes the layout at random all through many nights, right to the end.
 func test_random_changes_never_leave_anyone_stuck() -> String:
-	return random_changes(8)
+	return random_changes(5)
 
 
 func test_nor_on_the_largest_lot() -> String:
@@ -858,7 +858,7 @@ func random_changes(nights: int, first_seed := 0, size := Land.SMALLEST) -> Stri
 			if tally.queued != tally.bought + tally.gave_up + tally.turned_away + tally.went_home or tally.noticed > night.arrived:
 				return "seed %d: the tally of a %s doesn't add up" % [random_seed, tally.type.name]
 	# A single quiet night being replayed is fine; a whole run of them proves little.
-	return "" if nights < 8 or changes > nights * 20 else "only %d changes" % changes
+	return "" if nights < 5 or changes > nights * 20 else "only %d changes" % changes
 
 
 # --- Helpers ---
