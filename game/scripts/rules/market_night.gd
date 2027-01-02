@@ -217,8 +217,6 @@ func _look_around(visitor: Visitor, only_goods := false) -> void:
 	for stall in _senses.stalls:
 		if only_goods and _stalls[stall.id].type.kind != ItemType.Kind.GOODS_STALL:
 			continue
-		if visitor.has_bought and _stalls[stall.id].type.kind == ItemType.Kind.GOODS_STALL:
-			tallies[stall.id].add_in_the_mood(visitor.id)
 		if visitor.known.has(stall.id):
 			tallies[stall.id].add_later_look(visitor.id, _senses.chances_if_changed(stall, visitor.pos))
 			continue
@@ -576,10 +574,14 @@ func _take_in_changes() -> void:
 		elif item.type.kind == ItemType.Kind.SEAT and not _benches.has(item.id):
 			_benches[item.id] = AttendedItem.new(item)
 			_benches[item.id].lay_line(_layout, _map)
+	var has_others := _stalls.values().any(
+			func(stall: AttendedItem) -> bool: return stall.type.kind != ItemType.Kind.GOODS_STALL)
 	for id in _stalls:
 		var line := _stalls[id].line
 		if not is_open():
 			continue
+		if has_others:
+			tallies[id].had_others = true
 		if not line.is_empty() and _map.leads_out(line[0]):
 			tallies[id].could_be_reached = true
 		else:

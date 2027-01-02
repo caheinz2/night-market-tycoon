@@ -400,18 +400,28 @@ func test_toys_alone_are_told_what_is_missing() -> String:
 			layout.place(&"lantern", Vector2i(3, 4))
 		var night := _night(layout)
 		var report := StallReport.about(night.tallies[id], night.arrived, layout, id)
-		if report.cause != Cause.TOO_SOON or report.advice != Advice.NONE:
+		if report.cause != Cause.NO_OTHERS or report.advice != Advice.NONE:
 			return "its report: '%s'" % report.line()
 		var remark := NightSummary.new(night, layout).observation
-		if not remark.begins_with("People buy from the toy stall once they have eaten or played"):
+		if not remark.begins_with("People only buy from the toy stall once they have eaten or played"):
 			return "the summary: '%s'" % remark
-	# In a market with something to do, its spot is judged like any other.
+	# With anything else to buy, its spot is judged like any other, also when few have bought.
+	var small := MarketLayout.new()
+	small.place(&"goldfish", Vector2i(3, 3), DOWN)
+	small.place(&"lantern", Vector2i(2, 3))
+	var dark := small.place(&"toys", Vector2i(9, 10), DOWN)
+	var small_night := _night(small)
+	var dark_report := StallReport.about(small_night.tallies[dark], small_night.arrived, small, dark)
+	if dark_report.advice == Advice.NONE or dark_report.cause == Cause.NO_OTHERS:
+		return "far from one other stall: '%s'" % dark_report.line()
+	if NightSummary.new(small_night, small).observation.contains("once they have eaten"):
+		return "the summary with one other stall: '%s'" % NightSummary.new(small_night, small).observation
 	for i: int in [6, 7]:
 		var busy := SampleNights.later_stalls()[i].layout
 		var toys := _find(busy, &"toys")
 		var night := _night(busy)
 		var report := StallReport.about(night.tallies[toys], night.arrived, busy, toys)
-		if report.cause == Cause.TOO_SOON or (i == 6 and report.advice == Advice.NONE):
+		if report.cause == Cause.NO_OTHERS or (i == 6 and report.advice == Advice.NONE):
 			return "beside other stalls: '%s'" % report.line()
 	return ""
 

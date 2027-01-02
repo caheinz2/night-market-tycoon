@@ -5,7 +5,7 @@ extends RefCounted
 
 enum Step { CAME, NEAR, NOTICED, QUEUED, BOUGHT }
 ## Why most people were lost at the worst step.
-enum Cause { OUT_OF_THE_WAY, TOO_DARK, FACES_AWAY, PASSED_BY, QUEUE, NO_ROOM, TOO_SOON, NO_APPETITE, CLOSING, CUT_OFF, BLOCKED }
+enum Cause { OUT_OF_THE_WAY, TOO_DARK, FACES_AWAY, PASSED_BY, QUEUE, NO_ROOM, NO_OTHERS, NO_APPETITE, CLOSING, CUT_OFF, BLOCKED }
 ## What a player could do. Each has been followed in replayed nights, in
 ## test_stall_report.gd, so add a test with every new one.
 enum Advice { NONE, LANTERN, TURN, ANOTHER, LEAD_THERE, CLEAR }
@@ -91,8 +91,8 @@ func _say_cause() -> String:
 			return "The queue put many off."
 		Cause.NO_ROOM:
 			return "Many found no room to queue."
-		Cause.TOO_SOON:
-			return "People buy here once they have eaten or played, and few had."
+		Cause.NO_OTHERS:
+			return "People only buy here once they have eaten or played."
 		Cause.CLOSING:
 			return "Many were still in the queue at closing."
 		Cause.CUT_OFF:
@@ -140,9 +140,9 @@ func _find_cause() -> void:
 		# Those it lost then would look as if they had no appetite.
 		cause = Cause.CUT_OFF
 		return
-	if _tally.came_too_soon(people[Step.CAME]):
+	if _tally.lacked_others():
 		# Then no change to its spot would help.
-		cause = Cause.TOO_SOON
+		cause = Cause.NO_OTHERS
 		return
 	match worst:
 		Step.NEAR:
