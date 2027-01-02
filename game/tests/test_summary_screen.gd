@@ -146,12 +146,17 @@ func test_signs_of_far_stalls_are_not_behind_the_panels() -> String:
 	await _frames()
 	var roof := _main.lot.view_of(stall).picture_rect()
 	var to_window := _main.crowd.get_global_transform_with_canvas()
-	var highest := to_window * Vector2(roof.get_center().x, _main.crowd.highest_sign(roof, 10))
 	_main.evenings.open()
 	await _frames()
 	var panel := _main.night_ui.controls.get_global_rect()
+	var problem := ""
+	if (to_window * roof.position).y > panel.end.y:
+		problem = "the test needs a roof that reaches above the panels"
+	for progress: float in [0.0, 0.5, 1.0]:
+		var top := (to_window * _main.crowd.sign_spot(roof, progress)).y - _main.crowd.sign_letters()
+		# The spot is on a whole art pixel, so allow for half of one.
+		if top < panel.end.y - 0.5:
+			problem = "%d%% of the way up, a sign starts at %.1f, behind the panel down to %.1f" % [progress * 100, top, panel.end.y]
 	_main.free()
 	root.size = before
-	if (to_window * roof.position).y > panel.end.y:
-		return "the test needs a roof that reaches above the panels"
-	return "" if highest.y - 10.0 >= panel.end.y else "a sign ends at %.1f, behind the panel down to %.1f" % [highest.y, panel.end.y]
+	return problem

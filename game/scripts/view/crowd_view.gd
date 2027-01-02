@@ -146,11 +146,18 @@ func _draw() -> void:
 		_draw_sale(_sales[id], _lot.view_of(id))
 
 
-## Where the foot of a sign may be at the highest: below the panels at the top of
-## the window, as long as the stall itself can be seen there.
-func highest_sign(roof: Rect2, letters: int) -> float:
-	var clear := get_global_transform_with_canvas().affine_inverse() * Vector2(0, covered_above + letters)
-	return minf(clear.y, roof.end.y)
+## How large the letters of a sign are, in units of the interface.
+func sign_letters() -> int:
+	return maxi(SIGN_LEAST, roundi(SIGN_SIZE * get_canvas_transform().get_scale().x))
+
+
+## Where the middle of a sign's foot is, `progress` going from 0 to 1 as it rises
+## from the roof. It stays below the panels at the top of the window, as long as
+## the stall itself can be seen there.
+func sign_spot(roof: Rect2, progress: float) -> Vector2:
+	var clear := get_global_transform_with_canvas().affine_inverse() * Vector2(0, covered_above + sign_letters())
+	var rising := roof.position.y + 8.0 - progress * 16.0
+	return Vector2(roof.get_center().x, maxf(rising, minf(clear.y, roof.end.y))).round()
 
 
 ## What the market gets, rising from the roof of the stall.
@@ -159,13 +166,13 @@ func _draw_sale(sale: Sale, stall: ItemView) -> void:
 		return
 	# Drawn in units of the interface, so that the letters are sharp at any zoom.
 	var zoom := get_canvas_transform().get_scale().x
-	var letters := maxi(SIGN_LEAST, roundi(SIGN_SIZE * zoom))
+	var letters := sign_letters()
 	var font := ThemeDB.fallback_font
 	var text := "+" + Purse.yen(sale.share)
 	var roof := stall.picture_rect()
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x
 	var progress := sale.age / SymbolBoard.SHOWN_FOR
-	var at := Vector2(roof.get_center().x, maxf(roof.position.y + 8.0 - progress * 16.0, highest_sign(roof, letters))).round()
+	var at := sign_spot(roof, progress)
 	var fade := clampf((1.0 - progress) * 4.0, 0.0, 1.0)
 	draw_set_transform(at, 0.0, Vector2.ONE / zoom)
 	var start := Vector2(roundf(-width / 2.0), 0)

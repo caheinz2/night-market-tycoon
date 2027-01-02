@@ -519,6 +519,7 @@ func test_a_rest_lifts_the_mood_a_little_and_takes_no_food() -> String:
 	var before := visitor.mood
 	for i in 100:
 		night._act(visitor)
+		night._steps += 1
 		night._time += CrowdTuning.STEP
 		if visitor.doing == Doing.STROLLING:
 			break

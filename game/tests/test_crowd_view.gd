@@ -295,9 +295,9 @@ func _press_everything() -> String:
 	_main.camera.look_at_cell(Vector2.ZERO)
 	await _frames()
 	for part: Control in [ui.controls, ui.status]:
-		# Just below it, where the note would otherwise start behind it.
+		# In the margin around it, from where the note would start behind it.
 		var box := part.get_global_rect()
-		_move_mouse(box.position + Vector2(-20, 5) if part == ui.controls else Vector2(box.position.x + 20, box.end.y + 1))
+		_move_mouse(box.position + Vector2(-20, 5) if part == ui.controls else Vector2(box.position.x + 20, 2))
 		await _frames()
 		if not _main.build_ui.note.visible:
 			return "the test needs spots off the lot beside both panels"
