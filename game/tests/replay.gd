@@ -20,11 +20,14 @@ func _init(layout: MarketLayout, seeds: int, first_seed := 1, area := Rect2i()) 
 		_add(&"mood", night.average_mood())
 		_add(&"seats", night.seats_used)
 		_add(&"visitors", night.arrived)
-		assert(_one_of_each(night), "stalls are told apart by type, so a layout can't have two of one")
+		# Stalls are told apart by type. Two of a kind are counted together.
+		var sums: Dictionary[StringName, int] = {}
 		for tally: StallTally in night.tallies.values():
-			_add(tally.type.id + &" noticed", tally.noticed)
-			_add(tally.type.id + &" queued", tally.queued)
-			_add(tally.type.id, tally.bought)
+			for count: Array in [[&" noticed", tally.noticed], [&" queued", tally.queued], [&"", tally.bought]]:
+				var measure: StringName = tally.type.id + count[0]
+				sums[measure] = sums.get(measure, 0) + count[1]
+		for measure in sums:
+			_add(measure, sums[measure])
 
 
 func _watch(night: MarketNight, layout: MarketLayout, area: Rect2i) -> void:
@@ -67,15 +70,6 @@ func beats(other: RefCounted, measure: StringName) -> float:
 	for i in values[measure].size():
 		better += int(values[measure][i] > other.values[measure][i])
 	return float(better) / values[measure].size()
-
-
-func _one_of_each(night: MarketNight) -> bool:
-	var types: Array[StringName] = []
-	for tally: StallTally in night.tallies.values():
-		if tally.type.id in types:
-			return false
-		types.append(tally.type.id)
-	return true
 
 
 func _add(measure: StringName, value: float) -> void:

@@ -30,6 +30,10 @@ func _init() -> void:
 	_compare("7. All the money on one idea", SampleNights.single_tricks(), seeds, first_seed)
 	_corner("8. Something added to the empty corner of the street", SampleNights.corner(), seeds, first_seed)
 	_in_a_row("9. Five evenings in a row, left unchanged", SampleNights.to_repeat(), seeds, first_seed)
+	_compare("10. A stall in an out-of-the-way part of the largest lot", SampleNights.out_of_the_way(), seeds, first_seed)
+	# Fewer nights, as each has two to four times the people.
+	_in_a_row("11. Several lanes on all the land, or the same crammed into the smallest lot; from a crowd of %d" % CrowdTuning.MOST_VISITORS,
+			SampleNights.large_and_crammed(), maxi(2, seeds / 5), first_seed, 9, CrowdTuning.MOST_VISITORS)
 	quit()
 
 
@@ -74,12 +78,11 @@ func _corner(title: String, samples: Array, seeds: int, first_seed: int) -> void
 
 
 ## Crowd, mood and takings of each evening, as word gets around.
-func _in_a_row(title: String, samples: Array, seeds: int, first_seed: int) -> void:
-	const EVENINGS := 5
+func _in_a_row(title: String, samples: Array, seeds: int, first_seed: int, in_a_row := 5, crowd := WordOfMouth.USUAL) -> void:
 	print("\n%s" % title)
 	print("Visitors / mood / takings.")
 	var header := "%-18s" % ""
-	for i in EVENINGS:
+	for i in in_a_row:
 		header += "%-20s" % ("evening %d" % (i + 1))
 	print(header + "all takings")
 	var first_total := 0.0
@@ -88,10 +91,11 @@ func _in_a_row(title: String, samples: Array, seeds: int, first_seed: int) -> vo
 		var moods := PackedFloat64Array()
 		var takings := PackedFloat64Array()
 		for sums: PackedFloat64Array in [visitors, moods, takings]:
-			sums.resize(EVENINGS)
+			sums.resize(in_a_row)
 		for market_seed in range(first_seed, first_seed + seeds):
 			var evenings := Evenings.new(Purse.new(), NightRun.new(sample.layout), market_seed)
-			for i in EVENINGS:
+			evenings.crowd = crowd
+			for i in in_a_row:
 				evenings.open()
 				var night := evenings.night_run.night
 				while evenings.night_run.is_running():
@@ -102,7 +106,7 @@ func _in_a_row(title: String, samples: Array, seeds: int, first_seed: int) -> vo
 				evenings.go_on()
 		var row := "%-18s" % sample.name
 		var total := 0.0
-		for i in EVENINGS:
+		for i in in_a_row:
 			row += "%-20s" % ("%3.0f / %.2f / %4.0f" % [visitors[i] / seeds, moods[i] / seeds, takings[i] / seeds])
 			total += takings[i] / seeds
 		if first_total == 0.0:
