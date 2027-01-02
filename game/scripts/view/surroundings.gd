@@ -162,9 +162,11 @@ func _add_layers() -> void:
 		var index := _layers.size()
 		_layers.append([])
 		standing.draw.connect(func() -> void: _draw_layer(standing, _layers[index]))
-		for node: Node2D in [moving, standing]:
-			node.material = material
-			add_child(node)
+		standing.material = material
+		if kind != TownTraffic.Kind.WALKERS:  # People have their own.
+			moving.material = material
+		add_child(moving)
+		add_child(standing)
 		_traffic.append(moving)
 		_layer_nodes.append(standing)
 

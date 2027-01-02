@@ -29,6 +29,8 @@ const WIRE_REACH := 6.0
 ## The landmarks are where the view at the start shows them on the smallest lot, and no land is ever for sale.
 const SHOP := Rect2i(5, -4, 2, 2)
 const BATHHOUSE := Rect2i(8, -4, 4, 2)
+## Kept free of homes, or the next one would hide the foot of the chimney.
+const YARD := Rect2i(12, -4, 1, 2)
 const TRUCK := Rect2i(-4, 8, 1, 2)
 ## Where smoke leaves the bathhouse, from the corner of its first cell: along x and y in cells, and
 ## how high. The same as CHIMNEY in tools/art/landmarks.py.
@@ -193,7 +195,7 @@ static func _divide(rng: RandomNumberGenerator) -> Array[Plot]:
 	var open: Dictionary[Vector2i, bool] = {}
 	for y in range(REACH.position.y, REACH.end.y):
 		for x in range(REACH.position.x, REACH.end.x):
-			if Neighbourhood.is_free(Rect2i(x, y, 1, 1), Land.SMALLEST) and not SHOP.has_point(Vector2i(x, y)) and not BATHHOUSE.has_point(Vector2i(x, y)):
+			if Neighbourhood.is_free(Rect2i(x, y, 1, 1), Land.SMALLEST) and not [SHOP, BATHHOUSE, YARD].any(func(taken: Rect2i) -> bool: return taken.has_point(Vector2i(x, y))):
 				open[Vector2i(x, y)] = true
 	for y in range(REACH.position.y, REACH.end.y):
 		for x in range(REACH.position.x, REACH.end.x):
@@ -458,7 +460,12 @@ static func _add_beside_lane(made: Array[Plot], art: String, at: Vector2, half: 
 static func _add_landmarks(made: Array[Plot]) -> void:
 	_stand(made, "tobacco-1", SHOP)
 	_stand(made, "bathhouse-1", BATHHOUSE)
-	_stand(made, "truck-0", TRUCK)
+	_stand(made, "crates", Rect2i(YARD.position, Vector2i.ONE))
+	_stand(made, "reeds", Rect2i(YARD.position + Vector2i(0, 1), Vector2i.ONE))
+	# Close to the kerb, so that it is parked and not in the way.
+	var truck := Plot.new(TRUCK)
+	truck.things.append(Thing.new("truck-0", Rect2(Vector2(TRUCK.position) - Vector2(0.2, 0), TRUCK.size), Vector2(TRUCK.position) + Vector2(0.3, 0.5)))
+	made.append(truck)
 	# On the corner, where the lane comes past the counter.
 	_add_beside_lane(made, "post-box-1", Vector2(SHOP.end) + Vector2(0.24, -0.3), 0.2)
 

@@ -10,6 +10,9 @@ enum Kind { TRAIN, WALKERS, CYCLISTS }
 const LANES: Dictionary[Kind, float] = {Kind.TRAIN: -10.0, Kind.WALKERS: -5.05, Kind.CYCLISTS: -2.7}
 ## Cells for half a turn of the pedals.
 const PEDAL := 1.3
+## Under someone who walks: half its width and how dark it is, as the visitors' own shadows aren't for here.
+const SHADOW := 6.0
+const SHADE := Color(0.06, 0.04, 0.12, 0.3)
 
 var _kind: Kind
 var _time := 0.0
@@ -41,6 +44,7 @@ func show_at(time: float, evening: int, lot: Vector2i, small: bool) -> void:
 	_small = small
 	if _kind == Kind.WALKERS:
 		_show_walkers()
+		queue_redraw()
 	elif not (is_empty() and _was_empty):
 		queue_redraw()
 	_was_empty = is_empty()
@@ -75,7 +79,12 @@ func _show_walkers() -> void:
 
 
 func _draw() -> void:
-	if _kind == Kind.WALKERS or is_empty():
+	if _kind == Kind.WALKERS:
+		for figure: PersonFigure in _figures.values():
+			draw_set_transform(figure.position, 0.0, Vector2(1.0, 0.5))
+			draw_circle(Vector2.ZERO, SHADOW, Color(SHADE, SHADE.a * figure.modulate.a))
+		return
+	if is_empty():
 		return
 	var sheet := Surroundings.sheet("town", _small)
 	var pieces := Surroundings.Patchwork.new(sheet.get_size() / PaintedArt.detail(_small))

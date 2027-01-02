@@ -45,7 +45,8 @@ func test_plots_have_room_at_every_size() -> String:
 			if plots[i].cells.intersects(plots[j].cells):
 				return "%s and %s overlap" % [plots[i].cells, plots[j].cells]
 		for thing: Town.Thing in plots[i].things:
-			if not Rect2(plots[i].cells).grow(0.01).encloses(thing.area):
+			# The truck stands a little over the kerb.
+			if not Rect2(plots[i].cells).grow(0.21 if thing.art == "truck-0" else 0.01).encloses(thing.area):
 				return "%s stands outside %s" % [thing.art, plots[i].cells]
 	for size in Land.sizes():
 		for plot: Town.Plot in plots:
