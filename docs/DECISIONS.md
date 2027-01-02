@@ -2,6 +2,9 @@
 
 Newest first. Each entry: date, what was decided, why, who decided, and how hard it is to undo.
 
+- **2027-01-01 · A saved market that can't be read is renamed, and the player is told** (Claude). The same goes for one from a newer version. The message covers the game until it is clicked away, and names the file. Files that were set aside are never cleaned up. Easy to change: it is in `AutoSave` and `MarketFile`.
+- **2027-01-01 · "Start over" is beside "Open the market", between evenings only** (Claude). It appears once there is something to lose, asks first, and no key says yes. The old market is not kept. Easy to change.
+- **2027-01-01 · Saved markets are in a folder called NightMarketTycoon, whatever the game is called** (Claude). "Night Market Tycoon" is a working title, and Godot would otherwise look in another folder once it changes. Hard to undo once people have saved markets.
 - **2027-01-01 · Each stall shows where it lost people, between evenings only** (PM guess). The steps from coming near to buying, and one line of advice that has been shown to help (#49). On good evenings the summary said little a player could use. No heat maps, as watching the crowd should stay the main way to learn. Easy to change.
 - **2027-01-01 · The four decorations are banners, wind chimes, morning glories and a tub of cold water** (PM guess). Noticed from far off, heard round corners, cheering people who pass, and making them stay longer: jobs that lanterns, benches and paths don't have. #50 measures whether that holds. Easy to change until they are drawn.
 - **2027-01-01 · What there is to know is in the top left corner, what there is to press in the top right** (Claude). The lot's farthest corner comes up between them at 1080p, where one bar used to cover it while the market was open. Replaces the price named in "The view starts a little low on a 1080p screen" below. Easy to change: it is in `NightUi`.

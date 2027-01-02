@@ -7,6 +7,8 @@ Tokyo suburb. Made with Godot 4.8 and GDScript.
 `NightMarketTycoon.exe`. Windows may warn that the app is unsigned: choose
 *More info*, then *Run anyway*.
 
+The market saves by itself. On Windows it is kept in `%APPDATA%\NightMarketTycoon`.
+
 This is also an experiment: an AI project manager plans the work, AI builders do
 it one issue at a time, and the owner plays each milestone and reacts.
 
