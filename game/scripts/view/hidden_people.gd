@@ -1,7 +1,8 @@
 class_name HiddenPeople
 extends Node2D
-## The people behind a stall, drawn faintly over it with a light outline. A stall facing away
-## has its queue behind it, and that is the crowd the player needs to see.
+## The heads of the people behind a stall, as light outlines over it. A stall facing away
+## has its queue behind it, and that is the crowd the player needs to see. Whole bodies
+## would hide the vendor, the food and the sign, and turn into a tangle in a queue.
 ##
 ## Belongs in the stall's ItemView, so nearer things still cover it.
 
@@ -14,19 +15,20 @@ uniform sampler2D cover : filter_nearest;
 uniform vec2 cover_at;
 uniform vec2 cover_size;
 uniform vec4 line : source_color;
-uniform vec4 edge : source_color;
+// A macro, because TEXTURE can't be passed to a function.
+#define SOLID(uv) (textureLod(TEXTURE, uv, 0.0).a > 0.99)
 varying vec2 at;
 void vertex() {
 	at = VERTEX;
 }
 void fragment() {
-	vec4 person = texture(TEXTURE, UV);
+	vec2 p = TEXTURE_PIXEL_SIZE;
+	bool inside = SOLID(UV);
+	bool line_here = inside && !(SOLID(UV + vec2(p.x, 0.0)) && SOLID(UV - vec2(p.x, 0.0)) && SOLID(UV + vec2(0.0, p.y)) && SOLID(UV - vec2(0.0, p.y)));
 	vec2 spot = (at - cover_at) / cover_size;
 	bool on_cover = all(greaterThan(spot, vec2(0.0))) && all(lessThan(spot, vec2(1.0)));
-	bool hidden = on_cover && textureLod(cover, spot, 0.0).a > 0.99 && person.a > 0.99;
-	bool outline = distance(person.rgb, edge.rgb) < 0.02;
-	vec4 seen = outline ? vec4(line.rgb, 0.45) : vec4(person.rgb, 0.6);
-	COLOR = vec4(seen.rgb, hidden ? seen.a * COLOR.a : 0.0);
+	bool hidden = on_cover && textureLod(cover, spot, 0.0).a > 0.99 && inside;
+	COLOR = vec4(line.rgb, hidden ? (line_here ? 0.6 : 0.16) * COLOR.a : 0.0);
 }"
 
 static var _shader: Shader
@@ -40,7 +42,6 @@ func _init() -> void:
 	var see_through := ShaderMaterial.new()
 	see_through.shader = _shader
 	see_through.set_shader_parameter("line", LINE)
-	see_through.set_shader_parameter("edge", SolidModel.OUTLINE)
 	material = see_through
 
 
@@ -61,4 +62,4 @@ func show_people(behind: Array[PersonView]) -> void:
 func _draw() -> void:
 	var origin := (get_parent() as Node2D).position
 	for person in people:
-		person.draw_body_on(self, origin)
+		person.draw_head_on(self, origin)

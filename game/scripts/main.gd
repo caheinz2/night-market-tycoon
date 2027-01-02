@@ -44,6 +44,7 @@ func _ready() -> void:
 	camera.detail_changed.connect(lot.show_detail)
 	camera.detail_changed.connect(_behind.show_detail)
 	camera.detail_changed.connect(gate.show_detail)
+	camera.detail_changed.connect(crowd.show_detail)
 	add_child(camera)
 	add_child(build_input)
 	add_child(land_ui)

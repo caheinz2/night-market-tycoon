@@ -1,9 +1,8 @@
 class_name PersonView
-extends Node2D
+extends PersonFigure
 ## One visitor on screen, gliding from where the last step of the night left
 ## them to where the newest one put them. Belongs in LotView.things.
 
-const Pose := PersonArt.Pose
 const Doing := Visitor.Doing
 
 ## People walk in from the street and back out to it, this far from the gate.
@@ -15,7 +14,7 @@ const WALKING: Array[Pose] = [Pose.STEP_LEFT, Pose.STAND, Pose.STEP_RIGHT, Pose.
 ## Where on a bench people sit: from its middle to each side, and forward.
 const SEAT_ASIDE := 0.22
 const SEAT_AHEAD := 0.06
-const SEAT_HEIGHT := 6.0
+const SEAT_HEIGHT := 11.0
 ## Eating: a bite every so often.
 const BITE_EVERY := 2.4
 const BITE_TAKES := 0.7
@@ -23,7 +22,6 @@ const BITE_TAKES := 0.7
 ## at 4× it would still be turned long after they have walked past.
 const GLANCE_FOR := 1.5
 
-var art: PersonArt
 ## Which end of the bench they sit at, 0 or 1, or -1.
 var seat := -1
 var bench_id := 0
@@ -48,25 +46,17 @@ var _glance_at: Vector2
 var _glance_left := 0.0
 var _seconds := 0.0
 var _shown_at: Vector2
-var _body := Sprite2D.new()
-var _held := Sprite2D.new()
 
 
 func _init(visitor: Visitor) -> void:
 	# Their own seed, so that the same night also looks the same. Hashed, or
 	# looks would go together with character.
-	art = PersonArt.new(hash(visitor.rng.seed))
+	super(PersonArt.new(hash(visitor.rng.seed)))
 	_speed = visitor.speed
 	_seconds = visitor.id * 0.7
 	_from = visitor.pos
 	_to = visitor.pos
 	_shown_at = visitor.pos - Vector2(_outside, 0)
-	_body.centered = false
-	_held.centered = false
-	_body.material = EveningLight.standing()
-	_held.material = EveningLight.standing()
-	add_child(_body)
-	_body.add_child(_held)
 
 
 ## Takes in a step of the night. Give someone who sits down a `seat` first.
@@ -135,33 +125,16 @@ func show_at(between: float, seconds: float, layout: MarketLayout) -> void:
 	elif _from != _to or _outside > 0.0:
 		pose = WALKING[int(_walked / STRIDE) % WALKING.size()]
 	_glance_left -= seconds
+	var head_right := _looks_right
+	var head_front := _looks_front
 	if _glance_left > 0.0 and pose != Pose.SIT:
 		var way := _glance_at - at
-		_body.texture = art.picture_looking(pose, _looks_front, _faces_front(way, _looks_front), _faces_right(way, _looks_right) != _looks_right)
-	else:
-		_body.texture = art.picture(pose, _looks_front)
-	_body.flip_h = not _looks_right
-	var size := _body.texture.get_size()
-	_body.offset = Vector2(
-			-PersonArt.MIDDLE, on_screen.y - sort - sat * SEAT_HEIGHT - size.y + 3.0)
-	_show_held(size.y)
-
-
-func _show_held(height: float) -> void:
-	var carried := _food if _food != &"" else (&"goldfish" if _has_fish else &"")
-	_held.visible = carried != &""
-	if not _held.visible:
-		return
-	_held.texture = SymbolArt.carried(carried)
-	# From behind, the body hides most of it.
-	_held.show_behind_parent = not _looks_front
+		head_right = _faces_right(way, head_right)
+		head_front = _faces_front(way, head_front)
+	foot = Vector2(0, on_screen.y - sort - sat * SEAT_HEIGHT)
 	var is_biting := _food != &"" and fposmod(_seconds, BITE_EVERY) < BITE_TAKES
-	var size := _held.texture.get_size()
-	# Hands are about fifteen pixels up, and mouths near the top.
-	var hand := Vector2(13, 9 if is_biting else (height - 15.0))
-	if not _looks_right:
-		hand.x = 2 * PersonArt.MIDDLE - hand.x
-	_held.offset = _body.offset + (hand - Vector2(size.x / 2.0, 2.0)).floor()
+	show_as(pose, _looks_right, _looks_front, head_right, head_front,
+			_food if _food != &"" else (&"goldfish" if _has_fish else &""), is_biting)
 
 
 func _look(way: Vector2) -> void:
@@ -176,30 +149,6 @@ static func _faces_right(way: Vector2, before: bool) -> bool:
 
 static func _faces_front(way: Vector2, before: bool) -> bool:
 	return way.x + way.y > 0.0 if absf(way.x + way.y) > 0.01 else before
-
-
-## Whether they have been drawn yet, and so have a place on screen.
-func is_shown() -> bool:
-	return _body.texture != null
-
-
-## Where their picture is, in the coordinates of LotView.
-func rect() -> Rect2:
-	return Rect2(position + _body.offset, _body.texture.get_size())
-
-
-## Where a symbol above their head points at.
-func above_head() -> Vector2:
-	return position + _body.offset + Vector2(PersonArt.MIDDLE, 0)
-
-
-## Draws just their body on another node, for showing them through something.
-func draw_body_on(canvas: CanvasItem, origin: Vector2) -> void:
-	var area := rect()
-	area.position -= origin
-	if _body.flip_h:
-		area.size.x = -area.size.x
-	canvas.draw_texture_rect(_body.texture, area, false, modulate)
 
 
 ## Where someone standing at a point sorts among the items. Mostly the y of
