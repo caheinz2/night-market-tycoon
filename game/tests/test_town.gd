@@ -45,7 +45,8 @@ func test_plots_have_room_at_every_size() -> String:
 			if plots[i].cells.intersects(plots[j].cells):
 				return "%s and %s overlap" % [plots[i].cells, plots[j].cells]
 		for thing: Town.Thing in plots[i].things:
-			if not Rect2(plots[i].cells).grow(0.01).encloses(thing.area):
+			# The truck stands a little over the kerb.
+			if not Rect2(plots[i].cells).grow(0.21 if thing.art == "truck-0" else 0.01).encloses(thing.area):
 				return "%s stands outside %s" % [thing.art, plots[i].cells]
 	for size in Land.sizes():
 		for plot: Town.Plot in plots:
@@ -85,11 +86,12 @@ func test_homes_differ_from_their_neighbours() -> String:
 	var homes := Town.plots().filter(func(plot: Town.Plot) -> bool: return plot.home != "")
 	var kinds: Dictionary[String, int] = {}
 	var ways: Dictionary[int, int] = {}
-	var lit := 0
+	var lit := [0, 0, 0]
 	for plot: Town.Plot in homes:
 		kinds[plot.home] = kinds.get(plot.home, 0) + 1
 		ways[plot.facing] = ways.get(plot.facing, 0) + 1
-		lit += int(plot.things.any(func(thing: Town.Thing) -> bool: return thing.art.begins_with(plot.home) and thing.is_lit))
+		for i in lit.size():
+			lit[i] += int(plot.things.any(func(thing: Town.Thing) -> bool: return thing.art.begins_with(plot.home + "-") and thing.is_lit_at(i * 0.5)))
 		for other: Town.Plot in homes:
 			var away := (plot.things[0].area.get_center() - other.things[0].area.get_center()).length()
 			if other != plot and other.home == plot.home and other.facing == plot.facing and away < 4.0:
@@ -100,7 +102,10 @@ func test_homes_differ_from_their_neighbours() -> String:
 	for facing in 4:
 		if ways.get(facing, 0) < homes.size() / 10:
 			return "only %d of %d homes face %d" % [ways.get(facing, 0), homes.size(), facing]
-	return "" if lit > homes.size() / 3 and lit < homes.size() * 3 / 4 else "%d of %d homes are lit" % [lit, homes.size()]
+	for count: int in lit:
+		if count <= homes.size() / 3 or count >= homes.size() * 3 / 4:
+			return "%s of %d homes are lit at the start, halfway and at closing" % [lit, homes.size()]
+	return ""
 
 
 ## On no lot, from its middle to its edges.

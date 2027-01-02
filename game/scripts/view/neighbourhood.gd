@@ -21,6 +21,7 @@ const LANES: Array[Rect2i] = [
 	# Behind the lot, from the street to the lane that leads away at y = -2.
 	Rect2i(0, -9, 11, 1), Rect2i(10, -13, 1, 4), Rect2i(11, -13, 14, 1), Rect2i(25, -16, 1, 14),
 	Rect2i(18, -30, 1, 17), Rect2i(0, -21, 18, 1), Rect2i(26, -16, 20, 1),
+	Rect2i(7, -8, 1, 6),  # Down to the back of the lot, between the tobacco shop and the bathhouse.
 	# To the right of it.
 	Rect2i(30, -1, 1, 14), Rect2i(31, 5, 15, 1), Rect2i(34, 14, 1, 13),
 	# In front of it.
