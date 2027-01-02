@@ -17,9 +17,9 @@ class Sitting:
 	var auto_save: AutoSave
 	var told: String
 
-	func _init(path: String, market_seed: int) -> void:
+	func _init(path: String, market_seed: int, file := MarketFile.new(path)) -> void:
 		evenings = Evenings.new(purse, NightRun.new(layout), market_seed)
-		auto_save = AutoSave.new(layout, purse, evenings, MarketFile.new(path))
+		auto_save = AutoSave.new(layout, purse, evenings, file)
 		auto_save.file.wait_to_open = 60
 		told = auto_save.carry_on()
 		auto_save.keep_up()
@@ -85,6 +85,9 @@ func test_it_carries_on_from_every_state() -> String:
 	again = Sitting.new(_path, 15)
 	if again.picture() != second or second.number != 2 or second.crowd == WordOfMouth.USUAL:
 		return "after going on: %s, not %s" % [again.picture(), second]
+	DirAccess.copy_absolute(again.auto_save.file.copy_path(), _path + ".copied")
+	if Sitting.new(_path + ".copied", 17).picture() != opened:
+		return "the older copy isn't the market as it was opened the evening before"
 	again.layout.place(&"path", Vector2i(0, 0))
 	again.purse.pay(10)
 	again.auto_save.keep_up()
