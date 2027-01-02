@@ -11,13 +11,16 @@ With nothing changed, the same pictures come out again.
     --sheet <file>     also put everything in one picture, to look at
 """
 import argparse
+import multiprocessing
 import pathlib
 import sys
 import numpy as np
 from PIL import Image
 import ground
+import homes
 import looks
 import stalls
+import street
 import things
 import visitors
 from materials import Materials
@@ -45,12 +48,46 @@ class Thing:
 THINGS = [
     Thing("bench", things.bench, things.small_bench, facings=(0, 1, 2, 3)),
     Thing("lantern", things.lantern, things.small_lantern, margin=3),  # Room to sway.
-    Thing("fence", things.fence, things.small_fence, facings=(0, 1)),
     Thing("yakitori", stalls.yakitori, size=(64, CELL), facings=(0, 1, 2, 3), vent=(20, 25, 54)),
     Thing("ramen", stalls.ramen, size=(64, CELL), facings=(0, 1, 2, 3), tall=90, vent=(51, 5, 85)),
     Thing("goldfish", stalls.goldfish, size=(64, CELL), facings=(0, 1, 2, 3)),
     Thing("gate", stalls.gate, size=(64, CELL), facings=(0,), tall=90),
 ]
+
+ALL_SIDES, BOTH_WAYS = (0, 1, 2, 3), (0, 1)
+# What stands around the lot. All of it is in one picture, so that the game can draw it in one go.
+TOWN = [
+    Thing("old", homes.old, size=(96, 64), facings=ALL_SIDES, tall=100),
+    Thing("tall", homes.tall, size=(96, 64), facings=ALL_SIDES, tall=110),
+    Thing("tin", homes.tin, size=(64, 64), facings=ALL_SIDES),
+    Thing("row", homes.row, size=(128, 64), facings=ALL_SIDES, tall=80),
+    Thing("hip", homes.hip, size=(96, 64), facings=ALL_SIDES),
+    Thing("narrow", homes.narrow, size=(64, 64), facings=ALL_SIDES, tall=80),
+    Thing("station", street.station, size=(224, 64), facings=(0,)),
+    Thing("platform", street.platform, size=(64, CELL), facings=(0,), tall=40),
+    Thing("platform-roof", street.platform_roof, size=(64, CELL), facings=(0,)),
+    Thing("railing", street.railing, facings=(0,), tall=40),
+    Thing("pole", street.pole, facings=BOTH_WAYS, tall=120),
+    Thing("lamp-pole", street.lamp_pole, facings=ALL_SIDES, tall=120),
+    Thing("bicycle", street.bicycle, facings=ALL_SIDES, tall=40),
+    Thing("dustbin", street.dustbin, facings=BOTH_WAYS, tall=40),
+    Thing("bucket", street.bucket, tall=40),
+    Thing("fence", things.fence, things.small_fence, facings=BOTH_WAYS),
+    Thing("hedge", street.hedge, facings=ALL_SIDES, tall=40),
+    Thing("boards", street.board_fence, facings=ALL_SIDES, tall=40),
+    Thing("laundry", street.laundry, size=(64, CELL), facings=BOTH_WAYS, tall=50),
+    Thing("pipes", street.pipes, size=(64, 64), facings=BOTH_WAYS),
+    Thing("beds", street.beds, facings=BOTH_WAYS, tall=40),
+    Thing("pots", street.pots, tall=40),
+    Thing("pump", street.pump, tall=50),
+    Thing("crates", street.crates, tall=40),
+    Thing("tree", street.tree, tall=80),
+    Thing("big-tree", street.big_tree, size=(64, 64), tall=130),
+    Thing("pine", street.pine, tall=80),
+    Thing("bush", street.bush, tall=40),
+    Thing("reeds", street.reeds, tall=40),
+]
+TOWN_WIDTH = 1024  # Of their picture, in units.
 
 
 def paint_thing(thing, facing, scale):
@@ -80,6 +117,29 @@ def paint_thing(thing, facing, scale):
     return _pixels(color, alpha)[cut], _pixels((p.normal + 1) / 2, there * 255)[cut], place, vent
 
 
+def paint_town(scale):
+    """One picture of everything in TOWN, its faces, and by name where each is in it, its size and where
+    its corner goes, all in units."""
+    todo = [(thing, facing, scale) for thing in TOWN for facing in thing.facings or (None,)]
+    with multiprocessing.Pool(max(1, multiprocessing.cpu_count() - 1)) as pool:
+        painted = pool.starmap(paint_thing, todo, 1)
+    made = {thing.name if facing is None else f"{thing.name}-{facing}": of[:3] for (thing, facing, _), of in zip(todo, painted)}
+    x, y, tall, places = 0, 0, 0, {}
+    for name in sorted(made, key=lambda name: (-made[name][0].shape[0], name)):
+        h, w = (n // scale for n in made[name][0].shape[:2])
+        if x + w > TOWN_WIDTH:
+            x, y, tall = 0, y + tall, 0
+        tall = max(tall, h)
+        places[name] = [x, y, w, h, *made[name][2]]
+        x += w
+    sheet = np.zeros(((y + tall) * scale, TOWN_WIDTH * scale, 4), np.uint8)
+    all_faces = sheet.copy()
+    for name, (x, y, w, h, *_) in places.items():
+        at = slice(y * scale, (y + h) * scale), slice(x * scale, (x + w) * scale)
+        sheet[at], all_faces[at] = made[name][:2]
+    return sheet, all_faces, {name: places[name] for name in made}
+
+
 def paint_sheet(tiles, columns, m):
     h, w = tiles[0].h, tiles[0].w
     rows = -(-len(tiles) // columns)
@@ -106,7 +166,8 @@ def _on_diamond(tiles):
 
 
 def paint_all(scale, slots):
-    """Pictures by name, the places of those that stand and of their smoke, and where the visitors are in theirs."""
+    """Pictures by name, the places of those that stand and of their smoke, and where the visitors and
+    the things around the lot are in theirs."""
     m = Materials(Painter(1, 1, scale, (0, 0)))
     made = {
         "ground": paint_sheet(ground.tiles(m) + ground.grass_edges(m), ground.COLUMNS, m),
@@ -126,11 +187,12 @@ def paint_all(scale, slots):
         places[f"held-{name}"] = place
     sheet, faces, people = visitors.pack(visitors.paint_all(slots, scale))
     made["people"] = sheet, faces
-    return made, places, vents, people
+    *made["town"], town = paint_town(scale)
+    return made, places, vents, people, town
 
 
-def write_places(places, vents):
-    """`places` by set."""
+def write_places(places, vents, towns):
+    """`places` and `towns` by set."""
     lines = ["class_name ArtPlaces", "extends RefCounted", "## Made by tools/art/paint.py: don't change it here.", "",
              "## Where the top left of each picture goes, in units from the middle of the thing's first cell."]
     for name, of in (places | {"VENTS": vents}).items():
@@ -138,6 +200,9 @@ def write_places(places, vents):
             lines += ["## Where smoke leaves it, counted in the same way."]
         lines += [f"const {name}: Dictionary[String, Vector2] = {{"]
         lines += [f'\t"{key}": Vector2({x}, {y}),' for key, (x, y) in of.items()] + ["}"]
+    lines += ["## What town.png holds: left, top, width and height in it, and where the top left goes. All in units."]
+    for name, of in towns.items():
+        lines += [f"const TOWN_{name}: Dictionary[String, Array] = {{"] + [f'\t"{key}": {value},' for key, value in of.items()] + ["}"]
     return "\n".join(lines) + "\n"
 
 
@@ -170,12 +235,12 @@ def main():
     options.add_argument("--faces", type=pathlib.Path)
     options.add_argument("--sheet", type=pathlib.Path)
     options = options.parse_args()
-    pictures, faces, places, people, slots = {}, {}, {}, {}, visitors.Slots()
+    pictures, faces, places, people, towns, slots = {}, {}, {}, {}, {}, visitors.Slots()
     for scale, folder, name in ((FULL, "", "FULL"), (SMALL, "small/", "SMALL")):
-        made, places[name], vents, people[name] = paint_all(scale, slots)
+        made, places[name], vents, people[name], towns[name] = paint_all(scale, slots)
         for key, (picture, facing) in made.items():
             pictures[f"{folder}{key}.png"], faces[f"{folder}{key}.png"] = picture, facing
-    code = {PLACES: write_places(places, vents), PEOPLE: write_people(slots, people)}
+    code = {PLACES: write_places(places, vents, towns), PEOPLE: write_people(slots, people)}
     if options.faces:
         for name, pixels in faces.items():
             (options.faces / name).parent.mkdir(parents=True, exist_ok=True)
@@ -202,7 +267,7 @@ def _sheet(pictures):
     """Everything that stands, full size above half size, at 4x and 8x."""
     rows = []
     for small in (False, True):
-        row = [Image.fromarray(a) for name, a in pictures.items() if name.startswith("small/") == small and not any(flat in name for flat in ("ground", "path", "people"))]
+        row = [Image.fromarray(a) for name, a in pictures.items() if name.startswith("small/") == small and not any(flat in name for flat in ("ground", "path", "people", "town"))]
         rows.append([a.resize((a.width * (8 if small else 4), a.height * (8 if small else 4)), Image.NEAREST) for a in row])
     sheet = Image.new("RGB", (max(sum(a.width + 10 for a in r) for r in rows), sum(max(a.height for a in r) + 10 for r in rows)), (90, 75, 85))
     y = 0

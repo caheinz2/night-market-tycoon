@@ -19,6 +19,22 @@ static func picture(name: String, small: bool) -> SolidModel.Picture:
 	return _pictures[key]
 
 
+## Where something around the lot is in the picture town.png and its size, in units.
+static func town_area(name: String, small: bool) -> Rect2:
+	var of := _town_places(small)[name]
+	return Rect2(of[0], of[1], of[2], of[3])
+
+
+## Where its top left goes, from the middle of its first cell.
+static func town_offset(name: String, small: bool) -> Vector2:
+	var of := _town_places(small)[name]
+	return Vector2(of[4], of[5])
+
+
+static func _town_places(small: bool) -> Dictionary[String, Array]:
+	return ArtPlaces.TOWN_SMALL if small else ArtPlaces.TOWN_FULL
+
+
 static func image(name: String, small: bool) -> Image:
 	return load(file(name, small))
 
