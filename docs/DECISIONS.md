@@ -2,6 +2,8 @@
 
 Newest first. Each entry: date, what was decided, why, who decided, and how hard it is to undo.
 
+- **2027-01-02 · Lamps light the sides that face them, and things throw soft shadows** (Claude). Each spot knows one way to all its lamps together, so many lanterns cost no more than one; between two of them shadows get short. How much light a spot gets still comes from the rules, and the ground shows exactly that. Lamplight is stronger and reaches further on screen. Medium to undo: the painter and the visitors' picture carry the sides.
+- **2027-01-02 · White things get a paler evening than the rest** (Claude). In the sky's own violet they turned lavender, and in lamplight lemon yellow. Easy to change: `PALE_SKY` and `PALE_LAMP` in `EveningLight`.
 - **2027-01-02 · What sets a stall apart is data on it** (Claude). Serving time, how much it satisfies, whether people want a seat, how far off it is seen and how its queue stands are in the `Catalogue`, and the rules ask for those, never for a name. Easy to change.
 - **2027-01-02 · Taiyaki ¥400 a stall and ¥20 each, shooting ¥1,200 and ¥50, toys and masks ¥700 and ¥25** (Claude). Measured in four spots: toys and taiyaki pay back first on a street, taiyaki and ramen in a dim spot by the gate, the gallery in a far dark corner. At ¥40, toys were the best buy nearly everywhere. Easy to change: it is in `Catalogue`.
 - **2027-01-02 · Toys and masks only sell to people who have eaten or played, also on their way home** (Claude). Nobody else on the way home stops for anything. A toy stall alone sells nothing: its line in the toolbar, its report and the summary say what is missing. With any food or game stall around, its report is about its spot. Easy to change: it is in `MarketNight`.

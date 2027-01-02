@@ -23,7 +23,13 @@
   `people` in `tools/screenshot.sh` shows thirty of them in every pose. Keep enough light clothes: dark ones sink into the night.
 - The ground is in `tools/art/ground.py`. A kind's tiles run on into each other, so noise has to
   start over at the edge of its patch. Keep large areas calm.
-- `--faces <folder>` also saves which way each pixel faces. The game doesn't use that yet (#46).
+- **Lamps light the sides that face them.** The painter saves which way each pixel faces: for things in
+  `sides/`, for visitors in the green and blue of `people.png`. `LampWays` says where the light on a spot
+  comes from, one way for all lamps together, and `MarketSenses` alone how much there is. The ground keeps
+  that as it is. A mirrored picture needs its sides mirrored: see `EveningLight.standing_mirrored`.
+- Shadows are shapes that `ShadowView` lays on the ground, so don't paint any. White things take a paler sky
+  and lamp than the rest (`PALE_SKY`, `PALE_LAMP`): after changing a light's colour, look at white cloth near closing.
+- `time` in `tools/screenshot.sh` measures a frame. Run it in turns with main: other programs change it a lot.
 - Only the gate and a stall's one main sign carry writing. The characters are in `tools/art/signs.py`,
   drawn by hand. Only real words that suit their sign. Look at each at the size a player sees, from
   both sides and in both sets: strokes run together when slanted, a roof can cut off the top one,
