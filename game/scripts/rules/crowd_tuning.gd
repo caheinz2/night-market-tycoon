@@ -114,8 +114,10 @@ const WAIT_FREELY := 6.0
 const HAPPY_FROM := 0.8
 
 # Word of mouth, from one evening to the next
-## The most people to expect. A few more can come, as on any evening.
+## The most people to expect on the smallest lot. A few more can come, as on any evening.
 const MOST_VISITORS := 120
+## How many more for each cell of land bought: see Land.most_visitors.
+const VISITORS_PER_NEW_CELL := 0.5
 ## The average mood that keeps the crowd as it is.
 const MOOD_SPREADS_WORD := 0.72
 ## How many more people come for each whole point of mood above that, and how

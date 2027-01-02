@@ -15,6 +15,9 @@ func _init() -> void:
 		quit(1)
 		return
 	var suite: Object = script.new()
-	var problem: String = suite.random_changes(nights, first_seed)
-	print("%d nights from seed %d: %s" % [nights, first_seed, "no problem reported" if problem == "" else "FAILED, " + problem])
-	quit(0 if problem == "" else 1)
+	var failed := false
+	for size: Vector2i in [Land.SMALLEST, Land.LARGEST]:
+		var problem: String = suite.random_changes(nights, first_seed, size)
+		print("%d nights from seed %d on %d×%d: %s" % [nights, first_seed, size.x, size.y, "no problem reported" if problem == "" else "FAILED, " + problem])
+		failed = failed or problem != ""
+	quit(1 if failed else 0)

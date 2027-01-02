@@ -803,22 +803,27 @@ func test_people_walled_in_still_get_out() -> String:
 
 ## Changes the layout at random all through many nights, right to the end.
 func test_random_changes_never_leave_anyone_stuck() -> String:
-	return random_changes(8)
+	return random_changes(5)
+
+
+func test_nor_on_the_largest_lot() -> String:
+	return random_changes(1, 0, Land.LARGEST)
 
 
 ## Also run over many more nights by tools/fiddle-nights.sh.
-func random_changes(nights: int, first_seed := 0) -> String:
+func random_changes(nights: int, first_seed := 0, size := Land.SMALLEST) -> String:
 	var changes := 0
 	for random_seed in range(first_seed, first_seed + nights):
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 1000 + random_seed
 		# From a few big changes to constant fiddling, on open and packed lots.
 		var chance := rng.randf_range(0.01, 0.15)
-		var most_items := rng.randi_range(15, 90)
-		var layout := MarketLayout.new()
+		# As dense on a larger lot, and with as many people as it can have.
+		var most_items := rng.randi_range(15, 90) * size.x * size.y / (Land.SMALLEST.x * Land.SMALLEST.y)
+		var layout := MarketLayout.new(size)
 		for i in most_items:
 			_change_something(layout, rng, most_items)
-		var night := _night(layout, random_seed)
+		var night := _night(layout, random_seed, Land.most_visitors(size) - WordOfMouth.USUAL if size != Land.SMALLEST else 0)
 		var still: Dictionary[int, int] = {}
 		# People on a stroll stop longest beside a lantern, where the glow is 0.75.
 		var longest_stop := CrowdTuning.PAUSE[1] * (1.0 + CrowdTuning.LINGER_IN_LIGHT * 0.75) + 1.0
@@ -853,15 +858,15 @@ func random_changes(nights: int, first_seed := 0) -> String:
 			if tally.queued != tally.bought + tally.gave_up + tally.turned_away + tally.went_home or tally.noticed > night.arrived:
 				return "seed %d: the tally of a %s doesn't add up" % [random_seed, tally.type.name]
 	# A single quiet night being replayed is fine; a whole run of them proves little.
-	return "" if nights < 8 or changes > nights * 20 else "only %d changes" % changes
+	return "" if nights < 5 or changes > nights * 20 else "only %d changes" % changes
 
 
 # --- Helpers ---
 
-func _night(layout: MarketLayout, random_seed := 1) -> MarketNight:
+func _night(layout: MarketLayout, random_seed := 1, extra := 0) -> MarketNight:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = random_seed
-	return MarketNight.new(layout, rng)
+	return MarketNight.new(layout, rng, extra)
 
 
 func _one_stall(type_id: StringName, lit := false) -> MarketLayout:
@@ -939,7 +944,7 @@ func _diary(random_seed: int) -> Array:
 func _change_something(layout: MarketLayout, rng: RandomNumberGenerator, most_items: int) -> void:
 	var types := Catalogue.all()
 	var items := layout.items()
-	var cell := Vector2i(rng.randi_range(0, 11), rng.randi_range(0, 11))
+	var cell := Vector2i(rng.randi_range(0, layout.size.x - 1), rng.randi_range(0, layout.size.y - 1))
 	var facing := rng.randi_range(0, 3)
 	var what := rng.randi_range(0, 3)
 	if items.is_empty() or (what <= 1 and items.size() < most_items):

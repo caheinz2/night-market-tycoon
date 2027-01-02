@@ -16,7 +16,7 @@ const KEY_SPEED := 320.0
 ## How far above the toolbar the lot starts at least, in the same units.
 const START_GAP := 10.0
 
-var lot_size := Vector2i(12, 12)
+var lot_size := Land.SMALLEST
 ## How many window pixels a unit is wide and high. One, or an even number: the
 ## full pictures have two pixels to a unit, and would be uneven at 3.
 var pixel_size := 1
@@ -64,6 +64,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			zoom_by(1, button.position)
 		elif button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			zoom_by(-1, button.position)
+
+
+## The lot has another size now. A view the player hasn't moved shows all of it.
+func show_lot(size: Vector2i) -> void:
+	lot_size = size
+	if _at_start:
+		_show_lot()
+	else:
+		_go_to(_center)
 
 
 func look_at_cell(cell: Vector2) -> void:

@@ -35,6 +35,9 @@
 - Each thing in the `Catalogue` has a line, `about`, that says what it does for the market.
   Keep it true to the rules when they change, and to two lines in the panel. Up to eight
   stalls and eight other things fit in the toolbar; `sixteen` in `tools/screenshot.sh` shows that many.
+- The lot has nine possible sizes: see `Land`. Take its size from the layout, never as 12×12, and
+  try what you change on the largest one too. What stands around it asks `Neighbourhood.is_free`
+  whether a place is free at the current size, and stays where it is when the lot grows.
 - Randomness comes from a seeded `RandomNumberGenerator` passed in, so a night can be replayed.
 - Tests are `test_*` methods in `game/tests/test_*.gd`. They return `""` to pass or a message to fail.
   They run in several processes at once and in no fixed order, so a test can't lean on another one.

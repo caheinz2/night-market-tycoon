@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Usage: tools/fiddle-nights.sh [nights, 60] [first seed, 0]
 # Changes the lot at random during many nights and checks that nobody gets
-# stuck. tools/check.sh does the first 8; run this after changing how people
+# stuck, first on the smallest lot and then on the largest with its largest crowd.
+# tools/check.sh does the first 5 and the first 1; run this after changing how people
 # walk, queue or sit, or how changes to the lot are taken in.
 set -euo pipefail
 cd "$(dirname "$0")/../game"

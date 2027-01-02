@@ -12,7 +12,8 @@ class Sample:
 	var layout := MarketLayout.new()
 
 
-	func _init(p_name: String, p_watch: StringName, items: Array) -> void:
+	func _init(p_name: String, p_watch: StringName, items: Array, size := Land.SMALLEST) -> void:
+		layout.grow(size)
 		name = p_name
 		watch = p_watch
 		for item: Array in items:
@@ -170,6 +171,65 @@ static func single_tricks() -> Array[Sample]:
 		Sample.new("only benches", &"takings", stalls + benches + _paths(0, 2, 5)),
 		Sample.new("only paths", &"takings", stalls + _paths(0, 12, 5) + _paths(0, 12, 6) + _paths(0, 12, 7)
 				+ _paths(0, 12, 3) + _paths(0, 12, 9) + _paths(0, 12, 2) + _paths(0, 12, 10) + _paths(0, 6, 1)),
+	]
+
+
+## Two lanes and a way between them on all the land there is, and the same stalls,
+## lanterns and benches crammed into the smallest lot. What is saved on paths isn't
+## spent: there is no room for anything else.
+static func large_and_crammed() -> Array[Sample]:
+	var large := _paths(0, 19, 5) + _paths(0, 19, 6) + _paths(1, 19, 14) + _paths(1, 19, 15)
+	for y in range(7, 14):
+		large += _paths(9, 11, y)
+	large += [
+		[&"yakitori", 2, 4, DOWN], [&"goldfish", 7, 4, DOWN], [&"ramen", 13, 4, DOWN],
+		[&"ramen", 4, 8, UP], [&"yakitori", 13, 8, UP],
+		[&"goldfish", 3, 13, DOWN], [&"yakitori", 12, 13, DOWN],
+		[&"ramen", 6, 17, UP], [&"goldfish", 13, 17, UP],
+	]
+	for cell: Vector2i in [Vector2i(4, 4), Vector2i(9, 4), Vector2i(12, 4), Vector2i(3, 8), Vector2i(8, 8), Vector2i(15, 8), Vector2i(17, 4),
+			Vector2i(8, 11), Vector2i(5, 13), Vector2i(14, 13), Vector2i(8, 17), Vector2i(12, 17), Vector2i(2, 17), Vector2i(17, 17)]:
+		large.append([&"lantern", cell.x, cell.y])
+	for cell: Vector2i in [Vector2i(5, 4), Vector2i(6, 4), Vector2i(11, 4), Vector2i(15, 4), Vector2i(16, 4), Vector2i(7, 13), Vector2i(8, 13), Vector2i(15, 13)]:
+		large.append([&"bench", cell.x, cell.y, DOWN])
+	for cell: Vector2i in [Vector2i(6, 8), Vector2i(7, 8), Vector2i(12, 8), Vector2i(16, 8), Vector2i(4, 17), Vector2i(5, 17), Vector2i(10, 17), Vector2i(11, 17)]:
+		large.append([&"bench", cell.x, cell.y, UP])
+	var crammed := _paths(0, 12, 5) + _paths(0, 12, 6) + _paths(3, 12, 10) + _paths(3, 12, 1) + [
+		[&"yakitori", 1, 4, DOWN], [&"goldfish", 4, 4, DOWN], [&"ramen", 7, 4, DOWN],
+		[&"ramen", 1, 8, UP], [&"goldfish", 4, 8, UP], [&"yakitori", 7, 8, UP],
+		[&"yakitori", 4, 9, DOWN], [&"goldfish", 7, 9, DOWN], [&"ramen", 7, 2, UP],
+	]
+	for cell: Vector2i in [Vector2i(0, 4), Vector2i(3, 4), Vector2i(6, 4), Vector2i(9, 4), Vector2i(0, 8), Vector2i(3, 8), Vector2i(6, 8), Vector2i(9, 8),
+			Vector2i(6, 9), Vector2i(9, 9), Vector2i(3, 11), Vector2i(8, 11), Vector2i(6, 2), Vector2i(9, 2)]:
+		crammed.append([&"lantern", cell.x, cell.y])
+	for cell: Vector2i in [Vector2i(10, 4), Vector2i(11, 4), Vector2i(3, 2), Vector2i(4, 2)]:
+		crammed.append([&"bench", cell.x, cell.y, DOWN if cell.y == 4 else UP])
+	for cell: Vector2i in [Vector2i(10, 8), Vector2i(11, 8), Vector2i(4, 11), Vector2i(5, 11), Vector2i(6, 11), Vector2i(7, 11), Vector2i(9, 11), Vector2i(10, 11),
+			Vector2i(1, 9), Vector2i(2, 9), Vector2i(5, 2), Vector2i(10, 2)]:
+		crammed.append([&"bench", cell.x, cell.y, DOWN if cell.y == 9 else UP])
+	return [
+		Sample.new("crammed into 12×12", &"takings", crammed),
+		Sample.new("lanes on 20×20", &"takings", large, Land.LARGEST),
+	]
+
+
+## A stall on the largest lot that can't be seen from the street with the others.
+static func out_of_the_way() -> Array[Sample]:
+	var market := _paths(0, 12, 5) + _paths(0, 12, 6) + [
+		[&"yakitori", 3, 4, DOWN], [&"ramen", 7, 4, DOWN], [&"lantern", 5, 4], [&"lantern", 9, 4],
+		[&"bench", 2, 4, DOWN], [&"bench", 6, 4, DOWN], [&"goldfish", 6, 17, UP],
+	]
+	var path := []
+	for y in range(7, 17):
+		path += _paths(6, 8, y)
+	var at_stall := [[&"lantern", 5, 17]]
+	var on_the_way := [[&"lantern", 5, 9], [&"lantern", 8, 13]]
+	return [
+		Sample.new("nothing leads there", &"goldfish", market, Land.LARGEST),
+		Sample.new("a path to it", &"goldfish", market + path, Land.LARGEST),
+		Sample.new("a lantern beside it", &"goldfish", market + at_stall, Land.LARGEST),
+		Sample.new("three lanterns, no path", &"goldfish", market + at_stall + on_the_way, Land.LARGEST),
+		Sample.new("a path and three lanterns", &"goldfish", market + path + at_stall + on_the_way, Land.LARGEST),
 	]
 
 

@@ -166,6 +166,18 @@ func remove_selected() -> void:
 		changed.emit()
 
 
+## Buys a strip of land beside the lot. Returns false if it isn't for sale (any
+## more), or costs more than there is.
+func buy_land(offer: Land.Offer) -> bool:
+	for current in Land.offers(layout.size):
+		if current.size_then == offer.size_then and purse.can_afford(current.cost):
+			# Paying tells everyone to look again, so the land has to be there by then.
+			layout.grow(current.size_then)
+			purse.pay(current.cost)
+			return true
+	return false
+
+
 ## Whether the selected item has a front to turn.
 func can_turn() -> bool:
 	var item := layout.find(selected)

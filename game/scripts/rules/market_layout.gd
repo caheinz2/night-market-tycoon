@@ -18,7 +18,7 @@ var _ground: Dictionary[Vector2i, PlacedItem] = {}
 var _next_id := 1
 
 
-func _init(p_size := Vector2i(12, 12)) -> void:
+func _init(p_size := Land.SMALLEST) -> void:
 	size = p_size
 
 
@@ -129,6 +129,13 @@ func front_cells(id: int) -> Array[Vector2i]:
 			if is_inside(ahead):
 				front.append(ahead)
 	return front
+
+
+## Adds land. Everything stays where it is, so this can't make the lot smaller.
+func grow(to: Vector2i) -> void:
+	if to != size and to == to.max(size):
+		version += 1
+		size = to
 
 
 ## The same things with the same ids, to try something out on.

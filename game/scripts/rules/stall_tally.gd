@@ -4,6 +4,10 @@ extends RefCounted
 ## Everyone who queued ends up in exactly one of bought, gave_up,
 ## turned_away and went_home.
 
+## A lantern beside a stall brings people from about this far, in cells: they
+## choose where to stroll among places nearby. Measured in replayed nights.
+const LANTERN_DRAWS_FROM := 8.0
+
 var type: ItemType
 ## Different people, however often each of them noticed it.
 var noticed := 0
@@ -31,6 +35,7 @@ var spot: StallSpot
 
 # People by visitor id, unlike the visits above.
 var _near: Dictionary[int, bool] = {}
+var _in_reach: Dictionary[int, bool] = {}
 var _noticed_by: Dictionary[int, bool] = {}
 var _queued_by: Dictionary[int, bool] = {}
 var _buyers: Dictionary[int, bool] = {}
@@ -70,6 +75,10 @@ func add_put_off_by_queue(visitor_id: int) -> void:
 
 func add_near(visitor_id: int) -> void:
 	_near[visitor_id] = true
+
+
+func add_in_reach(visitor_id: int) -> void:
+	_in_reach[visitor_id] = true
 
 
 ## Someone looked around and missed it, with this chance to notice it, and these
@@ -113,6 +122,13 @@ func would_have_noticed(change: StallSpot.Change) -> float:
 ## or noticed it from farther away.
 func people_near() -> int:
 	var people := _near.duplicate()
+	people.merge(_noticed_by)
+	return people.size()
+
+
+## How many different people a lantern beside it could have drawn, or didn't need to.
+func people_in_reach() -> int:
+	var people := _in_reach.duplicate()
 	people.merge(_noticed_by)
 	return people.size()
 
