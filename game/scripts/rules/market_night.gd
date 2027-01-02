@@ -179,6 +179,16 @@ func _arrive() -> void:
 
 ## One step for one visitor. Returns true once they have left.
 func _act(visitor: Visitor) -> bool:
+	# What most people do in most steps: walk on to the next cell on a stroll, with
+	# nothing to decide before they get there.
+	if (visitor.doing == Doing.STROLLING and visitor.next_cell != Visitor.NOWHERE and (_steps + visitor.id) % STEPS_TO_LOOK != 0
+			and _time < visitor.leave_at and _time < visitor.bored_at and _time < CrowdTuning.HEAD_HOME[0]
+			and (_time < visitor.food_until or visitor.food == &"")):
+		var target := Vector2(visitor.next_cell) + visitor.lane
+		var reach := visitor.speed * CrowdTuning.STEP
+		if visitor.pos.distance_to(target) > reach:
+			visitor.pos = visitor.pos.move_toward(target, reach)
+			return false
 	if visitor.food != &"" and _time >= visitor.food_until:
 		visitor.food = &""
 	if visitor.doing == Doing.GOING_TO_STALL and not is_open():
@@ -250,7 +260,7 @@ func _look_around(visitor: Visitor, only_goods := false) -> void:
 		visitor.stay_interested(_time)
 		tallies[stall.id].add_noticed(visitor.id)
 		_report(CrowdEvent.Kind.NOTICED, visitor, stall.id)
-	_keep_look(visitor, caught, only_goods)
+	_looks.add(visitor.id, pos, _senses, known, caught, only_goods)
 	if not caught.is_empty():
 		# The look that is kept still needs what they knew before.
 		visitor.known = known.duplicate()
@@ -258,17 +268,6 @@ func _look_around(visitor: Visitor, only_goods := false) -> void:
 			visitor.known[id] = true
 	if only_goods or (visitor.doing == Doing.STROLLING and visitor.food == &""):
 		_choose_stall(visitor, only_goods)
-
-
-func _keep_look(visitor: Visitor, caught: Array[int], only_goods: bool) -> void:
-	var around := WeighedLooks.Around.new()
-	around.visitor_id = visitor.id
-	around.from = visitor.pos
-	around.senses = _senses
-	around.knew = visitor.known
-	around.caught = caught
-	around.only_goods = only_goods
-	_looks.add(around)
 
 
 func _choose_stall(visitor: Visitor, only_goods := false) -> void:
@@ -302,11 +301,8 @@ func _worth(visitor: Visitor, stall: AttendedItem) -> float:
 func _worth_without_queue(visitor: Visitor, stall: AttendedItem) -> float:
 	if stall.line.is_empty():
 		return 0.0
-	var here := visitor.cell()
-	if not _map.can_walk(here, stall.line[0]):
-		return 0.0
-	return (_wish(visitor, stall.type)
-			- _map.distance(here, stall.line[0]) * CrowdTuning.WALK_DISLIKE)
+	var walk := _map.distance(visitor.cell(), stall.line[0])
+	return 0.0 if walk >= WalkMap.FAR else _wish(visitor, stall.type) - walk * CrowdTuning.WALK_DISLIKE
 
 
 ## How much someone would like to have been there, wherever it is.
@@ -341,9 +337,6 @@ func _stroll(visitor: Visitor) -> void:
 		_go_home(visitor)
 		return
 	if _time < visitor.busy_until:
-		return
-	# What most people do in most steps. The rest can wait until they get there.
-	if visitor.next_cell != Visitor.NOWHERE and _keeps_walking(visitor):
 		return
 	# Nobody lingers in a place that has been closed off around them.
 	if not _map.leads_out(visitor.cell()):
@@ -466,10 +459,8 @@ func _look_for_seat(visitor: Visitor) -> void:
 	for bench: AttendedItem in _benches.values():
 		if bench.line.is_empty() or bench.people.size() >= CrowdTuning.SEATS_PER_BENCH:
 			continue
-		if not _map.can_walk(visitor.cell(), bench.line[0]):
-			continue
 		var distance := _map.distance(visitor.cell(), bench.line[0])
-		if distance <= best_distance:
+		if distance < WalkMap.FAR and distance <= best_distance:
 			best = bench
 			best_distance = distance
 	# They only weigh up the nearest one. With a chance for each, a pile of
@@ -489,7 +480,7 @@ func _rest_nearby(visitor: Visitor) -> void:
 	var best: AttendedItem = null
 	var best_distance := CrowdTuning.REST_WALK
 	for bench: AttendedItem in _benches.values():
-		if bench.line.is_empty() or not bench.people.is_empty() or not _map.can_walk(visitor.cell(), bench.line[0]):
+		if bench.line.is_empty() or not bench.people.is_empty():
 			continue
 		var distance := _map.distance(visitor.cell(), bench.line[0])
 		if distance <= best_distance:
@@ -560,6 +551,8 @@ func _walk_out(visitor: Visitor) -> bool:
 
 ## Moves someone one step towards a place. Returns true once they are there.
 func _walk(visitor: Visitor, to: Vector2, map := _map) -> bool:
+	if visitor.pos == to and visitor.next_cell == Visitor.NOWHERE:
+		return true
 	var goal := Vector2i(to.round())
 	if goal != visitor.goal_cell:
 		visitor.goal_cell = goal
@@ -593,16 +586,6 @@ func _follow(visitor: Visitor, map: WalkMap, goal: Vector2i, to: Vector2) -> boo
 			return true
 		visitor.next_cell = Visitor.NOWHERE
 	return false
-
-
-## Moves someone on towards their next cell, unless they get there in this step.
-func _keeps_walking(visitor: Visitor) -> bool:
-	var target := Vector2(visitor.next_cell) + visitor.lane
-	var reach := visitor.speed * CrowdTuning.STEP
-	if visitor.pos.distance_to(target) <= reach:
-		return false
-	visitor.pos = visitor.pos.move_toward(target, reach)
-	return true
 
 
 # --- Changes to the layout ---

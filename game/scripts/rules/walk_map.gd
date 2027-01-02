@@ -180,8 +180,8 @@ func is_paved(cell: Vector2i) -> bool:
 
 
 func can_walk(from: Vector2i, to: Vector2i) -> bool:
-	var region := _region[_index(from)]
-	return region != -1 and region == _region[_index(to)]
+	var region := _region[from.y * _size.x + from.x]
+	return region != -1 and region == _region[to.y * _size.x + to.x]
 
 
 ## Whether someone anywhere in one cell can walk straight to anywhere in the other.
@@ -229,9 +229,13 @@ func next_on(route: Route, from: Vector2i) -> Vector2i:
 	return Visitor.NOWHERE if next == -1 else _cell(next)
 
 
-## How far it feels, in cells of path.
+## How far it feels, in cells of path, or FAR if there is no way there.
 func distance(from: Vector2i, to: Vector2i) -> float:
-	return route_to(to, from).distance[_index(from)]
+	var here := from.y * _size.x + from.x
+	# An old route may not know yet that they have been cut off from each other.
+	if _region[here] == -1 or _region[here] != _region[to.y * _size.x + to.x]:
+		return FAR
+	return route_to(to, from).distance[here]
 
 
 func _index(cell: Vector2i) -> int:
