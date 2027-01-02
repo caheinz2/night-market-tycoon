@@ -1,0 +1,182 @@
+"""Paints the game's art: python3 tools/art/paint.py
+
+Writes every picture to game/art/ twice, full size and half size in small/, and
+where each one goes to game/scripts/view/art_places.gd. Needs Python with numpy and Pillow.
+With nothing changed, the same pictures come out again.
+
+    --check            only say whether the files are what the tool would make
+    --faces <folder>   also save, outside the game, which way each pixel faces:
+                       x, y and z as red, green and blue, with -1 to 1 as 0 to 255
+    --sheet <file>     also put everything in one picture, to look at
+"""
+import argparse
+import pathlib
+import sys
+import numpy as np
+from PIL import Image
+import ground
+import looks
+import things
+from materials import Materials
+from painter import Painter
+
+GAME = pathlib.Path(__file__).parents[2] / "game"
+ART, PLACES = GAME / "art", GAME / "scripts/view/art_places.gd"
+FULL, SMALL = 2, 1  # Pixels to a unit.
+GLOW = 254  # As SolidModel.GLOW_ALPHA.
+CELL = 32
+
+
+class Thing:
+    """Something to paint. `model` draws it with its front at the largest y, on `size` units of
+    ground. `small` is a simpler model for the half-size set, where the same one falls apart.
+    `facings` are those of Facing in the game; None is for what looks the same from all sides."""
+
+    def __init__(self, name, model, small=None, size=(CELL, CELL), facings=None, tall=70, margin=1):
+        self.name, self.model, self.small = name, model, small or model
+        self.size, self.facings, self.tall, self.margin = size, facings, tall, margin
+
+
+THINGS = [
+    Thing("bench", things.bench, things.small_bench, facings=(0, 1, 2, 3)),
+    Thing("lantern", things.lantern, things.small_lantern, margin=3),  # Room to sway.
+    Thing("fence", things.fence, things.small_fence, facings=(0, 1)),
+]
+
+
+def paint_thing(thing, facing, scale):
+    """Its picture, its faces, and where its corner goes from the middle of its first cell."""
+    w, d = thing.size
+    turns = (facing - 1) % 4 if facing is not None else 0
+    reach = w + d
+    left_top = (-reach, -thing.tall)
+    p = Painter(2 * reach * scale, (reach + thing.tall + 8) * scale, scale, left_top)
+    # Turned clockwise, and back to where its smallest x and y are 0.
+    p.begin([(0, 0), (d, 0), (w, d), (0, w)][turns], 90 * turns)
+    (thing.model if scale == FULL else thing.small)(Materials(p))
+    color, there = looks.painted(p) * looks.DUSK ** ~p.glow[..., None], p.depth > -1e8
+    rows, columns = np.flatnonzero(there.any(1)), np.flatnonzero(there.any(0))
+    if rows[0] == 0 or columns[0] == 0 or rows[-1] == p.h - 1 or columns[-1] == p.w - 1:
+        sys.exit(f"{thing.name} doesn't fit: give it a larger `tall`")
+    # Whole units, so that the two sets cover the same spots.
+    low = [int(a[0] // scale - thing.margin) * scale for a in (rows, columns)]
+    high = [int(a[-1] // scale + 1 + thing.margin) * scale for a in (rows, columns)]
+    cut = (slice(max(0, low[0]), high[0]), slice(max(0, low[1]), high[1]))
+    alpha = np.where(there, np.where(p.glow, GLOW, 255), 0)
+    place = (left_top[0] + cut[1].start // scale, left_top[1] + cut[0].start // scale - CELL // 2)
+    return _pixels(color, alpha)[cut], _pixels((p.normal + 1) / 2, there * 255)[cut], place
+
+
+def paint_sheet(tiles, columns, m):
+    h, w = tiles[0].h, tiles[0].w
+    rows = -(-len(tiles) // columns)
+    out = np.zeros((rows * h, columns * w, 4), np.uint8)
+    faces = out.copy()
+    for i, tile in enumerate(tiles):
+        at = (slice(i // columns * h, (i // columns + 1) * h), slice(i % columns * w, (i % columns + 1) * w))
+        alpha = tile.keep.reshape(h, w) * 255
+        out[at] = _pixels(tile.color().reshape(h, w, 3) * looks.DUSK, alpha)
+        faces[at] = _pixels((tile.normal.reshape(h, w, 3) + 1) / 2, alpha)
+    return out, faces
+
+
+def _pixels(color, alpha):
+    pixels = np.dstack([np.clip(color * 255 + 0.5, 0, 255), alpha]).astype(np.uint8)
+    pixels[pixels[..., 3] == 0] = 0
+    return pixels
+
+
+def _on_diamond(tiles):
+    for tile in tiles:
+        tile.keep = tile.keep & (tile.inside_x >= 0) & (tile.inside_x < CELL) & (tile.inside_y >= 0) & (tile.inside_y < CELL)
+    return tiles
+
+
+def paint_all(scale):
+    """Pictures by name, and the places of those that stand."""
+    m = Materials(Painter(1, 1, scale, (0, 0)))
+    made = {
+        "ground": paint_sheet(ground.tiles(m) + ground.grass_edges(m), ground.COLUMNS, m),
+        "path": paint_sheet(_on_diamond(ground.path_tiles(m)), 4, m),
+    }
+    places = {}
+    for thing in THINGS:
+        for facing in thing.facings or (None,):
+            name = thing.name if facing is None else f"{thing.name}-{facing}"
+            picture, faces, places[name] = paint_thing(thing, facing, scale)
+            made[name] = picture, faces
+    return made, places
+
+
+def write_places(places):
+    """`places` by set."""
+    lines = ["class_name ArtPlaces", "extends RefCounted", "## Made by tools/art/paint.py: don't change it here.", "",
+             "## Where the top left of each picture goes, in units from the middle of the thing's first cell."]
+    for name, of in places.items():
+        lines += [f"const {name}: Dictionary[String, Vector2] = {{"]
+        lines += [f'\t"{key}": Vector2({x}, {y}),' for key, (x, y) in of.items()] + ["}"]
+    return "\n".join(lines) + "\n"
+
+
+def save(pixels, path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(pixels).save(path, optimize=True)
+    settings = path.with_name(path.name + ".import")
+    if not settings.exists():
+        # As an Image, which the game can look at without asking the graphics card for it
+        # back. Godot fills in the rest the first time.
+        settings.write_text('[remap]\n\nimporter="image"\n')
+
+
+def main():
+    options = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    options.add_argument("--check", action="store_true")
+    options.add_argument("--faces", type=pathlib.Path)
+    options.add_argument("--sheet", type=pathlib.Path)
+    options = options.parse_args()
+    pictures, faces, places = {}, {}, {}
+    for scale, folder, name in ((FULL, "", "FULL"), (SMALL, "small/", "SMALL")):
+        made, places[name] = paint_all(scale)
+        for key, (picture, facing) in made.items():
+            pictures[f"{folder}{key}.png"], faces[f"{folder}{key}.png"] = picture, facing
+    code = write_places(places)
+    if options.faces:
+        for name, pixels in faces.items():
+            (options.faces / name).parent.mkdir(parents=True, exist_ok=True)
+            Image.fromarray(pixels).save(options.faces / name)
+    if options.sheet:
+        _sheet(pictures).save(options.sheet)
+    there = {str(f.relative_to(ART)) for f in ART.rglob("*.png")}
+    if options.check:
+        old = [name for name, pixels in pictures.items() if name not in there
+               or not np.array_equal(np.asarray(Image.open(ART / name).convert("RGBA")), pixels)]
+        old += sorted(there - set(pictures)) + ([PLACES.name] if not PLACES.exists() or PLACES.read_text() != code else [])
+        sys.exit("not what the tool makes: " + ", ".join(old) if old else None)
+    for name in there - set(pictures):
+        (ART / name).unlink()
+        (ART / (name + ".import")).unlink(missing_ok=True)
+    for name, pixels in pictures.items():
+        save(pixels, ART / name)
+    PLACES.write_text(code)
+    print(f"{len(pictures)} pictures in {ART}")
+
+
+def _sheet(pictures):
+    """Everything that stands, full size above half size, at 4x and 8x."""
+    rows = []
+    for small in (False, True):
+        row = [Image.fromarray(a) for name, a in pictures.items() if name.startswith("small/") == small and "ground" not in name and "path" not in name]
+        rows.append([a.resize((a.width * (8 if small else 4), a.height * (8 if small else 4)), Image.NEAREST) for a in row])
+    sheet = Image.new("RGB", (max(sum(a.width + 10 for a in r) for r in rows), sum(max(a.height for a in r) + 10 for r in rows)), (90, 75, 85))
+    y = 0
+    for row in rows:
+        x = 0
+        for a in row:
+            sheet.paste(a, (x, y), a)
+            x += a.width + 10
+        y += max(a.height for a in row) + 10
+    return sheet
+
+
+if __name__ == "__main__":
+    main()

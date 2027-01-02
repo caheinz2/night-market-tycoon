@@ -68,8 +68,8 @@ def _tones(p):
     return drawn, np.where(drawn, p.tone - FIXED, p.tone)
 
 
-def game_light(p, sky, light_path):
-    """Version 1 and 2: painted light, then the game's own evening light over the whole thing."""
+def painted(p):
+    """The colours of every pixel before any evening light, which the game adds."""
     drawn, tone = _tones(p)
     sun = np.array([0.10, 0.50, 0.86])
     facing = (p.normal * sun).sum(-1)
@@ -81,7 +81,12 @@ def game_light(p, sky, light_path):
     tone = np.where(inner & ~drawn & ~p.glow, tone - 1.3, tone)
     # Coloured outlines: the thing's own darkest shades, lighter where light falls.
     tone = np.where(rim & ~drawn, np.where(p.glow, tone - 1.0, np.minimum(tone - 1.6, -1.6 + (p.normal[..., 2] > 0.6) * 0.8)), tone)
-    color = indexed(p, tone)
+    return indexed(p, tone)
+
+
+def game_light(p, sky, light_path):
+    """Version 1 and 2 of the trial: painted light, then the game's own evening light over the whole thing."""
+    color = painted(p)
     at = p.positions()
     flat = p.thing == 0
     light = lot_light(light_path, np.where(flat, at[..., 0], p.foot[..., 0] + (at[..., 0] - at[..., 1] - p.foot[..., 0] + p.foot[..., 1]) / 2),
