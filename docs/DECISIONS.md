@@ -2,6 +2,8 @@
 
 Newest first. Each entry: date, what was decided, why, who decided, and how hard it is to undo.
 
+- **2027-01-01 · What there is to know is in the top left corner, what there is to press in the top right** (Claude). The lot's farthest corner comes up between them at 1080p, where one bar used to cover it while the market was open. Replaces the price named in "The view starts a little low on a 1080p screen" below. Easy to change: it is in `NightUi`.
+- **2027-01-01 · A selected thing that nobody can use says so instead of what else can be clicked there** (Claude). With both, the panel reached up to the lot. Clicking again still works, and the line is back once the thing can be used. What removing it gives back moved up beside its name. Easy to change.
 - **2027-01-01 · Art with twice the detail: 128×64 tiles, one pixel to one at 1080p** (PM guess after the trial in #41; the owner has been shown the pictures). It was clearly sharper than today, while better drawing at today's size was not. At full size it looks less like visible pixels and more like a management game of the late nineties. Nothing is redrawn until 0.2.0 is out. Replaces the 1280×720 entry below. Hard to undo once redrawn.
 - **2027-01-01 · Lit sides, shadows and stronger lamplight come as a step of their own** (PM guess). Someone who saw unlabelled pictures liked them best, but they cost more and weren't tried in the game. The flat light stays if #46 isn't clearly better. Where light reaches still comes from the rules; only its strength on screen changes. Easy to change.
 - **2027-01-01 · The visitors move from 0.2.0 to 0.3.0** (PM guess). The style is known now, and they would otherwise be drawn twice. The owner doesn't review 0.2.0. Easy to change.

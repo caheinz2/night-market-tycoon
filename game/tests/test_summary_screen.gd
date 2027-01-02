@@ -62,6 +62,12 @@ func _go_through() -> String:
 	_key(KEY_DELETE)
 	if _main.layout.find(stall) == null:
 		return "a key reached the lot behind the summary"
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_RIGHT
+	click.pressed = true
+	_root.push_input(click, true)
+	if _main.builder.selected != stall:
+		return "a right click reached the lot behind the summary"
 	ui._age = 0.0
 	_key(NightUi.OPEN_KEY)
 	if _main.evenings.number != 1:
