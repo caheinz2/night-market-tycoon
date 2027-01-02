@@ -5,6 +5,7 @@ const Replay := preload("res://tests/replay.gd")
 const SampleNights := preload("res://tests/sample_nights.gd")
 const STALLS: Array[StringName] = [&"yakitori", &"ramen", &"goldfish"]
 const LATER_STALLS: Array[StringName] = [&"taiyaki", &"shooting", &"toys"]
+const LAST_STALLS: Array[StringName] = [&"ice", &"plants", &"goldfish"]
 
 
 func _init() -> void:
@@ -48,6 +49,8 @@ func _init() -> void:
 					samples.slice(i, i + 3), seeds, first_seed)
 		number += 1
 	_compare("19. Ten of a decoration in one place", SampleNights.ten_of_a_kind(), seeds, first_seed)
+	_compare("20. Shaved ice and potted plants, where they are meant to be and not", SampleNights.quiet_stalls(), seeds, first_seed, LAST_STALLS)
+	_compare("21. The same with decorations around", SampleNights.quiet_and_decorated(), seeds, first_seed, LAST_STALLS)
 	quit()
 
 
@@ -88,19 +91,20 @@ func _spots(title: String, spots: Dictionary[String, Array], seeds: int, first_s
 	print("More takings than without it / nights until the market's share has paid for it / mood.")
 	var header := "%-28s" % ""
 	for type: ItemType in Catalogue.all().filter(func(type: ItemType) -> bool: return type.is_stall()):
-		header += "%-20s" % type.id
+		header += "%-21s" % type.id
 	print(header + "pays back first")
 	for spot in spots:
-		var without := Replay.new(SampleNights.Sample.new(spot, &"", spots[spot][0]).layout, seeds, first_seed)
+		var size: Vector2i = spots[spot][2] if spots[spot].size() > 2 else Land.SMALLEST
+		var without := Replay.new(SampleNights.Sample.new(spot, &"", spots[spot][0], size).layout, seeds, first_seed)
 		var row := "%-28s" % spot
 		var best: ItemType = null
 		var fewest := INF
 		for type: ItemType in Catalogue.all().filter(func(type: ItemType) -> bool: return type.is_stall()):
 			var items: Array = spots[spot][0] + [[type.id] + spots[spot][1]]
-			var replay := Replay.new(SampleNights.Sample.new(spot, &"", items).layout, seeds, first_seed)
+			var replay := Replay.new(SampleNights.Sample.new(spot, &"", items, size).layout, seeds, first_seed)
 			var more := replay.average(&"takings") - without.average(&"takings")
 			var nights := type.cost * 100.0 / (more * Purse.SHARE_PERCENT) if more > 0.0 else INF
-			row += "%-20s" % ("%+5.0f / %4.1f / %.2f" % [more, nights, replay.average(&"mood")])
+			row += "%-21s" % ("%+5.0f / %4.1f / %.2f" % [more, nights, replay.average(&"mood")])
 			if nights < fewest:
 				best = type
 				fewest = nights

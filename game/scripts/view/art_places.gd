@@ -37,6 +37,14 @@ const FULL: Dictionary[String, Vector2] = {
 	"toys-1": Vector2(-30, -79),
 	"toys-2": Vector2(-62, -74),
 	"toys-3": Vector2(-34, -74),
+	"ice-0": Vector2(-68, -73),
+	"ice-1": Vector2(-30, -73),
+	"ice-2": Vector2(-62, -79),
+	"ice-3": Vector2(-36, -79),
+	"plants-0": Vector2(-66, -80),
+	"plants-1": Vector2(-30, -80),
+	"plants-2": Vector2(-61, -70),
+	"plants-3": Vector2(-34, -70),
 	"gate-0": Vector2(-62, -90),
 	"held-yakitori": Vector2(-2, -9),
 	"held-ramen": Vector2(-5, -7),
@@ -44,6 +52,8 @@ const FULL: Dictionary[String, Vector2] = {
 	"held-taiyaki": Vector2(-5, -5),
 	"held-shooting": Vector2(-4, -3),
 	"held-toys": Vector2(-5, -11),
+	"held-ice": Vector2(-5, -8),
+	"held-plants": Vector2(-9, -14),
 }
 const SMALL: Dictionary[String, Vector2] = {
 	"bench-0": Vector2(-26, -39),
@@ -79,6 +89,14 @@ const SMALL: Dictionary[String, Vector2] = {
 	"toys-1": Vector2(-29, -79),
 	"toys-2": Vector2(-61, -73),
 	"toys-3": Vector2(-34, -73),
+	"ice-0": Vector2(-67, -73),
+	"ice-1": Vector2(-29, -73),
+	"ice-2": Vector2(-61, -78),
+	"ice-3": Vector2(-35, -78),
+	"plants-0": Vector2(-65, -80),
+	"plants-1": Vector2(-30, -80),
+	"plants-2": Vector2(-60, -70),
+	"plants-3": Vector2(-34, -70),
 	"gate-0": Vector2(-61, -90),
 	"held-yakitori": Vector2(-1, -9),
 	"held-ramen": Vector2(-5, -7),
@@ -86,6 +104,8 @@ const SMALL: Dictionary[String, Vector2] = {
 	"held-taiyaki": Vector2(-4, -5),
 	"held-shooting": Vector2(-4, -3),
 	"held-toys": Vector2(-4, -11),
+	"held-ice": Vector2(-5, -8),
+	"held-plants": Vector2(-9, -13),
 }
 ## Where smoke leaves it, counted in the same way.
 const VENTS: Dictionary[String, Vector2] = {

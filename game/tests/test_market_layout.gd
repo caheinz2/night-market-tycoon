@@ -14,6 +14,8 @@ func test_catalogue_matches_the_design() -> String:
 		["taiyaki", ItemType.Kind.FOOD_STALL, 2, 400, 20],
 		["shooting", ItemType.Kind.GAME_STALL, 2, 1200, 50],
 		["toys", ItemType.Kind.GOODS_STALL, 2, 700, 25],
+		["ice", ItemType.Kind.FOOD_STALL, 2, 450, 25],
+		["plants", ItemType.Kind.GOODS_STALL, 2, 900, 70],
 		["lantern", ItemType.Kind.LIGHT, 1, 100, 0],
 		["bench", ItemType.Kind.SEAT, 1, 80, 0],
 		["path", ItemType.Kind.GROUND, 1, 10, 0],

@@ -31,6 +31,17 @@ var seen_from := 1.0
 var queue_spacing := CrowdTuning.QUEUE_SPACING
 ## Whether its queue only goes straight ahead, so that it needs free cells in front.
 var queues_straight := false
+## Whether its smell draws people.
+var smells := false
+## If more than 0, people want it the warmer they have become, instead of from hunger, and
+## most of all after this many seconds at the market.
+var wanted_after := 0.0
+## How many times as much people dislike walking to it as to other stalls.
+var walk_dislike := 1.0
+## How much people want it, compared with other stalls for the same need.
+var appeal := 1.0
+## If more than 0, people of average patience don't stop at it with more others than this around.
+var calm_up_to := 0.0
 
 # What a decoration does. Each has one of these, and the others are 0.
 ## How many times as far off a stall right beside it can be seen.
@@ -60,6 +71,7 @@ func _init(p_id: StringName, p_name: String, p_kind: Kind, p_width: int, p_cost:
 		serve_time = CrowdTuning.SERVE_FOOD if kind == Kind.FOOD_STALL else CrowdTuning.SERVE_GAME
 	if kind == Kind.FOOD_STALL:
 		wants_seat = CrowdTuning.WANTS_SEAT
+		smells = true
 
 
 # These change one thing about a type while it is being made, and return it.
@@ -78,6 +90,29 @@ func as_snack(p_satisfies: float) -> ItemType:
 
 func seen_from_afar(times: float) -> ItemType:
 	seen_from = times
+	return self
+
+
+## For what cools people off. It has no smell.
+func for_the_warm(seconds: float) -> ItemType:
+	wanted_after = seconds
+	smells = false
+	return self
+
+
+## For what people only buy when they are near it anyway.
+func bought_in_passing(times: float) -> ItemType:
+	walk_dislike = times
+	return self
+
+
+func wanted_by_few(p_appeal: float) -> ItemType:
+	appeal = p_appeal
+	return self
+
+
+func needs_calm(people: float) -> ItemType:
+	calm_up_to = people
 	return self
 
 

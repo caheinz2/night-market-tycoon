@@ -26,6 +26,8 @@ var hunger: float
 var fun: float
 ## For something to take home. Only counts once they have bought food or a game.
 var fancy: float
+## How warm they get in the end. See warmth().
+var heat: float
 var patience: float
 ## From what part of the distance that chimes can be heard they follow them.
 var keen_ears: float
@@ -44,6 +46,8 @@ var goal_cell := NOWHERE
 var busy_until := 0.0
 var came_at: float
 var food_until := 0.0
+## When they came, or last cooled off with something they bought.
+var warm_from: float
 var leave_at: float
 var bored_at: float
 ## When it gets too late for them, whatever they still fancy.
@@ -87,7 +91,9 @@ func _init(p_id: int, random_seed: int, now: float) -> void:
 			# From numbers of its own, so that a new stall doesn't change who they are otherwise.
 			taste[type.id] = _own(random_seed, type.id, CrowdTuning.TASTE)
 	fancy = _own(random_seed, &"fancy", CrowdTuning.FANCY)
+	heat = _own(random_seed, &"heat", CrowdTuning.HEAT)
 	came_at = now
+	warm_from = now
 	keen_ears = _own(random_seed, &"ears", CrowdTuning.KEEN_EARS)
 	tired_at = now + CrowdTuning.TIRED_AFTER * patience
 	stay_interested(now)
@@ -97,6 +103,13 @@ static func _own(random_seed: int, what: StringName, limits: Array[float]) -> fl
 	var own := RandomNumberGenerator.new()
 	own.seed = hash("%d %s" % [random_seed, what])
 	return own.randf_range(limits[0], limits[1])
+
+
+## How warm they are. It takes them this many seconds to get as warm as they can, and most of
+## it comes late: after half of that time it is a quarter.
+func warmth(now: float, seconds: float) -> float:
+	var part := minf(1.0, (now - warm_from) / seconds)
+	return heat * part * part
 
 
 func cell() -> Vector2i:

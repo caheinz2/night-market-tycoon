@@ -12,6 +12,9 @@ var line: Array[Vector2i] = []
 var people: Array[Visitor] = []
 ## How many can stand in line. Nobody joins a full one.
 var places := 0
+## The cells around its front, as places in a list of all cells of the lot, row by row. Only
+## for a stall that needs calm.
+var around := PackedInt32Array()
 
 
 func _init(item: PlacedItem) -> void:
@@ -19,6 +22,19 @@ func _init(item: PlacedItem) -> void:
 	type = item.type
 	cell = item.cell
 	facing = item.facing
+
+
+## The cells from where others keep away people who want calm.
+func find_around(layout: MarketLayout) -> void:
+	around.clear()
+	var front := Vector2.ZERO
+	var cells := type.cells(cell, facing)
+	for covered in cells:
+		front += Vector2(covered + Facing.ahead(facing)) / cells.size()
+	for y in layout.size.y:
+		for x in layout.size.x:
+			if front.distance_to(Vector2(x, y)) <= CrowdTuning.AROUND_STALL:
+				around.append(y * layout.size.x + x)
 
 
 func is_where(item: PlacedItem) -> bool:

@@ -53,8 +53,10 @@
 - `StallReport` says why a stall did well or badly. When a new rule decides who notices, queues or
   buys, see that its lines stay true. New advice needs a test that follows it in replayed nights.
 - What sets a stall apart is data on its `ItemType`, set in the `Catalogue`. Rules ask for that or for
-  its kind, never for its id. Parts 12 and 13 of `tools/replay-nights.sh` show whether each still has a
-  spot of its own.
+  its kind, never for its id. Parts 12, 13 and 20 of `tools/replay-nights.sh` show whether each still has a
+  spot of its own, and part 21 what decorations do for shaved ice and plants.
+- Who is around a stall that needs calm is counted for the whole lot at once, at most once a step and only if
+  someone asks: see `MarketNight._is_too_crowded`.
 - A decoration does one thing, also set as data on its `ItemType`. `Decorations` knows who is near enough, and
   `MarketSenses` what a banner does for a stall. Nobody gets the same from two of them that stand together, and they use
   none of a visitor's random numbers, so evenings without any stay as they are. Parts 15 to 18 of the same table

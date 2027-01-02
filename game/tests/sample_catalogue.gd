@@ -1,6 +1,6 @@
 extends RefCounted
 ## Sixteen things to choose from, for trying out the toolbar. Only the real ones
-## are in the game; the others borrow their pictures and make no sense.
+## are in the game; the other borrows its picture and makes no sense.
 
 static var _real: Array[ItemType] = []
 
@@ -9,11 +9,8 @@ static var _real: Array[ItemType] = []
 static func use() -> void:
 	_real = Catalogue.all()
 	var types := Catalogue.all()
-	var food := ItemType.Kind.FOOD_STALL
 	var light := ItemType.Kind.LIGHT
 	for extra: Array in [
-		[&"ice", "Shaved ice", food, 2, 550, 10, &"ramen"],
-		[&"candy", "Candy floss", food, 2, 450, 10, &"yakitori"],
 		[&"string", "String of lights", light, 1, 250, 0, &"lantern"],
 	]:
 		var about := "Something that isn't in the game, made up to see whether there is room."

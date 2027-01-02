@@ -351,6 +351,86 @@ func test_people_on_their_way_home_still_stop_for_toys_only() -> String:
 	return ""
 
 
+func test_ice_is_wanted_late_and_not_thought_of_again_by_those_who_came_too_early() -> String:
+	var night := _night(_one_stall(&"ice"))
+	var visitor := Visitor.new(1, 1, 0.0)
+	visitor.pos = Vector2(4, 6)
+	visitor.heat = 1.0
+	visitor.hunger = 1.0
+	visitor.taste[&"ice"] = 1.0
+	visitor.known[1] = true
+	night._time = 10.0
+	night._choose_stall(visitor)
+	if visitor.doing != Doing.STROLLING or night.tallies[1].people_too_early() != 1:
+		return "after 10 s they are %s, and %d came too early" % [Doing.keys()[visitor.doing], night.tallies[1].people_too_early()]
+	night._time = 60.0
+	night._choose_stall(visitor)
+	if visitor.doing != Doing.STROLLING:
+		return "they turned back for it"
+	visitor.put_off.clear()
+	night._choose_stall(visitor)
+	if visitor.doing != Doing.GOING_TO_STALL:
+		return "after a minute they don't want any"
+	visitor.doing = Doing.BUYING
+	night._sell(visitor)
+	if visitor.hunger != 1.0 or visitor.warmth(60.0, 50.0) != 0.0 or visitor.food != &"ice":
+		return "it should cool them off and leave them hungry"
+	# They want some again later, but that is no longer about coming too early.
+	visitor.doing = Doing.STROLLING
+	night.tallies[1]._queued_by.clear()
+	night.tallies[1]._too_early.clear()
+	night._time = 75.0
+	night._choose_stall(visitor)
+	return "" if night.tallies[1].people_too_early() == 0 else "someone who just had some is said to have come too early"
+
+
+func test_nobody_smells_ice() -> String:
+	var senses := MarketSenses.new(_one_stall(&"ice"))
+	return "" if senses.smell_at(Vector2i(4, 6)) == 0.0 and not senses.stalls[0].smells else "it smells"
+
+
+func test_people_walk_on_from_plants_in_a_crowd_but_not_from_their_queue() -> String:
+	var night := _night(_one_stall(&"plants"))
+	var stall := night._stalls[1]
+	var visitor := Visitor.new(1, 1, 0.0)
+	visitor.pos = Vector2(4, 6)
+	visitor.patience = 1.0
+	visitor.fancy = 1.0
+	visitor.has_bought = true
+	visitor.taste[&"plants"] = 1.4
+	visitor.known[1] = true
+	night.visitors.append(visitor)
+	var limit := int(stall.type.calm_up_to)
+	for i in limit + 1:
+		var other := Visitor.new(i + 2, i + 2, 0.0)
+		other.pos = Vector2(5, 7) if i < limit else Vector2(5, 11)
+		night.visitors.append(other)
+	if night._is_too_crowded(visitor, stall):
+		return "%d others are too many, or someone far off or they themselves are counted" % limit
+	night.visitors[-1].pos = Vector2(5, 7)
+	night._steps += 1
+	night._choose_stall(visitor)
+	if visitor.doing != Doing.STROLLING or night.tallies[1].people_put_off_by_crowd() != 1:
+		return "with one more they are %s" % Doing.keys()[visitor.doing]
+	visitor.put_off.clear()
+	stall.people.append(night.visitors[-1])
+	night._choose_stall(visitor)
+	return "" if visitor.doing == Doing.GOING_TO_STALL else "one of them in the queue still counts as in the way"
+
+
+func test_what_is_around_a_stall_follows_changes_to_the_lot() -> String:
+	var layout := _one_stall(&"plants")
+	var night := _night(layout)
+	for change: Callable in [func() -> void: layout.grow(Vector2i(16, 12)), func() -> void: layout.move(1, Vector2i(8, 8), Facing.UP_LEFT)]:
+		change.call()
+		night.step()
+		var fresh := AttendedItem.new(layout.find(1))
+		fresh.find_around(layout)
+		if night._stalls[1].around != fresh.around:
+			return "on %s, with the stall at %s, it is %s" % [layout.size, layout.find(1).cell, night._stalls[1].around]
+	return ""
+
+
 func test_a_new_stall_in_the_catalogue_changes_nobody() -> String:
 	var before := Visitor.new(1, 77, 0.0)
 	var all := Catalogue.all()
