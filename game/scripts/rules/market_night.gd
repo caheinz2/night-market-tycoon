@@ -21,6 +21,11 @@ var arrived := 0
 var seats_used := 0
 ## How many times someone sat down without food, just to rest.
 var rests := 0
+## How many times someone came over to chimes, and how many people were cheered up
+## and cooled off.
+var followed_chimes := 0
+var cheered := 0
+var refreshed := 0
 ## How each stall did, by item id, including stalls that have been removed.
 var tallies: Dictionary[int, StallTally] = {}
 ## Whether anything on the lot changed after opening.
@@ -36,8 +41,9 @@ var _senses: MarketSenses
 var _pull := PackedFloat64Array()
 var _stalls: Dictionary[int, AttendedItem] = {}
 var _benches: Dictionary[int, AttendedItem] = {}
-# Where each lantern stands, to tell when one is new or has been moved.
-var _lanterns: Dictionary[int, Vector2i] = {}
+var _decorations: Decorations
+# Where each lantern and banner stands, to tell when one is new or has been moved.
+var _eye_catchers: Dictionary[int, Vector2i] = {}
 var _steps := 0
 # Asked for many times a step.
 var _time := 0.0
@@ -47,6 +53,7 @@ var _time := 0.0
 var _coming: Array[Arrival] = []
 var _events: Array[CrowdEvent] = []
 var _moods_of_gone := 0.0
+var _stays_of_gone := 0.0
 var _looks := WeighedLooks.new()
 # Whether the last step took in a change.
 var _was_changed := false
@@ -138,6 +145,11 @@ func average_mood() -> float:
 	return total / arrived
 
 
+## How long those who have left stayed, in seconds.
+func average_stay() -> float:
+	return _stays_of_gone / maxi(1, gone.size())
+
+
 func takings() -> int:
 	var total := 0
 	for tally: StallTally in tallies.values():
@@ -199,6 +211,8 @@ func _act(visitor: Visitor) -> bool:
 	if (_steps + visitor.id) % STEPS_TO_LOOK == 0:
 		if is_open() and visitor.doing != Doing.LEAVING:
 			_look_around(visitor)
+			if visitor.doing == Doing.STROLLING and not _decorations.is_empty():
+				_notice_decorations(visitor)
 		elif _still_buys_goods(visitor):
 			_look_around(visitor, true)
 	match visitor.doing:
@@ -349,6 +363,8 @@ func _stroll(visitor: Visitor) -> void:
 		if visitor.been.size() > CrowdTuning.PLACES_REMEMBERED:
 			visitor.been.pop_front()
 		visitor.stroll_to = Visitor.NOWHERE
+		if visitor.drawn_to != 0 and _arrive_at_decoration(visitor):
+			return
 		var linger := 1.0 + CrowdTuning.LINGER_IN_LIGHT * _senses.glow_at(visitor.cell())
 		visitor.busy_until = time() + visitor.between(CrowdTuning.PAUSE) * linger
 		if is_open() and time() >= visitor.tired_at and visitor.food == &"":
@@ -386,6 +402,67 @@ func _somewhere_to_stroll(visitor: Visitor) -> Vector2i:
 			if _layout.is_inside(here + side) and _map.can_walk(here, here + side):
 				return here + side
 	return best
+
+
+# --- Decorations ---
+
+## Uses none of their random numbers, so that an evening without any stays as it is.
+func _notice_decorations(visitor: Visitor) -> void:
+	if not visitor.was_cheered and _time >= visitor.came_at + CrowdTuning.EYES_FOR_FLOWERS_AFTER:
+		var flowers := _decorations.cheering_at(visitor.cell())
+		if flowers != null:
+			visitor.was_cheered = true
+			cheered += 1
+			visitor.next_cell = Visitor.NOWHERE
+			visitor.busy_until = maxf(visitor.busy_until, _time + CrowdTuning.STOP_TO_LOOK)
+			_report(CrowdEvent.Kind.CHEERED, visitor, flowers.id)
+			_change_mood(visitor, flowers.type.cheers)
+			return
+	if visitor.drawn_to != 0:
+		return
+	if not visitor.was_refreshed and _time >= visitor.tired_at and visitor.food == &"":
+		var tub := _decorations.nearest_refreshing(visitor.pos)
+		if tub != null and _stroll_over(visitor, tub):
+			return
+	var chimes := _decorations.nearest_heard(visitor.pos, visitor.keen_ears, visitor.heard)
+	if chimes != null and _stroll_over(visitor, chimes):
+		_report(CrowdEvent.Kind.HEARD, visitor, chimes.id)
+
+
+## Turns someone on a stroll round to a decoration. Returns false if there is no way.
+func _stroll_over(visitor: Visitor, to: Decorations.Spot) -> bool:
+	if to.around.is_empty():
+		return false
+	var place := to.around[visitor.id % to.around.size()]
+	if not _map.can_walk(visitor.cell(), place):
+		return false
+	visitor.drawn_to = to.id
+	visitor.stroll_to = place
+	visitor.next_cell = Visitor.NOWHERE
+	visitor.busy_until = _time
+	return true
+
+
+## Returns true if they stay there for what it does, and not as anywhere else.
+func _arrive_at_decoration(visitor: Visitor) -> bool:
+	var spot := _decorations.find(visitor.drawn_to)
+	visitor.drawn_to = 0
+	if spot == null or not is_open():
+		return false
+	if spot.type.heard_from > 0.0:
+		# Only now: whoever buys something on the way still hears them afterwards.
+		visitor.heard.append(spot.middle)
+		followed_chimes += 1
+		visitor.busy_until = _time + CrowdTuning.LISTEN_FOR
+		return true
+	visitor.was_refreshed = true
+	refreshed += 1
+	visitor.busy_until = _time + CrowdTuning.COOL_OFF_FOR
+	visitor.tired_at = _time + CrowdTuning.TIRED_AFTER * visitor.patience
+	visitor.leave_at += spot.type.refreshes
+	visitor.bored_at += spot.type.refreshes
+	_report(CrowdEvent.Kind.REFRESHED, visitor, spot.id)
+	return true
 
 
 # --- Stalls ---
@@ -542,6 +619,7 @@ func _walk_out(visitor: Visitor) -> bool:
 	if not visitor.cell() in MarketLayout.GATE:
 		return false
 	_moods_of_gone += visitor.mood
+	_stays_of_gone += _time - visitor.came_at
 	gone.append(visitor)
 	_report(CrowdEvent.Kind.LEFT, visitor)
 	return true
@@ -601,6 +679,7 @@ func _take_in_changes() -> void:
 		blocks = _map.take_in(_layout)
 		_stroll_map.take_in(_layout, _map)
 	_senses = MarketSenses.new(_layout)
+	_decorations = Decorations.new(_layout, _map)
 	_find_pull()
 	for visitor in visitors:
 		# Whoever still can goes on to their next cell, and looks up the new way there.
@@ -611,9 +690,13 @@ func _take_in_changes() -> void:
 			_nudge_aside(visitor)
 		if visitor.stroll_to != Visitor.NOWHERE and not _map.can_walk(visitor.cell(), visitor.stroll_to):
 			visitor.stroll_to = Visitor.NOWHERE
+			visitor.drawn_to = 0
+		if visitor.drawn_to != 0 and not _decorations.is_around(visitor.stroll_to, visitor.drawn_to):
+			visitor.stroll_to = Visitor.NOWHERE
+			visitor.drawn_to = 0
 	_update_attended(_stalls, blocks)
 	_update_attended(_benches, blocks)
-	_show_new_lanterns()
+	_show_new_eye_catchers()
 	for item in _layout.items():
 		if item.type.is_stall() and not _stalls.has(item.id):
 			_stalls[item.id] = AttendedItem.new(item)
@@ -651,20 +734,20 @@ func _find_pull() -> void:
 			i += 1
 
 
-## People look up at a lantern that appears near them. Only for the screen: what
+## People look up at a lantern or banner that appears near them. Only for the screen: what
 ## it does to where they go is decided when they next choose a place.
-func _show_new_lanterns() -> void:
-	var before := _lanterns
-	_lanterns = {}
+func _show_new_eye_catchers() -> void:
+	var before := _eye_catchers
+	_eye_catchers = {}
 	for item in _layout.items():
-		if item.type.kind != ItemType.Kind.LIGHT:
+		if item.type.kind != ItemType.Kind.LIGHT and item.type.shows_off == 0.0:
 			continue
-		_lanterns[item.id] = item.cell
+		_eye_catchers[item.id] = item.cell
 		if before.get(item.id, Visitor.NOWHERE) == item.cell:
 			continue
 		for visitor in visitors:
-			if visitor.doing != Doing.LEAVING and visitor.pos.distance_to(item.middle()) < MarketSenses.light_reach(item.type):
-				_report(CrowdEvent.Kind.SAW_LIGHT, visitor, item.id)
+			if visitor.doing != Doing.LEAVING and visitor.pos.distance_to(item.middle()) < CrowdTuning.LANTERN_REACH:
+				_report(CrowdEvent.Kind.LOOKED_UP, visitor, item.id)
 
 
 ## Drops what was moved or removed, and sends away whoever can't use it now.
@@ -748,6 +831,7 @@ func _let_go(visitor: Visitor) -> void:
 	visitor.doing = Doing.STROLLING
 	visitor.resting = false
 	visitor.item_id = 0
+	visitor.drawn_to = 0
 	visitor.busy_until = time()
 	visitor.stroll_to = Visitor.NOWHERE
 	visitor.next_cell = Visitor.NOWHERE

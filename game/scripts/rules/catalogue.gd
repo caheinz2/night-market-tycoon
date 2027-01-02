@@ -22,6 +22,14 @@ static var _all: Array[ItemType] = [
 			"People sit down near where they bought food, or to rest their feet."),
 	ItemType.new(&"path", "Path", ItemType.Kind.GROUND, 1, 10,
 			"People out for a stroll keep to paths, so lead them past your stalls."),
+	ItemType.new(&"banner", "Striped banner", ItemType.Kind.DECORATION, 1, 100,
+			"Lets people spot a stall right beside it from far off. Nobody lingers.", 0, "banner").showing_off(2.5),
+	ItemType.new(&"chimes", "Wind chimes", ItemType.Kind.DECORATION, 1, 100,
+			"Strollers who hear them come over, even from behind things. They give no light.").heard_within(9.0),
+	ItemType.new(&"glories", "Morning glories", ItemType.Kind.DECORATION, 1, 80,
+			"Cheer up whoever strolls past, once an evening. They draw nobody.").cheering(0.07, 1.5),
+	ItemType.new(&"tub", "Tub of cold water", ItemType.Kind.DECORATION, 1, 80,
+			"People who have walked a while cool off here, once, and stay longer.", 0, "tub").refreshing(30.0, 4.0),
 ]
 
 
