@@ -8,6 +8,8 @@ Tokyo suburb. Made with Godot 4.8 and GDScript.
 *More info*, then *Run anyway*.
 
 The market saves by itself. On Windows it is kept in `%APPDATA%\NightMarketTycoon`.
+Beside it is an older copy, from the evening before, which the game goes back to if the
+newest file is damaged.
 
 This is also an experiment: an AI project manager plans the work, AI builders do
 it one issue at a time, and the owner plays each milestone and reacts.
