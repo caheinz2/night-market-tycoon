@@ -48,11 +48,11 @@ Second half, ending in **0.3.0, the build the owner reviews**. They want more co
 - To be written after #30, as that moves the surroundings: the neighbourhood. Wooden houses with laundry poles and TV aerials, a bathhouse chimney, a tobacco shop, a red post box, a three-wheeled truck, a commuter train going by. The trial's reviewer said that empty land around the market hurts more than the drawing, so give this real weight.
 - Save and carry on (#47, moved here from stage C), as there will be enough to do for more than one sitting. Done.
 - To be written: another play through everything, like #34, last before 0.3.0. It should also keep the previous saved file, in case of a power cut while saving (left open by #47).
-- The player can see why a stall does well or badly (#49). On good nights the summary's remark says little.
+- The player can see why a stall does well or badly (#49). Done.
 
-Done: #16 quicker checks (72 s to under 30 s on an idle machine), #19 mood brings people, #20 people go home one by one, #21 room in the toolbar, #27 twice the detail, #28 paths and lanterns steer people, #29 see what a thing will do, #31 evening light, #32 stalls and things of the time, #34 play through everything, #41 the art trial, #42 the new art's groundwork, and #47 saving.
+Done: #16 quicker checks (72 s to under 30 s on an idle machine), #19 mood brings people, #20 people go home one by one, #21 room in the toolbar, #27 twice the detail, #28 paths and lanterns steer people, #29 see what a thing will do, #31 evening light, #32 stalls and things of the time, #34 play through everything, #41 the art trial, #42 the new art's groundwork, #47 saving, and #49 why a stall did well or badly.
 
-Order now (2027-01-01): #49 is nearly finished (#53), and #45 and #30 are ready. After #45: #33 and #23. After #33: #46. After #23: #50. After #30: the neighbourhood. #51 (keys on Dvorak and Colemak) is for later.
+Order now (2027-01-01): #45 and #30 are being built. After #45: #33 and #23. After #33: #46. After #23: #50. After #30: the neighbourhood. #51 (keys on Dvorak and Colemak) is for later.
 
 Measured on 2027-01-01, after #19 (12 markets, ten evenings):
 
@@ -75,11 +75,14 @@ For the project manager:
 - From #32: the signs can be read at 2×, and a reviewer who knew only the repo's name said Japan, 1950s-60s. People showing through a stall cover its vendor and sign; #33 fixes that. Vendors stand still; moving them can wait until after the playtest.
 - #29 was checked and approved on 2027-01-01, and so was #21: blocked fronts are explained, and the whole lot shows at 1080p.
 - #41 was checked on 2027-01-01 after its merge. Its later corrections (light costs 104 ms a frame against 68, halved pictures fall apart) are in #42, #45, #33 and #46. At 1280×720 the new art gains little so far, so look at that size when checking them.
-- #34 was checked and approved on 2027-01-01. `tools/check.sh` took 29 s on a quiet machine then. The limit is 45 s now; #49 was asked to change it in `AGENTS.md`, so check that it did.
+- #34 was checked and approved on 2027-01-01. `tools/check.sh` took 29 s on a quiet machine then. The limit is 45 s now.
 - #47 was checked and approved on 2027-01-01. Nothing about saving was tried on Windows: ask in the 0.3.0 notes whether the market is back after closing the game. What saving asks of #30, #23 and #50 is in those issues.
 - #42 was checked and approved on 2027-01-01. A frame takes 7 to 12% longer than before it (112 ms at 1920×1080 without a graphics card).
 - Once #45 is merged, remove `blocked` from #33 and #23 if its builder didn't. #30 and the neighbourhood both change the surroundings, so never run those together.
-- From #49's PR: at 1080p the numbers of a selected stall cover part of the gate. Look at that when checking it.
+- #49 was checked and approved on 2027-01-01. At 1080p the numbers of a selected stall hide half the gate and its sign; accepted, as it is only between evenings and while a stall is selected. Look again once the gate is redrawn (#45) and the lot can grow (#30).
+- `tools/check.sh` took 45 s after #49, with builders at work, so it is at its limit. #30 was asked to shorten the random-changes test (9 s) if needed, as `tools/fiddle-nights.sh` is its long version. Don't raise the limit again before trying that.
+- From #49: in the far corner its builder tried, a lantern alone did as well as a lantern and a path. So look closely at what #30 measures for paths.
+- For pictures: in `tools/screenshot.sh`, whole numbers in `click=` are the middle of a cell, so `click=9.5,10` is the middle of a stall at 9,10. To see a stall's numbers: `first evenings=3 go-on click=5.5,8`.
 - Still to write: the last two stalls, the neighbourhood (after #30), and the last play through everything.
 - The owner was asked about the look in a comment on #41. If they answer, their answer wins: change #45, #33 and #46 to match. No answer means carry on.
 - Milestone row for EXPERIMENT.md: the owner stepped in twice so far (#26, and on 2027-01-01 about the art after seeing pictures, with the PM having approved #27 and #32). What to change: show the owner pictures earlier, as numbers went well while the look and the sense of purpose fell short.
