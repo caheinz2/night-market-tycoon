@@ -16,7 +16,7 @@ class StallSign:
 	## From farther off than this nothing of it can be noticed, whatever it changed.
 	var reach: float
 	## How far off it can be seen, as it is and with one more lantern.
-	var _sight: float
+	var sight: float
 	var _sight_if_lit: float
 
 
@@ -97,7 +97,7 @@ func smell_at(cell: Vector2i) -> float:
 func chance_to_notice(stall: StallSign, from: Vector2) -> float:
 	var away := from - stall.middle
 	var distance := away.length()
-	var sight := stall.brightness * maxf(0.0, 1.0 - distance / stall._sight)
+	var sight := stall.brightness * maxf(0.0, 1.0 - distance / stall.sight)
 	if sight > 0.0 and distance > 0.0:
 		# From beside or behind the counter there is little to see.
 		sight *= lerpf(CrowdTuning.SIGHT_FROM_BEHIND, 1.0, maxf(0.0, away.dot(stall.ahead) / distance))
@@ -115,7 +115,7 @@ func look_at(stall: StallSign, from: Vector2, look: Look) -> void:
 	if stall.smells:
 		smell = CrowdTuning.SMELL * maxf(0.0, 1.0 - distance / CrowdTuning.SMELL_REACH)
 	var unsmelled := 1.0 - smell
-	var sight := stall.brightness * maxf(0.0, 1.0 - distance / stall._sight)
+	var sight := stall.brightness * maxf(0.0, 1.0 - distance / stall.sight)
 	var sight_if_lit := stall.brightness_if_lit * maxf(0.0, 1.0 - distance / stall._sight_if_lit)
 	var ahead := 1.0
 	var turned_1 := 1.0
@@ -173,9 +173,9 @@ func _sign(item: PlacedItem, layout: MarketLayout) -> StallSign:
 	for cell in cells:
 		var lantern := CrowdTuning.LANTERN_LIGHT * _fade(beside.distance_to(Vector2(cell)), CrowdTuning.LANTERN_REACH)
 		stall.brightness_if_lit += _together(light_at(cell), lantern) / cells.size()
-	stall._sight = _sight_of(stall.brightness, stall.seen_from, shown)
+	stall.sight = _sight_of(stall.brightness, stall.seen_from, shown)
 	stall._sight_if_lit = _sight_of(stall.brightness_if_lit, stall.seen_from, shown)
-	stall.reach = maxf(stall._sight, stall._sight_if_lit)
+	stall.reach = maxf(stall.sight, stall._sight_if_lit)
 	if stall.smells:
 		stall.reach = maxf(stall.reach, CrowdTuning.SMELL_REACH)
 	return stall

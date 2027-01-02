@@ -49,6 +49,14 @@ static func fill_market(layout: MarketLayout, lot: LotView) -> void:
 	lot.show_layout(layout)
 
 
+## The same with every decoration about where it is meant to be.
+static func decorate(layout: MarketLayout, lot: LotView) -> void:
+	for thing: Array in [[&"banner", 8, 2], [&"banner", 11, 4], [&"chimes", 5, 11], [&"chimes", 10, 1],
+			[&"glories", 3, 7], [&"glories", 7, 7], [&"glories", 0, 4], [&"tub", 5, 7], [&"tub", 4, 4]]:
+		layout.place(thing[0], Vector2i(thing[1], thing[2]))
+	lot.show_layout(layout)
+
+
 static func add_previews(lot: LotView) -> void:
 	lot.add_item(&"yakitori", Vector2i(0, 11), Facing.DOWN_LEFT, PREVIEW.FITS)
 	lot.add_item(&"ramen", Vector2i(3, 11), Facing.DOWN_LEFT, PREVIEW.BLOCKED)

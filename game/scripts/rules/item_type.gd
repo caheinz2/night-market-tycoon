@@ -122,6 +122,11 @@ func has_front() -> bool:
 	return is_stall() or kind == Kind.SEAT
 
 
+## Whether it is something that hangs high up, on little more than a pole.
+func is_slender() -> bool:
+	return kind == Kind.LIGHT or shows_off > 0.0 or heard_from > 0.0
+
+
 ## The cells covered when placed at a cell, which is always the one with the
 ## smallest x and y. A half turn therefore never changes what is covered.
 func cells(cell: Vector2i, facing: int) -> Array[Vector2i]:

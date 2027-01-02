@@ -25,7 +25,7 @@ func test_a_crowd_never_shows_too_many() -> String:
 	var board := SymbolBoard.new()
 	for i in 20:
 		board.add(Kind.NOTICED, i, Vector2(i * 50, 0))
-	if board.shown.size() != SymbolBoard.MOST_NOTICED:
+	if board.shown.size() != SymbolBoard.MOST_OF_THOSE:
 		return "%d people noticed something" % board.shown.size()
 	for i in range(20, 40):
 		board.add(Kind.BOUGHT, i, Vector2(i * 50, 0))

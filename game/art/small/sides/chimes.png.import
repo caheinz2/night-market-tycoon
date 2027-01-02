@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dx5gcmchcfcxn"
+path="res://.godot/imported/chimes.png-88a27b06f9390939122bb10f94edc465.image"
+
+[deps]
+
+source_file="res://art/small/sides/chimes.png"
+dest_files=["res://.godot/imported/chimes.png-88a27b06f9390939122bb10f94edc465.image"]
+
+[params]
+

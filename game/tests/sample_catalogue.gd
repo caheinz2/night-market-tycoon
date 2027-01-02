@@ -11,15 +11,10 @@ static func use() -> void:
 	var types := Catalogue.all()
 	var food := ItemType.Kind.FOOD_STALL
 	var light := ItemType.Kind.LIGHT
-	var seat := ItemType.Kind.SEAT
 	for extra: Array in [
 		[&"ice", "Shaved ice", food, 2, 550, 10, &"ramen"],
 		[&"candy", "Candy floss", food, 2, 450, 10, &"yakitori"],
-		[&"banner", "Banner", light, 1, 150, 0, &"lantern"],
 		[&"string", "String of lights", light, 1, 250, 0, &"lantern"],
-		[&"chimes", "Wind chimes", light, 1, 120, 0, &"lantern"],
-		[&"table", "Table", seat, 1, 200, 0, &"bench"],
-		[&"gravel", "Gravel", ItemType.Kind.GROUND, 1, 5, 0, &"path"],
 	]:
 		var about := "Something that isn't in the game, made up to see whether there is room."
 		var type := ItemType.new(extra[0], extra[1], extra[2], extra[3], extra[4], about, extra[5])

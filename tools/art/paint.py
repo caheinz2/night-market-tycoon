@@ -48,6 +48,10 @@ class Thing:
 THINGS = [
     Thing("bench", things.bench, things.small_bench, facings=(0, 1, 2, 3)),
     Thing("lantern", things.lantern, things.small_lantern, margin=3),  # Room to sway.
+    Thing("banner", things.banner, things.small_banner, tall=95, margin=3),
+    Thing("chimes", things.chimes, things.small_chimes),
+    Thing("glories", things.glories, things.small_glories),
+    Thing("tub", things.tub, things.small_tub),
     Thing("yakitori", stalls.yakitori, size=(64, CELL), facings=(0, 1, 2, 3), vent=(20, 25, 54)),
     Thing("ramen", stalls.ramen, size=(64, CELL), facings=(0, 1, 2, 3), tall=90, vent=(51, 5, 85)),
     Thing("goldfish", stalls.goldfish, size=(64, CELL), facings=(0, 1, 2, 3)),

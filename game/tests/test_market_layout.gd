@@ -17,6 +17,10 @@ func test_catalogue_matches_the_design() -> String:
 		["lantern", ItemType.Kind.LIGHT, 1, 100, 0],
 		["bench", ItemType.Kind.SEAT, 1, 80, 0],
 		["path", ItemType.Kind.GROUND, 1, 10, 0],
+		["banner", ItemType.Kind.DECORATION, 1, 100, 0],
+		["chimes", ItemType.Kind.DECORATION, 1, 100, 0],
+		["glories", ItemType.Kind.DECORATION, 1, 80, 0],
+		["tub", ItemType.Kind.DECORATION, 1, 80, 0],
 	])
 
 

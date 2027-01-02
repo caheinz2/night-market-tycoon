@@ -89,7 +89,7 @@ func _draw() -> void:
 
 
 func _add(item: PlacedItem, ways: LampWays) -> void:
-	var shape := STALL if item.type.is_stall() else LANTERN if item.type.kind == ItemType.Kind.LIGHT else BENCH
+	var shape := STALL if item.type.is_stall() else LANTERN if item.type.is_slender() else BENCH
 	# Its own lamp throws no shadow of it.
 	var reaching := 0.0
 	for lamp in ways.lamps:
