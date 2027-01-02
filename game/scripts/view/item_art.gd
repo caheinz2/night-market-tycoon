@@ -2,9 +2,7 @@ class_name ItemArt
 extends RefCounted
 ## Pictures for everything in the Catalogue, from the files that tools/art/paint.py makes.
 
-const DARK_WOOD := Color("6e4a33")
 const CREAM := Color("f2e3c2")
-const NAVY := Color("2f4583")
 const PAPER := Color("ffd98a")
 
 ## The middle of a lantern's paper, from the middle of its cell.
