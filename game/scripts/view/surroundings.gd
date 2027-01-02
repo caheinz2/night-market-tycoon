@@ -34,32 +34,93 @@ class Piece:
 	var depth: float
 	var texture: Texture2D
 	var at: Vector2
+	## In units, like the place.
+	var size: Vector2
 	## 1 beside the lot, 0 where the night has swallowed it.
 	var nearness: float
 	## The height on screen of the ground it stands on.
 	var foot: float
 
 
+## Tiles of ground as one list of triangles, so that drawing them costs next to nothing.
+class Tiles:
+	var _corners := PackedVector2Array()
+	# As the shader wants them.
+	var _colors := PackedColorArray()
+	var _places := PackedVector2Array()
+	var _indices := PackedInt32Array()
+	# In units, which is the size of the small one.
+	var _sheet_size := Vector2(GroundArt.sheet(true).get_size())
+
+	## `darkness` tells how far into the night a place is.
+	func add(cell: Vector2i, in_sheet: Vector2i, darkness: Callable) -> void:
+		var first := _corners.size()
+		var middle := IsoGrid.cell_to_screen(cell)
+		for corner: Vector2 in [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5)]:
+			var at := IsoGrid.point_to_screen(corner)
+			_corners.append(middle + at)
+			_colors.append(Color(1.0 - darkness.call(Vector2(cell) + corner), 0, 0))
+			_places.append((Vector2(in_sheet * GroundArt.SIZE) + at - GroundArt.OFFSET) / _sheet_size)
+		for i: int in [0, 1, 2, 0, 2, 3]:
+			_indices.append(first + i)
+
+	func draw_on(canvas: CanvasItem, sheet: Texture2D) -> void:
+		RenderingServer.canvas_item_add_triangle_array(canvas.get_canvas_item(), _indices, _corners, _colors, _places,
+				PackedInt32Array(), PackedFloat32Array(), sheet.get_rid())
+
+
 static var _painted: Dictionary[StringName, SolidModel.Picture] = {}
-# The ground takes a third of a second to paint. Only the latest is kept, as it is large.
-static var _painted_ground: ImageTexture
-static var _painted_for: Vector2i
+# The ground sheets, full and small.
+static var _sheets: Dictionary[bool, ImageTexture] = {}
 var lot_size: Vector2i
-var _ground: ImageTexture
+var _near: bool
+var _small := false
 var _pieces: Array[Piece] = []
+# The ground, and the grass that grows over the sides of it.
+var _soil: Node2D
+var _tiles := Tiles.new()
+var _edges := Tiles.new()
 
 
 func _init(near: bool, size: Vector2i) -> void:
 	lot_size = size
-	var fading := EveningLight.material(&"distance", DISTANCE_SHADER)
+	_near = near
+	material = _fading(&"distance", DISTANCE_SHADER)
+	if not near:
+		_soil = Node2D.new()
+		# Without blending, which it doesn't need and which takes a while on so large an area.
+		_soil.material = _fading(&"soil", "render_mode blend_disabled;" + DISTANCE_SHADER)
+		_soil.show_behind_parent = true
+		add_child(_soil)
+		_soil.draw.connect(func() -> void: _tiles.draw_on(_soil, _sheet(_small)))
+		_lay_ground()
+		EveningLight.show_beyond(NIGHT)
+	_add_pieces()
+
+
+static func _fading(called: StringName, code: String) -> ShaderMaterial:
+	var fading := EveningLight.material(called, code)
 	fading.set_shader_parameter("night", NIGHT)
 	fading.set_shader_parameter("top", float(REACH.position.y))
 	fading.set_shader_parameter("height", float(REACH.size.y))
-	material = fading
-	if near:
+	return fading
+
+
+## Uses the pictures for small windows, or the full ones.
+func show_detail(small: bool) -> void:
+	if small != _small:
+		_small = small
+		_add_pieces()
+		queue_redraw()
+		if _soil != null:
+			_soil.queue_redraw()
+
+
+func _add_pieces() -> void:
+	_pieces.clear()
+	if _near:
 		_add_near_homes()
 	else:
-		_paint_ground()
 		_add_station()
 		_add_far_homes()
 		_add_fence()
@@ -67,10 +128,10 @@ func _init(near: bool, size: Vector2i) -> void:
 
 
 func _draw() -> void:
-	if _ground:
-		draw_texture(_ground, REACH.position, Color(1, 0, 0))
+	if not _near:
+		_edges.draw_on(self, _sheet(_small))
 	for piece in _pieces:
-		draw_texture(piece.texture, piece.at, Color(piece.nearness, (piece.foot - REACH.position.y) / REACH.size.y, 1))
+		draw_texture_rect(piece.texture, Rect2(piece.at, piece.size), false, Color(piece.nearness, (piece.foot - REACH.position.y) / REACH.size.y, 1))
 
 
 ## The gate, for LotView.things. It is cut in two halves, each sorted by
@@ -129,7 +190,7 @@ func _kind_at(cell: Vector2i) -> GroundArt.Kind:
 	if cell.x < 0:
 		return GroundArt.Kind.GRAVEL
 	if cell.y == lot_size.y + 1 or (cell.x == lot_size.x + 1 and cell.y <= lot_size.y):
-		return GroundArt.Kind.STREET
+		return GroundArt.Kind.LANE
 	if cell.y == -1 or cell.y == lot_size.y or cell.x == lot_size.x:
 		return GroundArt.Kind.GRASS
 	return GroundArt.Kind.YARD
@@ -141,43 +202,27 @@ func _darkness(cell: Vector2) -> float:
 	return clampf((cell.distance_to(nearest) - 3.0) / 22.0, 0.0, 1.0)
 
 
-## One picture for all the ground, so that drawing it costs next to nothing.
-func _paint_ground() -> void:
-	if _painted_ground != null and _painted_for == lot_size:
-		_ground = _painted_ground
-		return
-	const LEVELS := 12
-	const VARIANTS := 4
-	var tiles: Dictionary[Vector3i, Image] = {}
-	var image := Image.create_empty(REACH.size.x, REACH.size.y, false, Image.FORMAT_RGBA8)
-	image.fill(NIGHT)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1
+static func _sheet(small: bool) -> ImageTexture:
+	if not _sheets.has(small):
+		_sheets[small] = ImageTexture.create_from_image(GroundArt.sheet(small))
+	return _sheets[small]
+
+
+func _lay_ground() -> void:
+	var not_grass: Array[Vector2i] = []
 	for x in range(-30, lot_size.x + 30):
 		for y in range(-30, lot_size.y + 30):
 			var cell := Vector2i(x, y)
-			var level := roundi(_darkness(cell) * LEVELS)
-			if level == LEVELS:
+			if _darkness(Vector2(cell)) == 1.0:
 				continue
-			var key := Vector3i(_kind_at(cell), rng.randi() % VARIANTS, level)
-			if not tiles.has(key):
-				var clear := Vector3i(key.x, key.y, 0)
-				if not tiles.has(clear):
-					tiles[clear] = GroundArt.tile(key.x as GroundArt.Kind, key.y).image
-				tiles[key] = _darkened(tiles[clear], float(level) / LEVELS)
-			var corner := Vector2i(IsoGrid.cell_to_screen(cell) + GroundArt.OFFSET)
-			image.blit_rect_mask(tiles[key], tiles[key], Rect2i(Vector2i.ZERO, GroundArt.SIZE), corner - REACH.position)
-	_ground = ImageTexture.create_from_image(image)
-	_painted_ground = _ground
-	_painted_for = lot_size
-
-
-func _darkened(image: Image, amount: float) -> Image:
-	var night := Image.create_empty(image.get_width(), image.get_height(), false, Image.FORMAT_RGBA8)
-	night.fill(Color(NIGHT, amount))
-	var dark: Image = image.duplicate()
-	dark.blend_rect_mask(night, image, Rect2i(Vector2i.ZERO, image.get_size()), Vector2i.ZERO)
-	return dark
+			var kind := _kind_at(cell)
+			_tiles.add(cell, GroundArt.tile(kind, cell), _darkness)
+			if kind != GroundArt.Kind.GRASS:
+				not_grass.append(cell)
+	for cell in not_grass:
+		for side in GroundArt.EDGES_FROM.size():
+			if _kind_at(cell + GroundArt.EDGES_FROM[side]) == GroundArt.Kind.GRASS:
+				_edges.add(cell, GroundArt.grass_edge(side, cell), _darkness)
 
 
 func _add(art: SolidModel.Picture, cell: Vector2, size := Vector2.ONE) -> void:
@@ -188,6 +233,7 @@ func _add(art: SolidModel.Picture, cell: Vector2, size := Vector2.ONE) -> void:
 	var piece := Piece.new()
 	piece.depth = middle.x + middle.y
 	piece.texture = art.texture
+	piece.size = art.size()
 	piece.at = IsoGrid.point_to_screen(cell).round() + art.offset
 	piece.nearness = 1.0 - darkness
 	piece.foot = IsoGrid.point_to_screen(middle).y
@@ -240,7 +286,7 @@ func _add_near_homes() -> void:
 ## A low bamboo fence along the far edges, open at the gate.
 func _add_fence() -> void:
 	for facing: int in [Facing.DOWN_LEFT, Facing.DOWN_RIGHT]:
-		var art := _shared(StringName("fence %d" % facing), _paint_fence.bind(facing))
+		var art := PaintedArt.picture("fence-%d" % facing, _small)
 		for i in (lot_size.x if facing == Facing.DOWN_LEFT else lot_size.y):
 			var inside := Vector2i(i, 0) if facing == Facing.DOWN_LEFT else Vector2i(0, i)
 			if not inside in MarketLayout.GATE:
@@ -277,15 +323,6 @@ static func _paint_platform() -> SolidModel.Picture:
 	p.box(Vector3(15, 6, 5), Vector3(2, 2, 17), ItemArt.CREAM)
 	p.awning(Vector2(0, 0), Vector2(32, 14), 25, 22, Color("6d7f86"))
 	return p.face(Facing.DOWN_RIGHT).paint()
-
-
-static func _paint_fence(facing: int) -> SolidModel.Picture:
-	var m := SolidModel.small(Vector2(16, 16))
-	for x: float in [1, 6, 11]:
-		m.box(Vector3(x, 13, 0), Vector3(1, 1, 8), Color("a99a5e"))
-	m.box(Vector3(0, 14, 5), Vector3(16, 0.5, 1), Color("8f814d"))
-	m.box(Vector3(0, 14, 2), Vector3(16, 0.5, 1), Color("8f814d"))
-	return m.face(facing).paint()
 
 
 static func _paint_pole() -> SolidModel.Picture:

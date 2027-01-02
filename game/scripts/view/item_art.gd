@@ -2,7 +2,8 @@ class_name ItemArt
 extends RefCounted
 ## Pictures for everything in the Catalogue. The stalls are in StallArt.
 ##
-## Models are written with their front at the largest y; see SolidModel.
+## The stalls are still models painted at the start, at half the detail. Everything
+## else comes from files.
 
 const WOOD := Color("a8764a")
 const DARK_WOOD := Color("6e4a33")
@@ -20,12 +21,22 @@ static var _glow: Texture2D
 static var _pictures: Dictionary[String, SolidModel.Picture] = {}
 
 
-## The picture of an item, painted the first time it is asked for.
-static func picture(id: StringName, facing: int) -> SolidModel.Picture:
+## The picture of an item, made the first time it is asked for. What is drawn in
+## full detail has a `small` one too, for small windows: see PaintedArt.
+static func picture(id: StringName, facing: int, small := false) -> SolidModel.Picture:
 	# What has no front looks the same whichever way it is turned.
 	var type := Catalogue.find(id)
 	var turned := Facing.normalized(facing) if type == null or type.has_front() else 0
+	match id:
+		&"lantern":
+			return PaintedArt.picture("lantern", small)
+		&"bench":
+			return PaintedArt.picture("bench-%d" % turned, small)
+		&"path":
+			return GroundArt.path(Vector2i.ZERO, small)
 	var key := "%s %d" % [id, turned]
+	if small and _pictures.has(key + " small"):
+		key += " small"
 	if not _pictures.has(key):
 		_pictures[key] = _paint(id, facing)
 	return _pictures[key]
@@ -52,42 +63,8 @@ static func _paint(id: StringName, facing: int) -> SolidModel.Picture:
 			return StallArt.ramen().face(facing).paint()
 		&"goldfish":
 			return StallArt.goldfish().face(facing).paint()
-		&"lantern":
-			return _lantern().paint(2) # Room to sway.
-		&"bench":
-			return _bench().face(facing).paint()
-		&"path":
-			return GroundArt.tile(GroundArt.Kind.PATH, 0)
 	push_error("No picture for item '%s'" % id)
 	var missing := SolidModel.new(Vector2(32, 32))
 	missing.box(Vector3(4, 4, 0), Vector3(24, 24, 24), Color.MAGENTA)
 	return missing.paint()
 
-
-## A paper lantern on a pole, with 市 on it, for the market. It can't be turned, so
-## the character always faces the viewer.
-static func _lantern() -> SolidModel:
-	var m := SolidModel.new(Vector2(32, 32))
-	var ink: Dictionary[String, Color] = {SignArt.INK: Color("7a1210")}
-	m.box(Vector3(11, 11, 0), Vector3(10, 10, 3), Color("8b8b96"))
-	m.box(Vector3(14.5, 14.5, 3), Vector3(3, 3, 24), DARK_WOOD)
-	m.box(Vector3(12.5, 12.5, 26), Vector3(7, 7, 3), SolidModel.OUTLINE.lightened(0.1))
-	m.ball(Vector3(16, 16, 40), Vector3(9, 9, 12), PAPER).glow().lined(Color("f5bd62"), 2, 4)
-	m.figure(Vector3(28, 28, 45), SignArt.LARGE["市"], ink).glow().bare()
-	m.box(Vector3(12.5, 12.5, 51), Vector3(7, 7, 3), SolidModel.OUTLINE.lightened(0.1))
-	m.box(Vector3(15, 15, 54), Vector3(2, 2, 3), DARK_WOOD)
-	return m
-
-
-## A slatted bench whose back advertises ラムネ, as shops put out for customers.
-static func _bench() -> SolidModel:
-	var m := SolidModel.new(Vector2(32, 32))
-	for x: float in [4, 26]:
-		m.box(Vector3(x, 4, 0), Vector3(2, 2, 26), DARK_WOOD)
-		m.box(Vector3(x, 24, 0), Vector3(2, 2, 10), DARK_WOOD)
-		m.box(Vector3(x, 6, 7), Vector3(2, 18, 2), DARK_WOOD)
-	m.box(Vector3(2, 10, 10), Vector3(28, 17, 2), WOOD.lightened(0.18)).lined(WOOD.darkened(0.35), 1, 4)
-	m.box(Vector3(1, 6, 15), Vector3(30, 1, 11), WOOD.darkened(0.1)).lined(WOOD.darkened(0.35), 2, 4)
-	m.box(Vector3(1, 7, 15), Vector3(30, 1, 11), Color("2f6f9a")) \
-			.drawn(SignArt.board("ラムネ", Vector2i(30, 11), SignArt.SMALL), {SignArt.INK: Color(1.5, 1.45, 1.2)})
-	return m

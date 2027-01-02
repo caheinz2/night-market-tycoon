@@ -1,51 +1,65 @@
 class_name GroundArt
 extends RefCounted
-## Ground tiles: 64×32 diamonds that meet without gaps or overlaps.
+## Ground tiles: diamonds of 64×32 units that meet without gaps or overlaps.
+## Those of one kind run on into each other, so each cell has to take the tile
+## that belongs there. tools/art/ground.py paints them.
 
-enum Kind { DIRT, PATH, STREET, KERB, GRASS, GRAVEL, RAIL, YARD }
+enum Kind { DIRT, YARD, GRASS, STREET, LANE, KERB, GRAVEL, RAIL }
 
 ## From the centre of a cell to the top-left of its tile.
 const OFFSET := -IsoGrid.TILE_SIZE / 2.0
 const SIZE := Vector2i(IsoGrid.TILE_SIZE)
 const CELL := SolidModel.CELL
 
-const COLORS: Dictionary[Kind, Color] = {
-	Kind.DIRT: Color("8a6b52"),
-	Kind.PATH: Color("b9ad98"),
-	Kind.STREET: Color("5d5a66"),
-	Kind.KERB: Color("8f8b90"),
-	Kind.GRASS: Color("56704a"),
-	Kind.GRAVEL: Color("77706e"),
-	Kind.RAIL: Color("6b6260"),
-	Kind.YARD: Color("6d6a55"),
+## In the sheet, the kinds follow each other in rows of COLUMNS tiles. This is how
+## many cells it takes each, along x and along y, to start over.
+const COLUMNS := 16
+const REPEATS: Dictionary[Kind, int] = {
+	Kind.DIRT: 8, Kind.YARD: 8, Kind.GRASS: 8, Kind.STREET: 4, Kind.LANE: 4, Kind.KERB: 4, Kind.GRAVEL: 4, Kind.RAIL: 4,
 }
+## The last row has grass that grows over from the next cell in each direction.
+const EDGES_FROM: Array[Vector2i] = [Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1)]
+const EDGE_REPEATS := 4
+const PATH_REPEATS := 4
 
-## The stones of a path within its cell.
-const STONES: Array[Rect2] = [
-	Rect2(0, 0, 20, 12), Rect2(20, 0, 12, 20), Rect2(12, 20, 20, 12), Rect2(0, 12, 12, 20), Rect2(12, 12, 8, 8),
-]
-const MOSS := Color("6f7a58")
-
+static var _paths: Dictionary[Vector3i, SolidModel.Picture] = {}
 static var _overlays: Dictionary[String, Texture2D] = {}
 
 
-## `variant` changes the speckles, so that large areas don't show a pattern.
-static func tile(kind: Kind, variant: int) -> SolidModel.Picture:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = kind * 100 + variant
-	var image := Image.create_empty(SIZE.x, SIZE.y, false, Image.FORMAT_RGBA8)
-	for row in SIZE.y:
-		var speckle := 0.0
-		for column in SIZE.x:
-			var at := _ground_at(column, row)
-			# Specks are two pixels wide, to lie flat.
-			if column % 2 == 0:
-				speckle = rng.randf()
-			if _is_on_tile(at):
-				var color := _color_at(kind, at.x, at.y, speckle) * SolidModel.DUSK
-				color.a = 1.0
-				image.set_pixel(column, row, color)
-	return SolidModel.Picture.new(image, OFFSET)
+## Where the tile for a cell is in the sheet, counted in tiles.
+static func tile(kind: Kind, cell: Vector2i) -> Vector2i:
+	var index := 0
+	for other in kind:
+		index += REPEATS[other as Kind] * REPEATS[other as Kind]
+	var size := REPEATS[kind]
+	return _in_sheet(index + posmod(cell.y, size) * size + posmod(cell.x, size))
+
+
+## Grass over the side of a cell, `side` being one of EDGES_FROM.
+static func grass_edge(side: int, cell: Vector2i) -> Vector2i:
+	var index := 0
+	for size: int in REPEATS.values():
+		index += size * size
+	var along := cell.y if EDGES_FROM[side].x != 0 else cell.x
+	return _in_sheet(index + side * EDGE_REPEATS + posmod(along, EDGE_REPEATS))
+
+
+static func sheet(small: bool) -> Image:
+	return PaintedArt.image("ground", small)
+
+
+static func _in_sheet(index: int) -> Vector2i:
+	return Vector2i(index % COLUMNS, index / COLUMNS)
+
+
+## The piece of paving that belongs on a cell: stones run on into the next one.
+static func path(cell: Vector2i, small: bool) -> SolidModel.Picture:
+	var key := Vector3i(posmod(cell.x, PATH_REPEATS), posmod(cell.y, PATH_REPEATS), int(small))
+	if not _paths.has(key):
+		var detail := PaintedArt.detail(small)
+		var area := Rect2i(Vector2i(key.x, key.y) * SIZE * detail, SIZE * detail)
+		_paths[key] = SolidModel.Picture.new(PaintedArt.image("path", small).get_region(area), OFFSET, detail)
+	return _paths[key]
 
 
 ## A see-through colour over a cell.
@@ -89,27 +103,3 @@ static func _ground_at(column: int, row: int) -> Vector2:
 
 static func _is_on_tile(at: Vector2) -> bool:
 	return at.x >= 0.0 and at.x < CELL and at.y >= 0.0 and at.y < CELL
-
-
-static func _color_at(kind: Kind, x: float, y: float, speckle: float) -> Color:
-	var color := COLORS[kind]
-	match kind:
-		Kind.PATH:
-			# Cut stones of two sizes, four long ones around a small one, which
-			# go on into the next cell whichever way the path runs.
-			var stone := STONES.find_custom(func(area: Rect2) -> bool: return area.has_point(Vector2(x, y)))
-			var inside := Vector2(x, y) - STONES[stone].position
-			if inside.x < 1.0 or inside.y < 1.0:
-				return MOSS if speckle < 0.3 else color.darkened(0.42)
-			var worn := color.darkened([0.0, 0.07, 0.03, 0.09, 0.16][stone])
-			if inside.x < 2.0 or inside.y < 2.0:
-				return worn.lightened(0.16)
-			return worn.darkened(0.08) if speckle < 0.12 else worn
-		Kind.RAIL:
-			if absf(x - 9.0) < 1.5 or absf(x - 23.0) < 1.5:
-				return Color("b7b3c0") if fposmod(x, 2.0) < 1.0 else Color("8d8898")
-			if x > 4.0 and x < 28.0 and fposmod(y, 8.0) < 3.0:
-				return Color("4b3a33")
-	if speckle < 0.08:
-		return color.darkened(0.14)
-	return color.lightened(0.07) if speckle > 0.94 else color

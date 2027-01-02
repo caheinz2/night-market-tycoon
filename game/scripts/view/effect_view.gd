@@ -7,7 +7,7 @@ extends Node2D
 
 const LIGHT_COLOR := Color("ffdc82")
 const SMELL_COLOR := Color("f2a6b4")
-## In art pixels, measured along the ring.
+## In units of the lot, measured along the ring.
 const DASH := 10.0
 const DOT := 3.0
 const DASH_EVERY := 18.0

@@ -305,13 +305,8 @@ func _tool_button(type: ItemType, number: int, width: float) -> Button:
 	button.custom_minimum_size = Vector2(width, TOOL_HEIGHT)
 
 	var picture := TextureRect.new()
-	var art := ItemArt.picture(type.id, Facing.DOWN_LEFT)
-	# Without the empty edge around it.
-	var drawn := AtlasTexture.new()
-	drawn.atlas = art.texture
-	drawn.region = art.image.get_used_rect()
-	picture.texture = drawn
-	picture.set_meta(&"whole", drawn.region)
+	picture.texture = AtlasTexture.new()
+	picture.set_meta(&"id", type.id)
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_SCALE
 	_pictures.append(picture)
@@ -328,14 +323,16 @@ func _tool_button(type: ItemType, number: int, width: float) -> Button:
 	return button
 
 
-## Shows the tools with one whole window pixel for each art pixel, two in a large
-## window, or at half size in the smallest. A tall one loses a little of its foot
-## rather than going down a size.
+## Shows the tools with one whole window pixel for each unit, two in a large window,
+## or at half size in the smallest. A tall one loses a little of its foot rather
+## than going down a size.
 func _fit_pictures() -> void:
 	var window_pixels := get_viewport().get_final_transform().get_scale().x
 	for picture in _pictures:
 		var button: Button = picture.get_parent()
-		var whole: Rect2 = picture.get_meta(&"whole")
+		var small := ItemArt.picture(picture.get_meta(&"id"), Facing.DOWN_LEFT, true)
+		# Without the empty edge around it.
+		var whole := Rect2(small.image.get_used_rect())
 		var room := Vector2(button.custom_minimum_size.x - 2, PICTURE_HEIGHT) * window_pixels
 		var times := minf(room.x / whole.size.x, room.y / (whole.size.y * (1.0 - MAY_LOSE)))
 		if times >= 0.5:
@@ -343,8 +340,12 @@ func _fit_pictures() -> void:
 			times = clampf(floorf(times), 1.0, clampf(window_pixels - 1.0, 1.0, 2.0)) if times >= 1.0 else 0.5
 		picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if times >= 1.0 else CanvasItem.TEXTURE_FILTER_LINEAR
 		var seen := Vector2(whole.size.x, minf(whole.size.y, floorf(room.y / times)))
-		(picture.texture as AtlasTexture).region = Rect2(whole.position, seen)
 		var shown := seen * times
+		var art := ItemArt.picture(picture.get_meta(&"id"), Facing.DOWN_LEFT, times < 2.0)
+		# The two sets may differ by a little in where they start.
+		var from := whole.position + small.offset - art.offset
+		(picture.texture as AtlasTexture).atlas = art.texture
+		(picture.texture as AtlasTexture).region = Rect2(from * art.detail, seen * art.detail)
 		picture.size = shown / window_pixels
 		picture.position = ((room - shown) / 2.0 + Vector2.ONE * window_pixels).floor() / window_pixels
 

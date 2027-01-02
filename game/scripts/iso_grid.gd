@@ -2,7 +2,8 @@ class_name IsoGrid
 extends RefCounted
 ## Converts between lot cells and screen positions for the angled view.
 
-## In art pixels, like every size in the view scripts.
+## In units, like every size in the view scripts. Pictures have one or two pixels
+## to a unit: see PaintedArt.
 const TILE_SIZE := Vector2(64, 32)
 
 

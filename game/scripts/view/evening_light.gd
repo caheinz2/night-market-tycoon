@@ -39,13 +39,18 @@ bool glows(float alpha) {
 	return alpha > 0.5 && alpha < 0.998;
 }
 
+// Of a picture, from how far it is scaled down.
+float pixels_to_unit(mat4 model) {
+	return 1.0 / length(model[0].xy);
+}
+
 vec3 in_light(vec3 color, vec2 spot) {
 	return color * mix(sky, lamp, textureLod(light_map, spot, 0.0).r);
 }
 "
 ## `slope` is how far down the foot of a picture goes for every pixel to the
 ## right, for what is wider than its cell. `flat_ground` is for what lies on the
-## ground instead of standing on it, and `sway` how many pixels the top of a
+## ground instead of standing on it, and `sway` how many units the top of a
 ## picture moves to each side.
 const THINGS := "
 uniform bool flat_ground = false;
@@ -54,7 +59,9 @@ uniform float slope = 0.0;
 varying vec2 spot;
 varying vec4 tint;
 varying float own_time;
+varying float sway_pixels;
 void vertex() {
+	sway_pixels = sway * pixels_to_unit(MODEL_MATRIX);
 	vec2 foot = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xy;
 	vec2 here = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 	spot = on_map(vec2(here.x, flat_ground ? here.y : foot.y + (here.x - foot.x) * slope));
@@ -65,7 +72,7 @@ void vertex() {
 void fragment() {
 	vec2 uv = UV;
 	if (sway > 0.0) {
-		uv.x += round(sin(own_time * 1.1) * sway * (1.0 - UV.y)) * TEXTURE_PIXEL_SIZE.x;
+		uv.x += round(sin(own_time * 1.1) * sway_pixels * (1.0 - UV.y)) * TEXTURE_PIXEL_SIZE.x;
 	}
 	vec4 texel = texture(TEXTURE, uv);
 	if (glows(texel.a)) {
@@ -78,6 +85,7 @@ void fragment() {
 
 static var _materials: Dictionary[StringName, ShaderMaterial] = {}
 static var _sky := SKY[0]
+static var _beyond := Color.BLACK
 static var _map: ImageTexture
 static var _map_from := Vector2.ZERO
 static var _map_size := Vector2.ONE
@@ -145,8 +153,20 @@ static func show_sky(evening: float) -> void:
 	var now := sky_at(evening)
 	if now != _sky:
 		_sky = now
+		_show_beyond()
 		for lit: ShaderMaterial in _materials.values():
 			_show_sky(lit)
+
+
+## What is seen where nothing is drawn, in this colour under the evening's sky. The
+## window is cleared with it, as drawing it under the ground would cost a lot.
+static func show_beyond(color: Color) -> void:
+	_beyond = color
+	_show_beyond()
+
+
+static func _show_beyond() -> void:
+	RenderingServer.set_default_clear_color(_beyond * _sky)
 
 
 static func sky_at(evening: float) -> Color:

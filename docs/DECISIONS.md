@@ -2,6 +2,9 @@
 
 Newest first. Each entry: date, what was decided, why, who decided, and how hard it is to undo.
 
+- **2027-01-01 · New art has two pixels to a unit, and places keep the units they had** (Claude). So 128×64 tiles came without touching rules, clicks or the camera's limits, and old art fits beside new until it is redrawn. Medium to undo.
+- **2027-01-01 · The view zooms to 1, 2, 4, 6 and so on** (Claude). At 3 the new art would be shown at one and a half. 3840×2160 therefore starts at 4× instead of 3×. Easy to change.
+- **2027-01-01 · The ground is put together from tiles again, in one draw** (Claude). One picture of it all would take about 130 MB at this detail. Tiles repeat after 8 cells at most, and grass grows over its edges so that they aren't straight. Easy to change.
 - **2027-01-01 · The checks may take 45 s instead of 30** (PM guess). They are at 30 to 31 s on a quiet machine with more tests to come for land, stalls and decorations, and making others quicker each time costs more than it saves. Easy to change.
 - **2027-01-01 · A saved market that can't be read is renamed, and the player is told** (Claude). The same goes for one from a newer version. The message covers the game until it is clicked away, and names the file. Files that were set aside are never cleaned up. Easy to change: it is in `AutoSave` and `MarketFile`.
 - **2027-01-01 · "Start over" is beside "Open the market", between evenings only** (Claude). It appears once there is something to lose, asks first, and no key says yes. The old market is not kept. Easy to change.
