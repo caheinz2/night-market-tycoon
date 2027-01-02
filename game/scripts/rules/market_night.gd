@@ -32,6 +32,8 @@ var _map: WalkMap
 # The same lot for people on a stroll, who keep to the paths even if it's longer.
 var _stroll_map: WalkMap
 var _senses: MarketSenses
+# How much paths and light draw strollers to each cell.
+var _pull := PackedFloat64Array()
 var _stalls: Dictionary[int, AttendedItem] = {}
 var _benches: Dictionary[int, AttendedItem] = {}
 # Where each lantern stands, to tell when one is new or has been moved.
@@ -181,7 +183,8 @@ func _act(visitor: Visitor) -> bool:
 		visitor.food = &""
 	if not is_open() and visitor.doing == Doing.GOING_TO_STALL:
 		_let_go(visitor)
-	if _calls_it_a_night(visitor):
+	# Nobody does sooner, and this is asked for everyone in every step.
+	if _time >= CrowdTuning.HEAD_HOME[0] and _calls_it_a_night(visitor):
 		_go_home(visitor)
 	if (_steps + visitor.id) % STEPS_TO_LOOK == 0:
 		if is_open() and visitor.doing != Doing.LEAVING:
@@ -275,6 +278,9 @@ func _choose_stall(visitor: Visitor, only_goods := false) -> void:
 		var stall := _stalls[id]
 		if visitor.put_off.get(id, 0.0) > _time or (only_goods and stall.type.kind != ItemType.Kind.GOODS_STALL):
 			continue
+		# Before the queue and the walk, which only take away from it.
+		if _wish(visitor, stall.type) <= CrowdTuning.WORTH_IT:
+			continue
 		var worth := _worth(visitor, stall)
 		if worth > best_worth:
 			best = stall
@@ -299,8 +305,13 @@ func _worth_without_queue(visitor: Visitor, stall: AttendedItem) -> float:
 	var here := visitor.cell()
 	if not _map.can_walk(here, stall.line[0]):
 		return 0.0
-	return (_need(visitor, stall.type) * visitor.taste[stall.type.id]
+	return (_wish(visitor, stall.type)
 			- _map.distance(here, stall.line[0]) * CrowdTuning.WALK_DISLIKE)
+
+
+## How much someone would like to have been there, wherever it is.
+static func _wish(visitor: Visitor, type: ItemType) -> float:
+	return _need(visitor, type) * visitor.taste[type.id]
 
 
 static func _need(visitor: Visitor, type: ItemType) -> float:
@@ -352,6 +363,7 @@ func _stroll(visitor: Visitor) -> void:
 func _somewhere_to_stroll(visitor: Visitor) -> Vector2i:
 	var here := visitor.cell()
 	var size := _layout.size
+	var hunger := visitor.hunger
 	var best := here
 	var best_pull := -INF
 	for i in CrowdTuning.STROLL_CHOICES:
@@ -361,11 +373,8 @@ func _somewhere_to_stroll(visitor: Visitor) -> Vector2i:
 		var pull := visitor.rng.randf() * CrowdTuning.PULL_CHANCE
 		if cell == here or cell.x < 0 or cell.y < 0 or cell.x >= size.x or cell.y >= size.y or not _map.can_walk(here, cell):
 			continue
-		# The stronger one, not both: otherwise a lit street holds on to everyone,
-		# and neither a dark lane nor a lantern on grass gets them to leave it.
-		var on_path := CrowdTuning.PULL_PATH if _map.is_paved(cell) else 0.0
-		pull += maxf(on_path, _senses.glow_at(cell) * CrowdTuning.PULL_LIGHT)
-		pull += _senses.smell_at(cell) * visitor.hunger * CrowdTuning.PULL_SMELL
+		pull += _pull[cell.y * size.x + cell.x]
+		pull += _senses.smell_at(cell) * hunger * CrowdTuning.PULL_SMELL
 		# Where they have been only takes away from it.
 		if pull <= best_pull:
 			continue
@@ -596,6 +605,7 @@ func _take_in_changes() -> void:
 		blocks = _map.take_in(_layout)
 		_stroll_map.take_in(_layout, _map)
 	_senses = MarketSenses.new(_layout)
+	_find_pull()
 	for visitor in visitors:
 		# Whoever still can goes on to their next cell, and looks up the new way there.
 		# If all did so now, the game would stop for a moment.
@@ -630,6 +640,19 @@ func _take_in_changes() -> void:
 			tallies[id].could_be_reached = true
 		else:
 			tallies[id].was_cut_off = true
+
+
+func _find_pull() -> void:
+	_pull.resize(_layout.size.x * _layout.size.y)
+	var i := 0
+	for y in _layout.size.y:
+		for x in _layout.size.x:
+			var cell := Vector2i(x, y)
+			# The stronger one, not both: otherwise a lit street holds on to everyone,
+			# and neither a dark lane nor a lantern on grass gets them to leave it.
+			var on_path := CrowdTuning.PULL_PATH if _map.is_paved(cell) else 0.0
+			_pull[i] = maxf(on_path, _senses.glow_at(cell) * CrowdTuning.PULL_LIGHT)
+			i += 1
 
 
 ## People look up at a lantern that appears near them. Only for the screen: what
