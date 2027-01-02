@@ -5,16 +5,19 @@ extends RefCounted
 
 enum Step { CAME, NEAR, NOTICED, QUEUED, BOUGHT }
 ## Why most people were lost at the worst step.
-enum Cause { OUT_OF_THE_WAY, TOO_DARK, FACES_AWAY, PASSED_BY, QUEUE, NO_ROOM, NO_OTHERS, NO_APPETITE, CLOSING, CUT_OFF, BLOCKED }
+enum Cause { OUT_OF_THE_WAY, TOO_DARK, FACES_AWAY, PASSED_BY, QUEUE, NO_ROOM, TOO_EARLY, TOO_CROWDED, NO_OTHERS, NO_APPETITE, CLOSING, CUT_OFF, BLOCKED }
 ## What a player could do. Each has been followed in replayed nights, in
 ## test_stall_report.gd, so add a test with every new one.
-enum Advice { NONE, LANTERN, TURN, ANOTHER, LEAD_THERE, CLEAR }
+enum Advice { NONE, LANTERN, TURN, ANOTHER, LEAD_THERE, CLEAR, FARTHER, CALMER }
 
 const STEP_NAMES: Array[String] = ["Came", "Near", "Noticed", "Queued", "Bought"]
 ## Advice must win at least this part of all visitors.
 const CLEAR_GAIN := 0.1
 ## A lantern only draws enough people if this part of all visitors came within its reach.
 const MANY_IN_REACH := 0.5
+## A stall is only told to go farther from the gate if it is nearer than this part of the way
+## to the far end of the lot.
+const NEAR_THE_GATE := 0.5
 ## A stall does well if this part of all visitors bought there.
 const DOES_WELL := 0.4
 
@@ -91,6 +94,10 @@ func _say_cause() -> String:
 			return "The queue put many off."
 		Cause.NO_ROOM:
 			return "Many found no room to queue."
+		Cause.TOO_EARLY:
+			return "Many came too early to want it."
+		Cause.TOO_CROWDED:
+			return "It was too crowded for many to stop."
 		Cause.NO_OTHERS:
 			return "People only buy here once they have eaten or played."
 		Cause.CLOSING:
@@ -128,6 +135,10 @@ func _say_advice() -> String:
 			return "A path with lanterns would lead them to it."
 		Advice.CLEAR:
 			return "Keep %d cells clear in front." % CrowdTuning.ROOM_TO_QUEUE
+		Advice.FARTHER:
+			return "It belongs farther from the gate."
+		Advice.CALMER:
+			return "It belongs in a quieter spot."
 	return ""
 
 
@@ -163,7 +174,18 @@ func _find_cause() -> void:
 				gain = _tally.would_have_noticed(StallSpot.Change.LANTERN)
 		Step.QUEUED:
 			var put_off := _tally.people_put_off_by_queue()
-			if put_off * 2 > lost_at(Step.QUEUED) and put_off >= _clear_gain():
+			var early := _tally.people_too_early()
+			var crowded := _tally.people_put_off_by_crowd()
+			if crowded * 2 > lost_at(Step.QUEUED) and crowded >= maxf(put_off, _clear_gain()):
+				cause = Cause.TOO_CROWDED
+				advice = Advice.CALMER
+				gain = crowded
+			elif early * 2 > lost_at(Step.QUEUED) and early >= maxf(put_off, _clear_gain()):
+				cause = Cause.TOO_EARLY
+				if _is_near_the_gate():
+					advice = Advice.FARTHER
+					gain = early
+			elif put_off * 2 > lost_at(Step.QUEUED) and put_off >= _clear_gain():
 				_blame_queue(put_off)
 			else:
 				cause = Cause.NO_APPETITE
@@ -173,6 +195,11 @@ func _find_cause() -> void:
 				_blame_queue(lost_at(Step.BOUGHT))
 			else:
 				cause = Cause.CLOSING
+
+
+func _is_near_the_gate() -> bool:
+	var gate := (Vector2(MarketLayout.GATE[0]) + Vector2(MarketLayout.GATE[-1])) / 2.0
+	return gate.distance_to(_item.middle()) < _layout.size.x * NEAR_THE_GATE
 
 
 func _blame_queue(put_off: int) -> void:
@@ -191,10 +218,26 @@ func _clear_gain() -> float:
 
 
 func _advise_on_noticing() -> void:
+	# More people to notice it would be of no use where most of them walk on.
+	if _tally.people_put_off_by_crowd() * 2 > _tally.noticed:
+		advice = Advice.CALMER
+		gain = _tally.people_put_off_by_crowd()
+		return
+	if _tally.type.wanted_after > 0.0:
+		if _is_near_the_gate():
+			advice = Advice.FARTHER
+			gain = _tally.people_too_early()
+			return
+		# Being noticed by more would mean by more who don't want it yet.
+		if _tally.people_too_early() * 3 > _tally.noticed:
+			return
 	var lit := _tally.would_have_noticed(StallSpot.Change.LANTERN)
 	if lit >= _clear_gain() and _has_room_for_lantern():
 		advice = Advice.LANTERN
 		gain = lit
+	if _tally.type.calm_up_to > 0.0:
+		# It would face those who passed behind it, and they may be too many for it.
+		return
 	var presses := 0
 	for turn: int in [1, 2, 3]:
 		presses += int(_layout.why_not(_item.type.id, _item.cell, _item.facing + turn, _item.id) == "")

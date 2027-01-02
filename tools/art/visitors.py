@@ -144,7 +144,21 @@ def _toys(m):
     stalls._pinwheel(m, (0, 0, 6.4), "d8452f")
 
 
-HELD = {"yakitori": _yakitori, "ramen": _ramen, "goldfish": _goldfish, "taiyaki": _taiyaki, "shooting": _shooting, "toys": _toys}
+def _ice(m):  # Much larger than at the stall: a white heap under red syrup, in a glass dish, with a spoon.
+    p = m.p
+    glass = m.plain("a9dcec", 0.7)
+    p.cone((0, 0, -3.0), (0, 0, -1.4), 1.7, 0.7, glass)
+    p.cone((0, 0, -1.4), (0, 0, 1.6), 1.2, 3.5, glass)
+    white, red = m.ramp("f8fcff"), m.ramp("e23b4a")
+    p.ball((0, 0, 2.2), (3.2, 3.2, 4.2), lambda q, n, o: Paint(np.where(o[:, 2] > 1.1, red, white), 0.7))
+    p.cone((1.6, -1.6, 3.5), (3.4, -3.4, 7.2), 0.35 if m.fine else 0.6, 0.35 if m.fine else 0.6, m.plain("d6dbe4", 0.8))
+
+
+def _plants(m):  # A small pine in a blue pot.
+    stalls._pine_pot(m, (0, 0, -4.6), 0.92, 4)
+
+
+HELD = {"yakitori": _yakitori, "ramen": _ramen, "goldfish": _goldfish, "taiyaki": _taiyaki, "shooting": _shooting, "toys": _toys, "ice": _ice, "plants": _plants}
 
 
 def paint_held(name, scale):

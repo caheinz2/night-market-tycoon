@@ -301,10 +301,10 @@ func _use_groups() -> String:
 	var ui := _main.build_ui
 	var builder := _main.builder
 	_key(KEY_8)
-	if builder.tool == null or builder.tool.id != &"candy":
+	if builder.tool == null or builder.tool.id != &"plants":
 		return "8 didn't pick the last stall"
 	_key(KEY_TAB)
-	if ui.tools[&"candy"].visible or not ui.tools[&"lantern"].visible or builder.tool.id != &"candy":
+	if ui.tools[&"plants"].visible or not ui.tools[&"lantern"].visible or builder.tool.id != &"plants":
 		return "Tab should show the other group and leave the thing in hand"
 	_key(KEY_1)
 	if builder.tool.id != &"lantern":

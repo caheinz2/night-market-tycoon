@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://ca00rwfwkum56"
+path="res://.godot/imported/held-ice.png-cb198a51e9d3fd9ec1a3de936f0ebcfe.image"
+
+[deps]
+
+source_file="res://art/sides/held-ice.png"
+dest_files=["res://.godot/imported/held-ice.png-cb198a51e9d3fd9ec1a3de936f0ebcfe.image"]
+
+[params]
+

@@ -36,6 +36,11 @@ func _init() -> void:
 			SampleMarket.fill(main.layout, main.lot)
 		elif arg == "later":
 			SampleMarket.fill(main.layout, main.lot, [&"taiyaki", &"shooting", &"toys"])
+		elif arg == "last":
+			SampleMarket.fill(main.layout, main.lot, [&"ice", &"plants", &"ice"])
+		elif arg == "eight":
+			main.layout.grow(Land.LARGEST)
+			SampleMarket.fill_eight(main.layout, main.lot)
 		elif arg == "market":
 			SampleMarket.fill_market(main.layout, main.lot)
 		elif arg == "decorated":

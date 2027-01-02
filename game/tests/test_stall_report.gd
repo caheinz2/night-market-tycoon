@@ -45,7 +45,8 @@ func _follow(layout: MarketLayout, type: StringName, causes: Array, advice: Advi
 		var report := StallReport.about(night.tallies[id], night.arrived, layout, id)
 		if not report.cause in causes or report.advice != advice or report.followed:
 			return "night %d: %s, '%s'" % [random_seed, report.people, report.line()]
-		if advice != Advice.TURN and not StallReport.about(night.tallies[id], night.arrived, after, id).line().ends_with("You have changed that since."):
+		# After a move, its numbers are about another spot and nothing is said at all.
+		if after.find(id).cell == layout.find(id).cell and advice != Advice.TURN and not StallReport.about(night.tallies[id], night.arrived, after, id).line().ends_with("You have changed that since."):
 			return "it gives the same advice once it was followed"
 		bought[0] += report.people[StallReport.Step.BOUGHT]
 		for tally: StallTally in _night(after, random_seed, extra).tallies.values():
@@ -92,6 +93,61 @@ func test_turning_helps_a_stall_that_faces_away() -> String:
 func test_another_stall_helps_where_the_queue_is_too_long() -> String:
 	return _follow(SampleNights.whole_markets()[0].layout, &"goldfish", [Cause.QUEUE], Advice.ANOTHER,
 			func(layout: MarketLayout, _id: int) -> void: layout.place(&"goldfish", Vector2i(8, 4), DOWN), 1.25)
+
+
+## Both are also the pairs of spots that the last two stalls are made for.
+func test_ice_by_the_gate_belongs_farther_away() -> String:
+	return _follow(SampleNights.quiet_stalls()[0].layout, &"ice", [Cause.TOO_EARLY], Advice.FARTHER,
+			func(layout: MarketLayout, id: int) -> void: layout.move(id, Vector2i(16, 3), DOWN), 1.5)
+
+
+func test_plants_in_a_crowd_belong_in_a_quieter_spot() -> String:
+	return _follow(SampleNights.quiet_stalls()[2].layout, &"plants", [Cause.TOO_CROWDED], Advice.CALMER,
+			func(layout: MarketLayout, id: int) -> void: layout.move(id, Vector2i(12, 13), DOWN), 1.5)
+
+
+func test_too_early_and_too_crowded_are_told_apart_from_other_reasons() -> String:
+	for case: Array in [
+		# Type, where, how many were too early, in a crowd and put off by the queue, and what is said.
+		[&"ice", Vector2i(2, 3), 20, 0, 5, Cause.TOO_EARLY, Advice.FARTHER],
+		[&"ice", Vector2i(9, 3), 20, 0, 5, Cause.TOO_EARLY, Advice.NONE],
+		[&"ice", Vector2i(9, 3), 10, 0, 20, Cause.QUEUE, Advice.ANOTHER],
+		[&"ice", Vector2i(9, 3), 4, 0, 4, Cause.NO_APPETITE, Advice.NONE],
+		[&"plants", Vector2i(9, 3), 0, 20, 5, Cause.TOO_CROWDED, Advice.CALMER],
+		[&"plants", Vector2i(9, 3), 0, 4, 4, Cause.NO_APPETITE, Advice.NONE],
+	]:
+		var layout := MarketLayout.new()
+		var id := layout.place(case[0], case[1], DOWN)
+		var tally := StallTally.new(layout.find(id).type, StallSpot.of(layout, id))
+		tally.could_be_reached = true
+		tally.had_others = true
+		for i in 35:
+			tally.add_noticed(i)
+			if i >= 30:
+				# Whatever kept them away at first, these came after all.
+				tally.add_too_early(i)
+				tally.add_put_off_by_crowd(i)
+				tally.add_queued(i)
+			if i < case[2]:
+				tally.add_too_early(i)
+			if i < case[3]:
+				tally.add_put_off_by_crowd(i)
+			if i < case[4]:
+				tally.add_put_off_by_queue(i)
+		var report := StallReport.about(tally, 35, layout, id)
+		if report.cause != case[5] or report.advice != case[6]:
+			return "%s: '%s'" % [case, report.line()]
+	return ""
+
+
+## Behind them is a busy lane, and turned towards it they would sell a fifth of that.
+func test_plants_with_their_back_to_a_crowd_are_not_told_to_turn() -> String:
+	var layout := SampleNights.quiet_stalls()[2].layout
+	var id := _find(layout, &"plants")
+	layout.move(id, layout.find(id).cell, DOWN)
+	var night := _night(layout)
+	var report := StallReport.about(night.tallies[id], night.arrived, layout, id)
+	return "" if report.advice != Advice.TURN and night.tallies[id].bought >= 8 else "%d sold, '%s'" % [night.tallies[id].bought, report.line()]
 
 
 # --- The steps ---
@@ -366,6 +422,10 @@ func _is_possible(cause: Cause, advice: Advice) -> bool:
 			return cause == Cause.NO_ROOM
 		Advice.LEAD_THERE:
 			return cause == Cause.OUT_OF_THE_WAY
+		Advice.FARTHER:
+			return cause in [Cause.TOO_EARLY, Cause.PASSED_BY, Cause.NO_APPETITE]
+		Advice.CALMER:
+			return cause in [Cause.TOO_CROWDED, Cause.PASSED_BY, Cause.NO_APPETITE]
 	return true
 
 

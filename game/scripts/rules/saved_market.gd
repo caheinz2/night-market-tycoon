@@ -6,7 +6,7 @@ extends RefCounted
 ## Goes up whenever an older game would misread or lose something a newer one
 ## writes, so also with every new key and every new thing in the Catalogue. A file
 ## with a lower version is still read: give what it lacks a default.
-const VERSION := 4
+const VERSION := 5
 ## JSON only has floating point numbers, which are exact up to here.
 const LARGEST := 1 << 53
 

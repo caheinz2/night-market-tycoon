@@ -207,6 +207,61 @@ static func later_stalls() -> Array[Sample]:
 	return samples
 
 
+## The last two stalls, each where it is meant to be and where not: shaved ice at the gate or at the far
+## end of a long lane, and plants on the busy lane or on a quiet one beside it. Both spots
+## have a lantern and a path in front.
+static func quiet_stalls() -> Array[Sample]:
+	var lane := _long_lane()
+	var quiet := _side_lane()
+	var samples: Array[Sample] = [
+		Sample.new("ice by the gate", &"", lane + [[&"ice", 2, 3, DOWN]], Land.LARGEST),
+		Sample.new("ice at the far end", &"ice", lane + [[&"ice", 16, 3, DOWN]], Land.LARGEST),
+		Sample.new("plants on the busy lane", &"", quiet + [[&"plants", 5, 8, UP]], Land.LARGEST),
+		Sample.new("plants on a quiet lane", &"plants", quiet + [[&"plants", 12, 13, DOWN]], Land.LARGEST),
+	]
+	samples[3].against = 2
+	return samples
+
+
+## The same two where they are meant to be, with a decoration that might suit them or not.
+static func quiet_and_decorated() -> Array[Sample]:
+	var end := _long_lane() + [[&"ice", 16, 3, DOWN]]
+	var quiet := _side_lane() + [[&"plants", 12, 13, DOWN]]
+	var samples: Array[Sample] = [
+		Sample.new("ice at the far end", &"", end, Land.LARGEST),
+		Sample.new("the same, tub", &"ice", end + [[&"tub", 14, 6]], Land.LARGEST),
+		Sample.new("the same, banner", &"ice", end + [[&"banner", 16, 2]], Land.LARGEST),
+		Sample.new("the same, chimes", &"ice", end + [[&"chimes", 17, 7]], Land.LARGEST),
+		Sample.new("plants on a quiet lane", &"", quiet, Land.LARGEST),
+		Sample.new("the same, chimes", &"plants", quiet + [[&"chimes", 13, 16]], Land.LARGEST),
+		Sample.new("the same, banner", &"plants", quiet + [[&"banner", 12, 12]], Land.LARGEST),
+	]
+	samples[5].against = 4
+	samples[6].against = 4
+	return samples
+
+
+## All along one side of the largest lot, with food and a game in the middle.
+static func _long_lane() -> Array:
+	return _paths(0, 19, 5) + [
+		[&"yakitori", 5, 3, DOWN], [&"goldfish", 9, 3, DOWN], [&"ramen", 13, 3, DOWN],
+		[&"lantern", 1, 3], [&"lantern", 4, 3], [&"lantern", 8, 3], [&"lantern", 12, 3], [&"lantern", 15, 3], [&"lantern", 18, 3],
+		[&"bench", 6, 7, UP], [&"bench", 13, 7, UP],
+	]
+
+
+## A busy lane from the gate, and a quiet one that leads off it to nothing else.
+static func _side_lane() -> Array:
+	var lanes := _paths(0, 12, 5) + _paths(0, 12, 6) + _paths(10, 17, 15)
+	for y in range(7, 15):
+		lanes.append([&"path", 10, y])
+	return lanes + [
+		[&"yakitori", 2, 3, DOWN], [&"goldfish", 5, 3, DOWN], [&"ramen", 8, 3, DOWN], [&"taiyaki", 2, 8, UP],
+		[&"lantern", 4, 3], [&"lantern", 7, 3], [&"lantern", 4, 8], [&"lantern", 7, 8], [&"lantern", 9, 9], [&"lantern", 11, 13], [&"lantern", 14, 13],
+		[&"bench", 8, 8, UP], [&"bench", 1, 8, UP],
+	]
+
+
 ## Each decoration where it is meant to be, and then where it isn't, both times against
 ## nothing and against a lantern or a bench for the same money. The groups are by type id.
 static func decorations() -> Dictionary[StringName, Array]:
@@ -261,7 +316,7 @@ static func ten_of_a_kind() -> Array[Sample]:
 	return samples
 
 
-## By name: what is there already, and where one more stall goes.
+## By name: what is there already, where one more stall goes, and how large the lot is.
 static func spots() -> Dictionary[String, Array]:
 	var market := _room_for_one()
 	return {
@@ -269,6 +324,10 @@ static func spots() -> Dictionary[String, Array]:
 		"on the street, seats near": [market + SEATS, [3, 3, DOWN]],
 		"dim spot by the gate": [market, [1, 8, UP]],
 		"far dark corner": [market, [9, 10, UP]],
+		"far end of a long lane": [_long_lane(), [16, 3, DOWN], Land.LARGEST],
+		"quiet lane, lit": [_side_lane(), [12, 13, DOWN], Land.LARGEST],
+		"street, decorated": [market + [[&"banner", 2, 3], [&"tub", 4, 6], [&"chimes", 1, 7]], [3, 3, DOWN]],
+		"far end, decorated": [_long_lane() + [[&"banner", 16, 2], [&"tub", 14, 6], [&"chimes", 18, 7]], [16, 3, DOWN], Land.LARGEST],
 	}
 
 

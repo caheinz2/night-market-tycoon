@@ -74,7 +74,7 @@ static func light_reach(type: ItemType) -> float:
 
 ## How far from its middle a thing can be smelled, in cells, or 0.
 static func smell_reach(type: ItemType) -> float:
-	return CrowdTuning.SMELL_REACH if type.kind == ItemType.Kind.FOOD_STALL else 0.0
+	return CrowdTuning.SMELL_REACH if type.smells else 0.0
 
 
 func light_at(cell: Vector2i) -> float:
@@ -163,7 +163,7 @@ func _sign(item: PlacedItem, layout: MarketLayout) -> StallSign:
 	stall.seen_from = item.type.seen_from
 	var shown := shown_off(item, layout)
 	stall.sells_goods = item.type.kind == ItemType.Kind.GOODS_STALL
-	stall.smells = item.type.kind == ItemType.Kind.FOOD_STALL
+	stall.smells = item.type.smells
 	var cells := item.cells() + layout.front_cells(item.id)
 	for cell in cells:
 		stall.brightness += light_at(cell) / cells.size()

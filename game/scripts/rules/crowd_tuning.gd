@@ -43,6 +43,8 @@ const HUNGER: Array[float] = [0.4, 1.0]
 const FUN: Array[float] = [0.3, 1.0]
 ## For something to take home.
 const FANCY: Array[float] = [0.3, 1.0]
+## How warm people get, and so how much they want to cool off.
+const HEAT: Array[float] = [0.4, 1.0]
 const TASTE: Array[float] = [0.6, 1.4]
 const PATIENCE: Array[float] = [0.5, 1.5]
 const SPEED: Array[float] = [1.1, 1.6]
@@ -79,12 +81,16 @@ const QUEUE_DISLIKE := 0.08
 const WALK_DISLIKE := 0.015
 ## How long they ignore a stall that wasn't worth it.
 const PUT_OFF_FOR := 15.0
+## The same for one that they passed before they were warm enough to want anything there.
+const THINKS_AGAIN_AFTER := 90.0
 const QUEUE_PATIENCE := 22.0
 const QUEUE_SPACING := 0.5
 const QUEUE_CELLS := 6
 ## A stall whose queue needs room in front loses customers if fewer can stand in
 ## it than this. More than this hardly helps.
 const ROOM_TO_QUEUE := 2
+## Who is this near to the front of a stall is around it, for people who want calm.
+const AROUND_STALL := 3.0
 const SERVE_FOOD := 3.0
 ## Games and goods. A stall can have a time of its own, in the Catalogue.
 const SERVE_GAME := 4.0

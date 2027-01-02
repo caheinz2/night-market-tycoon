@@ -55,6 +55,9 @@ var _events: Array[CrowdEvent] = []
 var _moods_of_gone := 0.0
 var _stays_of_gone := 0.0
 var _looks := WeighedLooks.new()
+# How many people are in each cell, row by row, and in which step that was counted.
+var _crowd := PackedInt32Array()
+var _crowd_counted := -1
 # Whether the last step took in a change.
 var _was_changed := false
 
@@ -292,14 +295,16 @@ func _choose_stall(visitor: Visitor, only_goods := false) -> void:
 		if visitor.put_off.get(id, 0.0) > _time or (only_goods and stall.type.kind != ItemType.Kind.GOODS_STALL):
 			continue
 		# Before the queue and the walk, which only take away from it.
-		if _wish(visitor, stall.type) <= CrowdTuning.WORTH_IT:
+		if _wish(visitor, stall.type, _time) <= CrowdTuning.WORTH_IT:
+			if stall.type.wanted_after > 0.0:
+				_note_if_too_early(visitor, stall)
 			continue
 		var worth := _worth(visitor, stall)
 		if worth > best_worth:
 			best = stall
 			best_worth = worth
 		elif worth <= CrowdTuning.WORTH_IT:
-			_note_if_queue_is_why(visitor, stall)
+			_note_why_not(visitor, stall)
 	if best != null:
 		visitor.doing = Doing.GOING_TO_STALL
 		visitor.item_id = best.id
@@ -309,6 +314,8 @@ func _choose_stall(visitor: Visitor, only_goods := false) -> void:
 func _worth(visitor: Visitor, stall: AttendedItem) -> float:
 	if stall.people.size() >= stall.places:
 		return 0.0
+	if stall.type.calm_up_to > 0.0 and _is_too_crowded(visitor, stall):
+		return 0.0
 	return _worth_without_queue(visitor, stall) - stall.people.size() * CrowdTuning.QUEUE_DISLIKE / visitor.patience
 
 
@@ -316,15 +323,41 @@ func _worth_without_queue(visitor: Visitor, stall: AttendedItem) -> float:
 	if stall.line.is_empty():
 		return 0.0
 	var walk := _map.distance(visitor.cell(), stall.line[0])
-	return 0.0 if walk >= WalkMap.FAR else _wish(visitor, stall.type) - walk * CrowdTuning.WALK_DISLIKE
+	return 0.0 if walk >= WalkMap.FAR else _wish(visitor, stall.type, _time) - walk * CrowdTuning.WALK_DISLIKE * stall.type.walk_dislike
+
+
+## Whether more people are around a stall than someone likes who came to look in peace.
+## Those who queue at the stall itself don't count.
+func _is_too_crowded(visitor: Visitor, stall: AttendedItem) -> bool:
+	var width := _layout.size.x
+	if _crowd_counted != _steps:
+		# Once a step for all such stalls, and only if someone asks.
+		_crowd_counted = _steps
+		_crowd.resize(width * _layout.size.y)
+		_crowd.fill(0)
+		for other in visitors:
+			var cell := other.cell()
+			if _layout.is_inside(cell):
+				_crowd[cell.y * width + cell.x] += 1
+	var others := 0
+	for i in stall.around:
+		others += _crowd[i]
+	# The line starts at the front, so they are among those counted, but for the end of a very long one.
+	others -= stall.people.size()
+	var here := visitor.cell()
+	if here.y * width + here.x in stall.around:
+		others -= 1
+	return others > stall.type.calm_up_to * visitor.patience
 
 
 ## How much someone would like to have been there, wherever it is.
-static func _wish(visitor: Visitor, type: ItemType) -> float:
-	return _need(visitor, type) * visitor.taste[type.id]
+static func _wish(visitor: Visitor, type: ItemType, now: float) -> float:
+	return _need(visitor, type, now) * visitor.taste[type.id] * type.appeal
 
 
-static func _need(visitor: Visitor, type: ItemType) -> float:
+static func _need(visitor: Visitor, type: ItemType, now: float) -> float:
+	if type.wanted_after > 0.0:
+		return visitor.warmth(now, type.wanted_after)
 	match type.kind:
 		ItemType.Kind.FOOD_STALL:
 			return visitor.hunger
@@ -334,8 +367,23 @@ static func _need(visitor: Visitor, type: ItemType) -> float:
 	return visitor.fancy if visitor.has_bought else 0.0
 
 
-## Only for the tally, when a stall isn't worth it to someone.
-func _note_if_queue_is_why(visitor: Visitor, stall: AttendedItem) -> void:
+## When someone doesn't want to cool off. Whoever would later has passed too early, and
+## doesn't think of it again for a while, or a stall at the gate would be as good as any.
+func _note_if_too_early(visitor: Visitor, stall: AttendedItem) -> void:
+	var later := visitor.heat * visitor.taste[stall.type.id] * stall.type.appeal
+	# Once they have cooled off somewhere, it isn't the hour that keeps them away.
+	if later > CrowdTuning.WORTH_IT and visitor.warm_from == visitor.came_at:
+		tallies[stall.id].add_too_early(visitor.id)
+		visitor.put_off[stall.id] = _time + CrowdTuning.THINKS_AGAIN_AFTER
+
+
+## When a stall that someone wants something from isn't worth it to them.
+func _note_why_not(visitor: Visitor, stall: AttendedItem) -> void:
+	if stall.type.calm_up_to > 0.0 and _is_too_crowded(visitor, stall):
+		if _worth_without_queue(visitor, stall) > CrowdTuning.WORTH_IT:
+			tallies[stall.id].add_put_off_by_crowd(visitor.id)
+			visitor.put_off[stall.id] = _time + CrowdTuning.PUT_OFF_FOR
+		return
 	if not stall.people.is_empty() and _worth_without_queue(visitor, stall) > CrowdTuning.WORTH_IT:
 		tallies[stall.id].add_put_off_by_queue(visitor.id)
 		if stall.type.queues_straight and stall.people.size() >= stall.places and StallSpot.is_cramped(stall.places):
@@ -479,7 +527,7 @@ func _approach_stall(visitor: Visitor) -> void:
 		stall.people.append(visitor)
 		tallies[stall.id].add_queued(visitor.id)
 	else:
-		_note_if_queue_is_why(visitor, stall)
+		_note_why_not(visitor, stall)
 		visitor.put_off[stall.id] = time() + CrowdTuning.PUT_OFF_FOR
 		_let_go(visitor)
 
@@ -515,7 +563,10 @@ func _sell(visitor: Visitor) -> void:
 	_let_go(visitor)
 	match stall.type.kind:
 		ItemType.Kind.FOOD_STALL:
-			visitor.hunger = maxf(0.0, visitor.hunger - stall.type.satisfies)
+			if stall.type.wanted_after > 0.0:
+				visitor.warm_from = _time
+			else:
+				visitor.hunger = maxf(0.0, visitor.hunger - stall.type.satisfies)
 			visitor.food = stall.type.id
 			visitor.food_until = time() + CrowdTuning.EAT_FOR
 			if is_open() and visitor.rng.randf() < stall.type.wants_seat:
@@ -699,6 +750,8 @@ func _take_in_changes() -> void:
 		if item.type.is_stall() and not _stalls.has(item.id):
 			_stalls[item.id] = AttendedItem.new(item)
 			_stalls[item.id].lay_line(_layout, _map)
+			if item.type.calm_up_to > 0.0:
+				_stalls[item.id].find_around(_layout)
 			if not tallies.has(item.id):
 				tallies[item.id] = StallTally.new(item.type, StallSpot.new(_layout, item, _senses.stall(item.id).brightness), _looks, item.id)
 				tallies[item.id].stood_all_night = not rearranged

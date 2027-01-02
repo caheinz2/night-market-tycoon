@@ -625,6 +625,195 @@ def _paper_balloon(m, at, r, codes):
     m.p.ball(at, r, look)
 
 
+SYRUPS = "e23b4a", "3fae5c", "f2c33a"  # Strawberry, melon and lemon.
+
+
+def ice(m):
+    """A crank machine with a block of ice in it, syrups and finished cups, in the shade of a reed mat."""
+    p = m.p
+    # Behind it, low: a chest with straw around the next blocks.
+    p.box((6, 1, 0), (24, 8, 7), _planks(m, "8a6a4c", 0, 3.5, 0.2))
+    p.box((7, 2, 6.4), (22, 6, 1.2), m.plain("c9a95c", 0.2))
+    for x in (8.5, 19):
+        p.box((x, 2.4, 7), (8, 5, 4.5), _ice(m))
+    for x, y, h in ((2, 1, 55), (60, 1, 55), (2, 20, 62), (60, 20, 62)):
+        _post(m, (x, y, 0), (2, 2, h), "b9a765", 0.2)
+    # The counter is painted white and blue.
+    p.box((4, 16, 0), (56, 13, 14), _planks(m, "dfe8ea", 2, 7, 0.1, nails=True))
+    p.box((3.5, 28.8, 0), (57, 1, 2.6), m.plain("3f78b4", 0.2))
+    p.box((3.5, 28.8, 10.5), (57, 1, 2), m.plain("3f78b4", 0.5))
+    p.box((2.5, 15, 14), (59, 16, 2), _planks(m, "d6b078", 0, 4, 0.4, worn=0.6))
+    _crank_machine(m, (15, 22.5, 16))
+    # Syrup in clear bottles with spouts, and a cup of each.
+    for i, code in enumerate(SYRUPS):
+        x = 41 + i * 7.2
+        p.cone((x, 19.5, 16), (x, 19.5, 24), 2.3, 2.3, m.plain(code, 0.6))
+        p.cone((x, 19.5, 24), (x, 19.5, 26.4), 2.2, 0.9, m.plain(code, 1.0))
+        p.cone((x, 19.5, 26.4), (x, 19.5, 29), 0.8 if m.fine else 1.0, 0.7 if m.fine else 1.0, m.plain("e9edf2", 0.8))
+        _cup(m, (x - 8.5, 26.8, 16), code)
+    # Reeds tied side by side, as a shade that lets the evening through at its edges.
+    # It rises to the front, unlike the roofs of cloth.
+    rise, deep = 9, 24
+    p.box((-1, deep / 2 - 14, 58.5), (66, 28, 1.5), _reeds(m), tilt=turn(np.degrees(np.arctan(rise / deep)), 0))
+    ink = m.lettering(signs.ICE, 32, 58.6, (62, 15))
+    p.box((8, 22.5, 41), (48, 1, 20), _flag(m, ink, 41))
+    rod(m, (1, 23, 61), (63, 23, 61), 0.8, "b9a765", 0.5)
+    _lamp(m, (44, 15, 42), 59)
+    for x in (4.5, 59.5):
+        paper_lantern(m, (x, 25, 43), "8fd6ee", 0.85)
+    with p.within():
+        _vendor(m, (31, 12), "f0ece0", "3f6a94", style="crop", band="towel", apron="3f78b4", height=2)
+
+
+def _ice(m):
+    """Clear at the edges and white with cracks inside."""
+    ramp = m.ramp("b4e0ee")
+    return lambda q, n, o: Paint(ramp, 0.5 + 1.3 * (noise((q[:, 0] + q[:, 2]) / 1.8, (q[:, 1] - q[:, 2]) / 3.5, 5) > 0.6))
+
+
+def _crank_machine(m, at):
+    """Cast iron: a foot, a frame around the block, and a wheel at its side to turn it with."""
+    x, y, z = at
+    p, green = m.p, "2f7f72"
+    p.box((x - 7, y - 5, z), (14, 10, 1.8), m.plain(green, 0.4))
+    for side in (-6, 4.4):
+        p.box((x + side, y - 1.2, z + 1.8), (1.6, 2.4, 19), m.plain(green, 0.3))
+    p.cone((x, y, z + 7.2), (x, y, z + 8.8), 6.4, 6.4, m.plain(green, 0.8))
+    p.box((x - 4, y - 3.8, z + 8.8), (8, 7.6, 7), _ice(m))
+    p.cone((x, y, z + 15.8), (x, y, z + 17), 3.6, 3.6, m.plain("c9cdd6", 0.6))
+    rod(m, (x, y, z + 17), (x, y, z + 23), 0.8, "c9cdd6", 0.7)
+    p.box((x - 6, y - 1.4, z + 19.8), (12, 2.8, 2), m.plain(green, 0.7))
+    _cup(m, (x, y, z + 1.8), None)
+    # The wheel, with its handle out to the side.
+    hub = np.array([x - 7.6, y, z + 15])
+    rim, spokes = m.ramp("d8452f"), 4
+    def look(q, n, o):
+        a, b = q[:, 1] - hub[1], q[:, 2] - hub[2]
+        away, angle = np.hypot(a, b), np.arctan2(b, a)
+        across = np.abs(np.mod(angle / (2 * np.pi) * spokes, 1) - 0.5) * away * 2 * np.pi / spokes
+        return Paint(rim, np.where(away > 5, 0.6, 0.2), keep=(away > 4.6) | (away < 1.5) | (across < (0.6 if m.fine else 0.9)))
+    p.cone(hub - [0.7, 0, 0], hub + [0.7, 0, 0], 6.2, 6.2, look)
+    rod(m, hub + [-0.5, 3.6, 3.6], hub + [-3.6, 3.6, 3.6], 0.8, "e9d2a0", 0.6)
+
+
+def _cup(m, at, code):
+    """A heap of ice in a glass dish on a foot, with syrup over it or none yet."""
+    x, y, z = at
+    p = m.p
+    p.cone((x, y, z), (x, y, z + 1.2), 1.7, 0.7, m.plain("bfe3ee", 0.8))
+    p.cone((x, y, z + 1.2), (x, y, z + 3.4), 1.2, 2.9, m.plain("bfe3ee", 0.6))
+    white, sweet = m.ramp("f8fcff"), m.ramp(code or "f8fcff")
+    p.ball((x, y, z + 3.8), (2.7, 2.7, 3.4), lambda q, n, o: Paint(np.where(q[:, 2] > z + 4.9 + 0.5 * np.sin(q[:, 0] * 2.5), sweet, white), 0.8))
+
+
+def _reeds(m):
+    ramp, rope, every = m.ramp("cbb06a"), m.ramp("6a5638"), 1.5 if m.fine else 3.0
+    def look(q, n, o):
+        reed = np.floor(q[:, 0] / every)
+        tone = (dice(reed, seed=8) - 0.5) * 1.5 - 1.1 * (np.mod(q[:, 0], every) < m.px)
+        tied = np.abs(np.mod(o[:, 1] + 30, 7.5) - 3.7) < 0.6
+        return Paint(np.where(tied, rope, ramp), np.where(tied, 0.2, tone + 0.3))
+    return look
+
+
+def _flag(m, ink, low):
+    """White cloth with waves along its foot and the sign above them in red."""
+    base = m.cloth(["f6f4ee"], 64, folds=0.1, every=9, lettering=ink, ink="c8202c", keep=_hanging(m, low + 0.4, 8, 1.4))
+    blue, pale = m.ramp("2f6fb8"), m.ramp("8fc4e6")
+    def look(q, n, o):
+        paint = base(q, n, o)
+        edge = low + 3.4 + 1.0 * np.sin(q[:, 0] * 2 * np.pi / 12)
+        sea, crest = q[:, 2] < edge, np.abs(q[:, 2] - edge) < 0.5
+        paint.ramp = np.where(crest, pale, np.where(sea, blue, paint.ramp))
+        paint.tone = np.where(crest | sea, 0.3, paint.tone)
+        return paint
+    return look
+
+
+GLAZES = "3f6fa8", "7a4a34", "4f8a86", "d8d2c0"  # None of them clay red, which the pots of morning glories are.
+
+
+def plants(m):
+    """Small pines and bamboo in glazed pots on steps. No flowers: those are on the lot as decorations."""
+    p = m.p
+    violet = "7c5aa6"
+    # Steps that fall towards the front. The highest is low enough to look over.
+    for y, deep, top, tone in ((9, 7, 14, 0.0), (16, 7, 9.5, 0.2), (23, 8, 5, 0.4)):
+        p.box((3, y, 0), (43, deep, top), _planks(m, "8a6446", 0, 3.5, tone - 0.3))
+        p.box((2.5, y, top), (44, deep + 0.6, 1.3), _planks(m, "bd935e", 0, 4, 0.3, worn=0.6))
+    for i, (x, kind) in enumerate(((8, "b"), (18.5, "p"), (29.5, "b"), (40.5, "p"))):
+        (_bamboo_pot if kind == "b" else _pine_pot)(m, (x, 12.5, 15.3), 1.0, i)
+    for i, x in enumerate((9.5, 24, 38.5)):
+        _pine_pot(m, (x, 19.6, 10.8), 0.78, i + 1)
+    for i, x in enumerate((7.5, 17, 26.5, 36)[: 4 if m.fine else 3] if m.fine else (9, 21.5, 34)):
+        _moss_pot(m, (x, 27, 6.3), i)
+    # A little table for the money, with a watering can, where the vendor stands.
+    p.box((48, 20, 0), (13, 9, 12), _planks(m, "8a6446", 2, 4.5))
+    p.box((47.2, 19.4, 12), (14.4, 10.4, 1.5), _planks(m, "bd935e", 0, 4, 0.3))
+    tub(m, (53, 24.5, 13.5), 2.8, 5, "9fb0ba", 0.5, top="5f7f94")
+    rod(m, (55, 24.5, 15), (59.5, 24.5, 19.5), 0.6 if m.fine else 0.9, "9fb0ba", 0.7)
+    p.ball((59.8, 24.5, 19.8), 1.2, m.plain("c6d2da", 0.8))
+    # Behind them: a bag of earth and empty pots.
+    p.ball((10, 4.5, 3.6), (5.5, 3.6, 4.2), m.plain("b59a6c", 0.1))
+    for i, x in enumerate((25, 32.5)):
+        for k in range(2):
+            p.cone((x, 4.5, k * 3), (x, 4.5, 4 + k * 3), 2.3, 3.2, m.plain(GLAZES[i + k], 0.3))
+    for x, y, h in ((1, 1, 61), (61, 1, 61), (1, 20, 57), (61, 20, 57)):
+        _post(m, (x, y, 0), (2, 2, h), "8a6446", 0.2)
+    _awning(m, 62, 57.5, 22, [violet, CREAM], violet)
+    ink = m.lettering(signs.PLANTS, 32, 55.6, (60, 14), gap=8)
+    p.box((1, 21.5, 41), (62, 1, 16.5), m.cloth(["e9e4c8"], 64, folds=0.12, every=8, lettering=ink, ink="23512f", keep=_hanging(m, 41.5, 8, 1.8)))
+    _lamp(m, (26, 14, 43), 58)
+    with p.within():
+        _vendor(m, (54, 12), "5d7f4c", "54566a", hat="d8c08a", apron="e6dcc0")
+
+
+def _pot(m, at, size, i, wide=1.0):
+    x, y, z = at
+    code = GLAZES[i % len(GLAZES)]
+    m.p.cone((x, y, z), (x, y, z + 3.8 * size), 2.6 * size * wide, 3.7 * size * wide, m.plain(code, 0.3))
+    m.p.cone((x, y, z + 3.6 * size), (x, y, z + 4.6 * size), 4.0 * size * wide, 4.0 * size * wide, m.plain(code, 1.0))
+    m.p.cone((x, y, z + 4.5 * size), (x, y, z + 4.7 * size), 3.3 * size * wide, 3.3 * size * wide, m.plain("4a3830", 0.2))
+    return np.array([x, y, z + 4.6 * size])
+
+
+def _pine_pot(m, at, size, i):
+    """A bent trunk with flat clouds of needles."""
+    foot, way = _pot(m, at, size, i), 1 if i % 2 else -1
+    bark = m.plain("6a4a36", 0.4)
+    bend, top = foot + np.array([1.8 * way, 0, 5.0]) * size, foot + np.array([-0.8 * way, 0, 11.0]) * size
+    for a, b in ((foot, bend), (bend, top)):
+        m.p.cone(a, b, 0.9 * size, 0.7 * size, bark)
+    for (dx, dy, dz, r), code in zip(((3.4, 1.4, 5.4, 3.2), (-3.2, 1.0, 8.2, 3.2), (-0.4, 0, 12.0, 3.5)), ("3f7a50", "4a8858", "56965f")):
+        ramp = m.ramp(code)
+        def needles(q, n, o, ramp=ramp):
+            light = noise(q[:, 0] * 1.5, (q[:, 1] + q[:, 2]) * 1.5, i) if m.fine else 0.5
+            return Paint(ramp, 0.2 + 0.9 * n[:, 2] + (light - 0.5) * 1.6)
+        m.p.ball(foot + np.array([dx * way, dy, dz]) * size, np.array([r, r, r * 0.55]) * size, needles)
+
+
+def _bamboo_pot(m, at, size, i):
+    """A few straight canes with long leaves."""
+    foot = _pot(m, at, size, i + 2)
+    canes = ((-1.6, 0.4, 17), (0.4, -0.8, 20), (1.8, 0.8, 14)) if m.fine else ((-1.4, 0, 16), (1.4, 0, 19))
+    for k, (dx, dy, tall) in enumerate(canes):
+        a, b = foot + [dx, dy, 0], foot + [dx * 1.5, dy, tall]
+        m.p.cone(a, b, 0.5 if m.fine else 0.8, 0.45 if m.fine else 0.7, m.plain("9ab84e", 0.5))
+        for j in range(5 if m.fine else 3):
+            t = 0.38 + 0.62 * j / (4 if m.fine else 2)
+            way = np.radians(j * 137 + k * 70)
+            out = np.array([np.cos(way) * 2.0, np.sin(way) * 2.0, 0.3])
+            m.p.ball(a + (b - a) * t + out, (2.3, 0.9 if m.fine else 1.3, 0.8 if m.fine else 1.1), m.plain("7fb04c" if j % 2 else "5f9844", 0.6), tilt=turn(np.degrees(way)) @ turn(18, 1))
+
+
+def _moss_pot(m, at, i):
+    """A flat dish with a mound of moss and a stone."""
+    foot = _pot(m, at, 0.7, i + 1, 1.25)
+    m.p.ball(foot, (2.7, 2.7, 1.9), m.plain("86a84a" if i % 2 else "6f9a48", 0.6))
+    if m.fine:
+        m.p.ball(foot + [1.5, 1.2, 0.8], (1.1, 1.0, 1.2), m.plain("a6a3ae", 0.6))
+
+
 def gate(m):
     """Red posts with a tiled ridge, 夜市 on the board and a string of lanterns below it.
     People walk through along y."""

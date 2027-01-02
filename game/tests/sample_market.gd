@@ -49,7 +49,30 @@ static func fill_market(layout: MarketLayout, lot: LotView) -> void:
 	lot.show_layout(layout)
 
 
-## The same with every decoration about where it is meant to be.
+## All eight stalls on the largest lot: three busy lanes, with ice at the far end of one
+## and plants on a quiet one.
+static func fill_eight(layout: MarketLayout, lot: LotView) -> void:
+	for x in 19:
+		layout.place(&"path", Vector2i(x, 5))
+		layout.place(&"path", Vector2i(x, 6))
+	for y in range(7, 19):
+		layout.place(&"path", Vector2i(10, y))
+	for x in range(3, 18):
+		layout.place(&"path", Vector2i(x, 15))
+	for stall: Array in [[&"yakitori", 2, 3, 1], [&"ramen", 6, 3, 1], [&"toys", 9, 3, 1], [&"shooting", 13, 2, 1], [&"ice", 17, 3, 1],
+			[&"goldfish", 3, 8, 3], [&"taiyaki", 7, 8, 3], [&"ramen", 13, 8, 3], [&"ice", 16, 17, 3], [&"plants", 13, 13, 1], [&"plants", 5, 13, 1], [&"goldfish", 6, 17, 3]]:
+		layout.place(stall[0], Vector2i(stall[1], stall[2]), stall[3])
+	for cell: Vector2i in [Vector2i(1, 4), Vector2i(5, 4), Vector2i(8, 4), Vector2i(12, 4), Vector2i(16, 4), Vector2i(19, 4), Vector2i(5, 8), Vector2i(9, 9),
+			Vector2i(15, 8), Vector2i(11, 12), Vector2i(12, 14), Vector2i(7, 14), Vector2i(8, 17), Vector2i(15, 17)]:
+		layout.place(&"lantern", cell)
+	for cell: Vector2i in [Vector2i(1, 8), Vector2i(2, 8), Vector2i(12, 8), Vector2i(17, 8), Vector2i(18, 8), Vector2i(13, 17)]:
+		layout.place(&"bench", cell, Facing.UP_RIGHT)
+	for thing: Array in [[&"banner", 15, 13], [&"chimes", 18, 14], [&"glories", 4, 13], [&"glories", 11, 7], [&"tub", 15, 7]]:
+		layout.place(thing[0], Vector2i(thing[1], thing[2]))
+	lot.show_layout(layout)
+
+
+## What fill_market() builds, with every decoration about where it is meant to be.
 static func decorate(layout: MarketLayout, lot: LotView) -> void:
 	for thing: Array in [[&"banner", 8, 2], [&"banner", 11, 4], [&"chimes", 5, 11], [&"chimes", 10, 1],
 			[&"glories", 3, 7], [&"glories", 7, 7], [&"glories", 0, 4], [&"tub", 5, 7], [&"tub", 4, 4]]:

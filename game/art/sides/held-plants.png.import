@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bqe78vnfuj17l"
+path="res://.godot/imported/held-plants.png-820c2260ebd62429d948831f6f181fbe.image"
+
+[deps]
+
+source_file="res://art/sides/held-plants.png"
+dest_files=["res://.godot/imported/held-plants.png-820c2260ebd62429d948831f6f181fbe.image"]
+
+[params]
+

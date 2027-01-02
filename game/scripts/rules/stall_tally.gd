@@ -43,6 +43,10 @@ var _buyers: Dictionary[int, bool] = {}
 var _put_off_by_queue: Dictionary[int, bool] = {}
 ## Those of them who found the line full because there was too little room for it.
 var _found_no_room: Dictionary[int, bool] = {}
+## Those who would have come, had there been fewer people around the stall.
+var _put_off_by_crowd: Dictionary[int, bool] = {}
+## Those who knew the stall, but hadn't been at the market for long enough to want it.
+var _too_early: Dictionary[int, bool] = {}
 # Shared by all stalls of a night, which are told apart by their id.
 var _looks: WeighedLooks
 var _id: int
@@ -75,6 +79,14 @@ func add_queued(visitor_id: int) -> void:
 
 func add_put_off_by_queue(visitor_id: int) -> void:
 	_put_off_by_queue[visitor_id] = true
+
+
+func add_put_off_by_crowd(visitor_id: int) -> void:
+	_put_off_by_crowd[visitor_id] = true
+
+
+func add_too_early(visitor_id: int) -> void:
+	_too_early[visitor_id] = true
 
 
 func add_found_no_room(visitor_id: int) -> void:
@@ -120,12 +132,26 @@ func people_bought() -> int:
 
 ## How many of those who noticed it never queued because of the queue.
 func people_put_off_by_queue() -> int:
-	return _put_off_by_queue.keys().filter(func(id: int) -> bool: return not _queued_by.has(id)).size()
+	return _without_queueing(_put_off_by_queue)
 
 
 ## How many of those found no room to queue.
 func people_without_room() -> int:
-	return _found_no_room.keys().filter(func(id: int) -> bool: return not _queued_by.has(id)).size()
+	return _without_queueing(_found_no_room)
+
+
+## How many of those who noticed it never queued because of the people around it.
+func people_put_off_by_crowd() -> int:
+	return _without_queueing(_put_off_by_crowd)
+
+
+## How many of those never queued, as they didn't want it yet while they were near.
+func people_too_early() -> int:
+	return _without_queueing(_too_early)
+
+
+func _without_queueing(people: Dictionary[int, bool]) -> int:
+	return people.keys().filter(func(id: int) -> bool: return not _queued_by.has(id)).size()
 
 
 ## Whether nobody could want anything here, whatever its spot, as there was no
