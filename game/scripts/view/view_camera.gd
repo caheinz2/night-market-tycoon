@@ -20,6 +20,9 @@ var pixel_size := 1
 var covered_below := 0.0
 # Whether the player has left the view as the game set it.
 var _at_start := true
+# How much closer than at the start the player wants it, even where the window
+# doesn't allow that now.
+var _closer := 0
 ## Where the view is centred, before snapping to whole pixels.
 var _center: Vector2
 var _window: Vector2
@@ -65,19 +68,23 @@ func look_at_cell(cell: Vector2) -> void:
 
 ## Zooms by whole steps, keeping what is under `pointer` where it is.
 func zoom_by(steps: int, pointer: Vector2) -> void:
+	var size := _within_limits(pixel_size + steps)
+	if size == pixel_size:
+		return
 	_at_start = false
+	_closer = size - first_pixel_size(_window)
 	var from_middle := pointer - get_viewport_rect().size / 2.0
 	var under := _center + from_middle / zoom.x
-	pixel_size = _within_limits(pixel_size + steps)
+	pixel_size = size
 	_go_to(under)  # Sets the zoom, which the next line needs.
 	_go_to(under - from_middle / zoom.x)
 
 
-## Keeps the player's own zoom, as far as the new size allows.
+## Keeps the player's own zoom, as far as the new size allows, and brings it back
+## once there is room for it again.
 func _fit_window() -> void:
-	var steps := pixel_size - first_pixel_size(_window)
 	_window = _window_size()
-	pixel_size = _within_limits(first_pixel_size(_window) + steps)
+	pixel_size = _within_limits(first_pixel_size(_window) + _closer)
 	# A window is often made larger right after the game starts.
 	if _at_start:
 		_show_lot()

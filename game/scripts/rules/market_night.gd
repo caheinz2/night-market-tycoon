@@ -526,6 +526,10 @@ func _take_in_changes() -> void:
 		elif item.type.kind == ItemType.Kind.SEAT and not _benches.has(item.id):
 			_benches[item.id] = AttendedItem.new(item)
 			_benches[item.id].lay_line(_layout, _map)
+	for id in _stalls:
+		var line := _stalls[id].line
+		if not line.is_empty() and _map.leads_out(line[0]):
+			tallies[id].could_be_reached = true
 
 
 ## People look up at a lantern that appears near them. Only for the screen: what

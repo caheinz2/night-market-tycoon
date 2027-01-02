@@ -21,6 +21,8 @@ var takings := 0
 var share := 0
 ## False if it was placed, moved or removed after opening.
 var stood_all_night := true
+## Whether people from the gate could get to its front at any time.
+var could_be_reached := false
 
 var _noticed_by: Dictionary[int, bool] = {}
 

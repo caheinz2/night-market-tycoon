@@ -175,13 +175,8 @@ func _observe() -> String:
 
 
 func _on_blocked(fair: Array[int]) -> String:
-	# What blocks it now may not have been there all night.
-	if _night.rearranged:
-		return ""
-	var map := WalkMap.new(_layout)
 	for id in fair:
-		var open := func(cell: Vector2i) -> bool: return _layout.is_walkable(cell) and map.leads_out(cell)
-		if not _layout.front_cells(id).any(open):
+		if not _night.tallies[id].could_be_reached:
 			return "Nobody could reach the front of %s. Turn it, or clear the way." % _the(id)
 	return ""
 

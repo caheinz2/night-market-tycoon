@@ -39,7 +39,7 @@ func _ready() -> void:
 	lot.add_child(crowd)
 	add_child(night_ui)
 	add_child(summary_ui)
-	build_ui.top_panel = night_ui.panel
+	build_ui.top_panels = [night_ui.status, night_ui.controls]
 	night_run.stepped.connect(crowd.take_step)
 	# A path still being painted would go on under the summary.
 	night_run.ended.connect(func(_night: MarketNight) -> void: builder.release())
