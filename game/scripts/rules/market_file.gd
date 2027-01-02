@@ -2,7 +2,8 @@ class_name MarketFile
 extends RefCounted
 ## The file a market is kept in. Whatever goes wrong, a file that was there is
 ## never lost: a new one is finished before it takes the old one's place, and
-## one that can't be read is set aside under another name.
+## one that is no market is set aside under another name. One that can't even be
+## opened may be fine, and stays where it is.
 
 const PLAYERS_OWN := "user://market.json"
 ## Far more than the largest market takes.

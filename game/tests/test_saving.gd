@@ -180,10 +180,13 @@ func test_a_file_that_cannot_be_opened_or_moved_is_left_alone() -> String:
 ## An older game drops keys it doesn't know and can't place things it doesn't
 ## know. Only a higher version makes it leave the file alone.
 func test_the_version_goes_up_with_what_is_saved() -> String:
-	var keys: Array = JSON.parse_string(SavedMarket.new(SIZE).to_text()).keys()
+	var saved := SavedMarket.new(SIZE)
+	saved.layout.place(&"bench", Vector2i(3, 3))
+	var data: Dictionary = JSON.parse_string(saved.to_text())
+	var keys: Array = data.keys() + data.layout.keys() + data.layout.items[0].keys()
 	keys.sort()
 	var things := Catalogue.all().map(func(type: ItemType) -> String: return String(type.id))
-	var known := [1, ["crowd", "evening", "layout", "money", "seed", "version"],
+	var known := [1, ["cell", "crowd", "evening", "facing", "id", "items", "layout", "money", "next_id", "seed", "size", "type", "version"],
 			["yakitori", "ramen", "goldfish", "lantern", "bench", "path"]]
 	return "" if [SavedMarket.VERSION, keys, things] == known else "raise SavedMarket.VERSION, then bring this test up to date"
 
