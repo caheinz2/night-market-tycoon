@@ -10,7 +10,7 @@ from materials import Materials
 from painter import Paint, dice, noise, turn
 from people import person
 
-WOOD, DARK, CREAM, RED, NAVY, IRON = "a8744a", "6a4631", "f2e3c2", "c43a2b", "2b4080", "4a4a56"
+DARK = "6a4631"
 LIT = "ffce78"
 # Where lamps hang in the world, how far they reach, and how strong they are, for looks that use it.
 LAMPS = [(5.5 * 32, 3.5 * 32, 41, 150, 1.0), (2 * 32 + 46, 3 * 32 + 23, 40, 62, 0.75), (7 * 32 + 20, 3 * 32 + 22, 41, 62, 0.75)]

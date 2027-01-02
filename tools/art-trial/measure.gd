@@ -1,6 +1,6 @@
 extends SceneTree
-## What each way of drawing costs in the game: painting when it opens, reading files
-## instead, and drawing a busy lot.
+## What each way of drawing costs in the game: reading files when it opens, and drawing
+## a busy lot. Painting at the start was measured too, until the stalls came from files (#45).
 ##
 ## godot --path game --resolution 1920x1080 --script <this file> -- <folder from sprites.py>
 
@@ -46,7 +46,6 @@ var _folder: String
 
 func _initialize() -> void:
 	_folder = OS.get_cmdline_user_args()[0]
-	_measure_painting()
 	for scale: int in [1, 2]:
 		_measure_reading(scale)
 	await process_frame
@@ -55,42 +54,6 @@ func _initialize() -> void:
 		await _measure_frames("today's shader, 128x64 tiles at 1x", 2, false)
 		await _measure_frames("lamplit, 128x64 tiles at 1x", 2, true)
 	quit()
-
-
-## The game paints its models when it opens. These are today's, also at double size. The
-## trial's have about three times as many solids, so they would take longer.
-func _measure_painting() -> void:
-	var total := 0
-	var solid := 0
-	for make: Callable in [StallArt.yakitori, StallArt.ramen, StallArt.goldfish]:
-		for facing in 4:
-			var model: SolidModel = make.call().face(facing)
-			var started := Time.get_ticks_usec()
-			var image := model.paint().image
-			total += Time.get_ticks_usec() - started
-			solid += image.get_width() * image.get_height()
-	print("painting today's 3 stalls, 4 facings, 64x32: %.0f ms for %d pixels" % [total / 1000.0, solid])
-	# The same at double size, with every solid twice as large.
-	total = 0
-	solid = 0
-	for make: Callable in [StallArt.yakitori, StallArt.ramen, StallArt.goldfish]:
-		for facing in 4:
-			var model: SolidModel = _doubled(make.call()).face(facing)
-			var started := Time.get_ticks_usec()
-			var image := model.paint().image
-			total += Time.get_ticks_usec() - started
-			solid += image.get_width() * image.get_height()
-	print("the same at 128x64: %.0f ms for %d pixels" % [total / 1000.0, solid])
-
-
-func _doubled(model: SolidModel) -> SolidModel:
-	model.size *= 2.0
-	for solid in model._solids:
-		solid.low *= 2.0
-		solid.high *= 2.0
-		for i in solid.cuts.size():
-			solid.cuts[i] = Plane(solid.cuts[i].normal, solid.cuts[i].d * 2.0)
-	return model
 
 
 func _measure_reading(scale: int) -> void:

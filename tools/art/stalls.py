@@ -110,7 +110,7 @@ def yakitori(m):
         rod(m, (57.5 + dx, 21 + dy, 21), (57.5 + dx * 2.2, 21 + dy * 2.2, 27), 0.3 if m.fine else 0.8, "f0dcae", 0.7)
     _awning(m, 67, 58, 23, [RED, CREAM], RED)
     ink = m.lettering(signs.YAKITORI, 32, 56.5, (62, 13))
-    p.box((0, 22.5, 41), (64, 1, 17.4), m.cloth(["ad2c20"], 64, folds=0.16, every=8, lettering=ink, keep=_hanging(m, 42.6, 8, 3.2)))
+    p.box((0, 22.5, 41), (64, 1, 17.4), m.cloth(["ad2c20"], 64, folds=0.16, every=8, lettering=ink, keep=_hanging(m, 41.8, 8, 2.6)))
     _lamp(m, (50, 19, 39), 58)
     for x in (1.5, 62.5):
         paper_lantern(m, (x, 25, 36))
@@ -191,7 +191,8 @@ def ramen(m):
         rod(m, (33.5 + dx, 25 + dy, 25), (33.5 + dx * 2, 25 + dy * 2, 30.5), 0.3 if m.fine else 0.8, "e6c690", 0.6)
     tub(m, (50, 18.5, 22), 6.2, 8.5, "a7aebb", look=_steel(m), top="9a6636")
     p.cone((50, 18.5, 30.3), (50, 18.5, 31.0), 6.6, 6.6, lambda q, n, o: Paint(m.ramp("c6ccd8"), 0.8, keep=np.hypot(o[:, 0], o[:, 1]) > 5.1))
-    rod(m, (51.5, 17, 30), (54, 15, 39), 0.45 if m.fine else 0.7, "dfe3ec", 0.9)
+    # The ladle leans, and ends below the sign: upright and pale it looked like a stroke of the last character.
+    rod(m, (48, 17, 30), (46, 13, 33.5), 0.45 if m.fine else 0.7, "8a8f9c", 0.4)
     # The roof: ribbed tin on boards, and a chimney with a hat.
     p.prism((-1, -1, 61), (66, 25, 13), m.tiles("4d7268", 5.5, 30, gable=m.wood("8a5c3c", 2, 3.5)))
     p.box((-1.5, 10.2, 73), (67, 2.6, 1.6), m.plain("3f5f58", 0.8))
@@ -201,8 +202,8 @@ def ramen(m):
     ink = m.lettering(signs.RAMEN, 32, 57.6, (54, 13))
     gap = 0.55 if m.fine else 0.5
     def panels(q):
-        u = np.mod(q[:, 0] - 4, 14)
-        slit = (q[:, 2] < 48) & ((u < gap) | (u > 14 - gap)) & (q[:, 0] > 5) & (q[:, 0] < 59)
+        # Between the characters, which a slit would cut into.
+        slit = (q[:, 2] < 48) & (np.abs(q[:, 0][:, None] - [19.5, 32.5, 45.5]).min(1) < gap)
         return ~slit & (q[:, 2] > 44.0 + 0.5 * np.sin(q[:, 0] * 0.9))
     p.box((4, 21.5, 43), (56, 1, 18), m.cloth([NAVY], 64, folds=0.2, every=7, lettering=ink, keep=panels))
     rod(m, (3, 22.3, 59.6), (61, 22.3, 59.6), 0.7, "c99f62", 0.5)
@@ -342,7 +343,7 @@ def _bag(m, at, swims):
         a, up = (at[:, 0] - at[:, 1]) * swims - 0.5, at[:, 2] - (at[:, 0] + at[:, 1]) / 2
         b = up + 0.9
         body = np.hypot(a / 2.1, b / 1.3) < 1
-        tail = (a < -1.3) & (a > -3.1) & (np.abs(b) < (-0.7 - a) * 0.75)
+        tail = (a < -1.3) & (a > -3.1) & (np.abs(b) < (-0.7 - a) * (0.75 if m.fine else 1.3))
         air = up > 2.0
         ramp = np.where(body | tail, fish, np.where(air, white, water))
         return Paint(ramp, np.where(body | tail, 0.3, 0.3 + up * 0.25), glow=True)

@@ -130,7 +130,7 @@ class Painter:
         base, pivot = turn(yaw), np.array([pivot[0], pivot[1], 0.0])
         corner = np.array([at[0], at[1], at[2] if len(at) > 2 else 0.0]) + pivot - base @ pivot
         self.base, self.at = self.frame[0] @ base, self.frame[0] @ corner + self.frame[1]
-        self.stands_at = np.array(stands_at if stands_at is not None else at[:2], float)
+        self.stands_at = np.array(stands_at, float) if stands_at is not None else (self.frame[0] @ np.array([at[0], at[1], 0.0]) + self.frame[1])[:2]
         return self.things
 
     @contextmanager
