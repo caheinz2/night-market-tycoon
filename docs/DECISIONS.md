@@ -2,6 +2,8 @@
 
 Newest first. Each entry: date, what was decided, why, who decided, and how hard it is to undo.
 
+- **2027-01-02 · The view still starts on the market, though the train is out of sight there at 1080p** (PM guess). Starting farther out would show it, but make faces and signs small in the first picture a player gets. The playtest says to zoom out. Easy to change: `ViewCamera`.
+- **2027-01-02 · A damaged market goes back to an older evening instead of starting over** (PM guess). Losing an evening to a power cut is fine, losing them all isn't. The player is told; there is no menu for it (#67). Easy to change.
 - **2027-01-02 · The bathhouse and the tobacco shop stand behind the lot, to the upper right** (Claude). On a 1080p screen that is the only place in sight at the start that is clear of the panels and never for sale. The strip beside the station is outside that view. The chimney is no taller than lets its smoke show below the panel. Easy to change: it is in `Town`.
 - **2027-01-02 · Three trains an evening, at fixed times and from one side only** (Claude). They bring nobody, and visitors come all the time, so nothing should suggest that it pays to wait for one. At the start on a 1080p screen the tracks are out of sight: the train shows when zoomed out or when the view is moved. Easy to change: it is in `TownEvening`.
 - **2027-01-02 · The train, the truck and the shop have colours of no real company** (Claude). Dull green below and sand above for the train. They are known by their shape. Easy to change: it is in `tools/art/landmarks.py`.
