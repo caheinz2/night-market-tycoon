@@ -133,3 +133,25 @@ func test_a_sale_shows_a_sign_at_its_stall() -> String:
 		problem = "a sign without a stall"
 	_main.free()
 	return problem
+
+
+## At 1080p the roofs along the far edge of the lot reach up behind the panels.
+func test_signs_of_far_stalls_are_not_behind_the_panels() -> String:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var before := root.size
+	root.size = Vector2i(1920, 1080)
+	await _open()
+	var stall := _main.layout.place(&"yakitori", Vector2i(3, 0), Facing.DOWN_LEFT)
+	_main.build_input.refresh()
+	await _frames()
+	var roof := _main.lot.view_of(stall).picture_rect()
+	var to_window := _main.crowd.get_global_transform_with_canvas()
+	var highest := to_window * Vector2(roof.get_center().x, _main.crowd.highest_sign(roof, 10))
+	_main.evenings.open()
+	await _frames()
+	var panel := _main.night_ui.controls.get_global_rect()
+	_main.free()
+	root.size = before
+	if (to_window * roof.position).y > panel.end.y:
+		return "the test needs a roof that reaches above the panels"
+	return "" if highest.y - 10.0 >= panel.end.y else "a sign ends at %.1f, behind the panel down to %.1f" % [highest.y, panel.end.y]

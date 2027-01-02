@@ -10,6 +10,8 @@ const SIGN_LEAST := 8
 const SIGN_COLOR := Color("ffe070")
 
 var board := SymbolBoard.new()
+## The height of what covers the top of the window, in units of the interface.
+var covered_above := 0.0
 
 var _lot: LotView
 var _layout: MarketLayout
@@ -144,6 +146,13 @@ func _draw() -> void:
 		_draw_sale(_sales[id], _lot.view_of(id))
 
 
+## Where the foot of a sign may be at the highest: below the panels at the top of
+## the window, as long as the stall itself can be seen there.
+func highest_sign(roof: Rect2, letters: int) -> float:
+	var clear := get_global_transform_with_canvas().affine_inverse() * Vector2(0, covered_above + letters)
+	return minf(clear.y, roof.end.y)
+
+
 ## What the market gets, rising from the roof of the stall.
 func _draw_sale(sale: Sale, stall: ItemView) -> void:
 	if stall == null:
@@ -156,7 +165,7 @@ func _draw_sale(sale: Sale, stall: ItemView) -> void:
 	var roof := stall.picture_rect()
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x
 	var progress := sale.age / SymbolBoard.SHOWN_FOR
-	var at := Vector2(roof.get_center().x, roof.position.y + 8.0 - progress * 16.0).round()
+	var at := Vector2(roof.get_center().x, maxf(roof.position.y + 8.0 - progress * 16.0, highest_sign(roof, letters))).round()
 	var fade := clampf((1.0 - progress) * 4.0, 0.0, 1.0)
 	draw_set_transform(at, 0.0, Vector2.ONE / zoom)
 	var start := Vector2(roundf(-width / 2.0), 0)

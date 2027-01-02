@@ -39,6 +39,7 @@ func _ready() -> void:
 	lot.add_child(crowd)
 	add_child(night_ui)
 	add_child(summary_ui)
+	crowd.covered_above = NightUi.HEIGHT + 2 * BuildUi.MARGIN
 	build_ui.top_panels = [night_ui.status, night_ui.controls]
 	night_run.stepped.connect(crowd.take_step)
 	# A path still being painted would go on under the summary.

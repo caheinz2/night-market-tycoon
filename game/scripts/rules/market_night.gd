@@ -505,7 +505,7 @@ func _take_in_changes() -> void:
 	_seen_version = _layout.version
 	rearranged = _steps > 0
 	_map = WalkMap.new(_layout)
-	_stroll_map = WalkMap.new(_layout, CrowdTuning.STROLL_OFF_PATH)
+	_stroll_map = WalkMap.new(_layout, CrowdTuning.STROLL_OFF_PATH, _map)
 	_senses = MarketSenses.new(_layout)
 	for visitor in visitors:
 		visitor.next_cell = Visitor.NOWHERE

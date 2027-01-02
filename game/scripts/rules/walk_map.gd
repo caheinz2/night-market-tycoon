@@ -21,47 +21,65 @@ class Route:
 
 var _size: Vector2i
 var _effort: PackedFloat64Array
+var _walkable: PackedByteArray
 var _neighbours: Array[PackedInt32Array] = []
 # Cells with the same number can be reached from each other; -1 is blocked.
 var _region: PackedInt32Array
 var _out_regions: Dictionary[int, bool] = {}
 var _routes: Dictionary[Vector2i, Route] = {}
+# The ways to the gate, found when someone first asks.
 var _out: Route
 var _squeeze_out: Route
 
 
-func _init(layout: MarketLayout, off_path := CrowdTuning.OFF_PATH) -> void:
+## With another map of the same layout at the same moment, only how far things
+## feel is worked out anew: where one can walk doesn't depend on it.
+func _init(layout: MarketLayout, off_path := CrowdTuning.OFF_PATH, twin: WalkMap = null) -> void:
 	_size = layout.size
 	var count := _size.x * _size.y
 	_effort.resize(count)
-	_region.resize(count)
-	_region.fill(-1)
 	for i in count:
-		var cell := _cell(i)
-		_effort[i] = 1.0 if layout.ground_at(cell) != null else off_path
+		_effort[i] = 1.0 if layout.ground_at(_cell(i)) != null else off_path
+	if twin != null:
+		_neighbours = twin._neighbours
+		_region = twin._region
+		_out_regions = twin._out_regions
+		_walkable = twin._walkable
+	else:
+		_find_neighbours(layout)
+
+
+func _find_neighbours(layout: MarketLayout) -> void:
+	var count := _size.x * _size.y
+	_walkable.resize(count)
+	for i in count:
+		_walkable[i] = int(layout.is_walkable(_cell(i)))
+	for i in count:
 		var near := PackedInt32Array()
-		if layout.is_walkable(cell):
+		if _walkable[i]:
 			# The four sides come first in AROUND, then the corner after each.
+			var cell := _cell(i)
 			var open: Array[bool] = []
 			for side in 4:
-				open.append(layout.is_walkable(cell + AROUND[side]))
+				open.append(_is_open(cell + AROUND[side]))
 				if open[side]:
 					near.append(_index(cell + AROUND[side]))
 			for side in 4:
 				var corner := cell + AROUND[side + 4]
-				if open[side] and open[(side + 1) % 4] and layout.is_walkable(corner):
+				if open[side] and open[(side + 1) % 4] and _is_open(corner):
 					near.append(_index(corner))
 		_neighbours.append(near)
+	_region.resize(count)
+	_region.fill(-1)
 	for i in count:
-		if _region[i] == -1 and layout.is_walkable(_cell(i)):
+		if _region[i] == -1 and _walkable[i]:
 			_flood(i)
-	var gates := PackedInt32Array()
 	for gate in MarketLayout.GATE:
-		gates.append(_index(gate))
 		_out_regions[_region[_index(gate)]] = true
-	_out = _spread(gates, _neighbours, _effort)
-	if -1 in _out.next:
-		_squeeze_out = _spread_through_everything(gates, layout)
+
+
+func _is_open(cell: Vector2i) -> bool:
+	return cell.x >= 0 and cell.y >= 0 and cell.x < _size.x and cell.y < _size.y and _walkable[_index(cell)] == 1
 
 
 func can_walk(from: Vector2i, to: Vector2i) -> bool:
@@ -84,7 +102,13 @@ func route_to(cell: Vector2i) -> Route:
 
 ## The route to the gate. From somewhere walled in it goes past obstacles.
 func way_out(from: Vector2i) -> Route:
-	return _out if leads_out(from) else _squeeze_out
+	if leads_out(from):
+		if _out == null:
+			_out = _spread(_gates(), _neighbours, _effort)
+		return _out
+	if _squeeze_out == null:
+		_squeeze_out = _spread_through_everything()
+	return _squeeze_out
 
 
 ## How far the gate feels, in cells of path. Huge from somewhere walled in.
@@ -121,19 +145,26 @@ func _flood(start: int) -> void:
 				todo.append(near)
 
 
-func _spread_through_everything(gates: PackedInt32Array, layout: MarketLayout) -> Route:
+func _gates() -> PackedInt32Array:
+	var gates := PackedInt32Array()
+	for gate in MarketLayout.GATE:
+		gates.append(_index(gate))
+	return gates
+
+
+func _spread_through_everything() -> Route:
 	var effort := _effort.duplicate()
 	var neighbours: Array[PackedInt32Array] = []
 	for i in effort.size():
 		var cell := _cell(i)
-		if not layout.is_walkable(cell):
+		if not _walkable[i]:
 			effort[i] = SQUEEZE
 		var near := PackedInt32Array()
 		for side in 4:
-			if layout.is_inside(cell + AROUND[side]):
+			if Rect2i(Vector2i.ZERO, _size).has_point(cell + AROUND[side]):
 				near.append(_index(cell + AROUND[side]))
 		neighbours.append(near)
-	return _spread(gates, neighbours, effort)
+	return _spread(_gates(), neighbours, effort)
 
 
 ## Works outward from the destinations, revisiting a cell whenever a shorter

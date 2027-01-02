@@ -9,6 +9,8 @@ extends CanvasLayer
 const OPEN_KEY := KEY_O
 const SPEED_KEYS: Array[Key] = [KEY_Z, KEY_X, KEY_C]
 const SPEED_SIZE := Vector2(68, 20)
+## Of both panels.
+const HEIGHT := 28.0
 
 var evenings: Evenings
 var night_run: NightRun
