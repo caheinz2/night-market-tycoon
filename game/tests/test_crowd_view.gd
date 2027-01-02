@@ -446,6 +446,30 @@ func _key(code: Key, physical := code) -> void:
 	(Engine.get_main_loop() as SceneTree).root.push_input(event)
 
 
+func test_a_shadow_stays_on_the_ground_while_someone_sits_down() -> String:
+	var layout := MarketLayout.new()
+	var bench := layout.place(&"bench", Vector2i(5, 5), Facing.DOWN_LEFT)
+	var visitor := Visitor.new(1, 1, 0.0)
+	visitor.pos = Vector2(5, 6)
+	var person := PersonView.new(visitor)
+	person.take_step(visitor, layout)
+	person.show_at(1.0, 10.0, layout)
+	var problem := "" if person.shadow_strength() == 1.0 else "someone standing has no full shadow"
+	visitor.doing = Visitor.Doing.SITTING
+	visitor.item_id = bench
+	person.seat = 0
+	person.take_step(visitor, layout)
+	for between: float in [0.25, 0.75, 1.0]:
+		person.show_at(between, 0.0, layout)
+		var spot := IsoGrid.point_to_screen(person._shown_at)
+		if person.on_ground().distance_to(spot) > 0.01:
+			problem = "the shadow is at %s instead of %s" % [person.on_ground(), spot]
+		if absf(person.shadow_strength() - (1.0 - between)) > 0.01:
+			problem = "%d%% seated, the shadow shows at %.2f" % [between * 100, person.shadow_strength()]
+	person.free()
+	return problem
+
+
 ## Someone who looks the other way is the same picture mirrored, and has to be lit from the other side too.
 func test_mirrored_people_are_lit_as_mirrored() -> String:
 	var figure := PersonFigure.new(PersonArt.new(1))

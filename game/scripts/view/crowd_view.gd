@@ -135,9 +135,9 @@ func _show_shadows() -> void:
 	var spots := PackedVector2Array()
 	var fades := PackedFloat32Array()
 	for person in people():
-		if not person.is_sitting():
-			spots.append(person.position + person.foot)
-			fades.append(person.modulate.a)
+		if person.shadow_strength() > 0.0:
+			spots.append(person.on_ground())
+			fades.append(person.shadow_strength())
 	_lot.shadows.show_people(spots, fades)
 
 

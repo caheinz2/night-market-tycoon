@@ -116,6 +116,21 @@ func test_everything_that_stands_has_its_sides_painted() -> String:
 	return "" if left < 0.35 and right > 0.65 else "the sides of a lantern face %.2f and %.2f" % [left, right]
 
 
+## The ground has no sides: lit as if it had, a selected path would be darker than the next one.
+func test_what_lies_flat_gets_flat_light() -> String:
+	for id: StringName in [&"path", &"bench"]:
+		var view := ItemView.new()
+		view.show_item(id, Vector2i(3, 3))
+		for highlight: ItemView.Highlight in [ItemView.Highlight.NONE, ItemView.Highlight.SELECTED]:
+			view.highlight = highlight
+			var lit := view._picture.material as ShaderMaterial
+			if (lit.get_shader_parameter("flat_light") == true) != view.type.is_ground():
+				view.free()
+				return "a %s has the wrong kind of light, highlighted as %d" % [id, highlight]
+		view.free()
+	return ""
+
+
 func test_shadows_fall_away_from_the_light() -> String:
 	var layout := MarketLayout.new(LOT)
 	var shadows := ShadowView.new()

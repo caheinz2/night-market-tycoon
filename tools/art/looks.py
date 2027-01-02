@@ -26,7 +26,7 @@ def shifted(a, dy, dx):
     return np.roll(a, (-dy, -dx), (0, 1))
 
 
-ACROSS, UP, TOWARD = (np.array(a) / np.linalg.norm(a) for a in ((1, -1, 0), (-1, -1, 2), (1, 1, 1)))
+ACROSS, UP = (np.array(a) / np.linalg.norm(a) for a in ((1, -1, 0), (-1, -1, 2)))
 
 
 def sides(normal, there):
