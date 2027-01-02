@@ -91,7 +91,7 @@ func _spots(title: String, spots: Dictionary[String, Array], seeds: int, first_s
 	print("More takings than without it / nights until the market's share has paid for it / mood.")
 	var header := "%-28s" % ""
 	for type: ItemType in Catalogue.all().filter(func(type: ItemType) -> bool: return type.is_stall()):
-		header += "%-20s" % type.id
+		header += "%-21s" % type.id
 	print(header + "pays back first")
 	for spot in spots:
 		var size: Vector2i = spots[spot][2] if spots[spot].size() > 2 else Land.SMALLEST
@@ -104,7 +104,7 @@ func _spots(title: String, spots: Dictionary[String, Array], seeds: int, first_s
 			var replay := Replay.new(SampleNights.Sample.new(spot, &"", items, size).layout, seeds, first_seed)
 			var more := replay.average(&"takings") - without.average(&"takings")
 			var nights := type.cost * 100.0 / (more * Purse.SHARE_PERCENT) if more > 0.0 else INF
-			row += "%-20s" % ("%+5.0f / %4.1f / %.2f" % [more, nights, replay.average(&"mood")])
+			row += "%-21s" % ("%+5.0f / %4.1f / %.2f" % [more, nights, replay.average(&"mood")])
 			if nights < fewest:
 				best = type
 				fewest = nights
