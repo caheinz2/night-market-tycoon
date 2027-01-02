@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dn1nomhngnfgf"
+path="res://.godot/imported/path.png-855567b13f27245ee446c85144d82d52.image"
+
+[deps]
+
+source_file="res://art/path.png"
+dest_files=["res://.godot/imported/path.png-855567b13f27245ee446c85144d82d52.image"]
+
+[params]
+
