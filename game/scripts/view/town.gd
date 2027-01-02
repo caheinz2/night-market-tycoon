@@ -20,9 +20,10 @@ const HOME_DEPTH := 2
 const LIT := 0.6
 ## How many plots have no home.
 const EMPTY := 0.06
-## Where a wire is tied to a pole and to a home.
+## Where a wire is tied to a pole.
 const WIRE_HEIGHT := 100.0
-const EAVES := 36.0
+## And to a home: just under the middle of its ridge, which shows from every side.
+const RIDGES: Dictionary[String, float] = {"old": 58.0, "tall": 69.0, "tin": 41.0, "row": 47.0, "hip": 54.0, "narrow": 64.0}
 ## Cells a wire from a pole to a home may bridge.
 const WIRE_REACH := 6.0
 
@@ -62,9 +63,17 @@ class Line:
 	var poles: Array[Vector2] = []
 
 
+## From a home to the nearest pole.
+class HomeWire:
+	## Both as Thing.at.
+	var pole: Vector2
+	var home: Vector2
+	var height: float
+
+
 static var _plots: Array[Plot] = []
 static var _lines: Array[Line] = []
-static var _home_wires: Array[PackedVector2Array] = []
+static var _home_wires: Array[HomeWire] = []
 
 
 ## From the back to the front.
@@ -78,8 +87,7 @@ static func lines() -> Array[Line]:
 	return _lines
 
 
-## From a pole to the middle of a home, both as Thing.at.
-static func home_wires() -> Array[PackedVector2Array]:
+static func home_wires() -> Array[HomeWire]:
 	_lay_out()
 	return _home_wires
 
@@ -381,7 +389,11 @@ static func _put_up_poles(made: Array[Plot]) -> void:
 				if pole.distance_to(middle) < minf(WIRE_REACH, best.distance_to(middle)):
 					best = pole
 		if best != Vector2.INF:
-			_home_wires.append(PackedVector2Array([best, middle]))
+			var wire := HomeWire.new()
+			wire.pole = best
+			wire.home = middle
+			wire.height = RIDGES[plot.home]
+			_home_wires.append(wire)
 
 
 static func _add_line(made: Array[Plot], from: Vector2, step: Vector2, count: int, lamps: int) -> void:

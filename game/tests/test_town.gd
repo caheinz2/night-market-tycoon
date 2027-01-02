@@ -113,9 +113,9 @@ func test_nothing_hides_the_lot() -> String:
 		around.show_lot(size)
 		for piece in around._pieces:
 			var area := Rect2(piece.at, piece.source.size)
-			for x in range(0, int(size.x / STEP) + 1):
+			for i in int(maxi(size.x, size.y) / STEP) + 1:
 				# Only the two near sides need a look: what hides the rest hides them too, or stands on it.
-				for spot: Vector2 in [Vector2(x * STEP, size.y), Vector2(size.x, minf(x * STEP, size.y))]:
+				for spot: Vector2 in [Vector2(minf(i * STEP, size.x), size.y), Vector2(size.x, minf(i * STEP, size.y))]:
 					var at := IsoGrid.point_to_screen(spot - Vector2(0.5, 0.5))
 					if area.has_point(at) and sheet.get_pixelv(Vector2i((piece.source.position + at - piece.at) * PaintedArt.FULL_DETAIL)).a > 0.5:
 						problem = "something covers the edge of a lot of %s at %s" % [size, spot]
@@ -139,3 +139,35 @@ func test_wires_hang_between_poles_that_are_there() -> String:
 						return "a wire hangs from %s beside a lot of %s" % [pole, size]
 			around.free()
 	return ""
+
+
+func test_wires_end_on_the_homes_they_belong_to() -> String:
+	for small: bool in [false, true]:
+		var detail := PaintedArt.detail(small)
+		var sheet := PaintedArt.image("town", small)
+		for wire in Town.home_wires():
+			for plot in Town.plots():
+				for thing in plot.things:
+					if plot.home == "" or not thing.art.begins_with(plot.home + "-") or thing.area.get_center() != wire.home:
+						continue
+					var end := IsoGrid.point_to_screen(wire.home - Vector2(0.5, 0.5)) - Vector2(0, wire.height)
+					var corner := IsoGrid.point_to_screen(thing.at - Vector2(0.5, 0.5)).round() + PaintedArt.town_offset(thing.art, small)
+					var in_sheet := PaintedArt.town_area(thing.art, small).position + end - corner
+					if sheet.get_pixelv(Vector2i(in_sheet * detail)).a < 0.5:
+						return "the wire to %s at %s ends in the air" % [thing.art, plot.cells]
+	return ""
+
+
+## Otherwise one half would be squeezed to half its size in a small window.
+func test_both_halves_follow_the_view() -> String:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var main := (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	root.add_child(main)
+	var problem := ""
+	for small: bool in [true, false, true]:
+		main.camera.detail_changed.emit(small)
+		for half: Surroundings in [main._behind, main._in_front]:
+			if half._small != small:
+				problem = "a half of the surroundings keeps the wrong pictures"
+	main.free()
+	return problem

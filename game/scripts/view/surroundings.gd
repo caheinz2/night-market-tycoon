@@ -265,9 +265,9 @@ func _string_wires() -> void:
 				for side: Vector2 in [across, -across]:
 					_hang_wire(line.poles[i] + side, Town.WIRE_HEIGHT, line.poles[i + 1] + side, Town.WIRE_HEIGHT)
 	for wire in Town.home_wires():
-		var home := Rect2i(Vector2i(wire[1].floor()), Vector2i.ONE)
-		if _has_pole(wire[0]) and (home.end.x <= 0 or Neighbourhood.is_free(home, lot_size)):
-			_hang_wire(wire[0], Town.WIRE_HEIGHT - 8.0, wire[1].lerp(wire[0], 0.2), Town.EAVES + 12.0)
+		var home := Rect2i(Vector2i(wire.home.floor()), Vector2i.ONE)
+		if _has_pole(wire.pole) and (home.end.x <= 0 or Neighbourhood.is_free(home, lot_size)):
+			_hang_wire(wire.pole, Town.WIRE_HEIGHT - 8.0, wire.home, wire.height)
 	_wires.queue_redraw()
 
 

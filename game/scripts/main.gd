@@ -43,6 +43,7 @@ func _ready() -> void:
 	add_child(_in_front)
 	camera.detail_changed.connect(lot.show_detail)
 	camera.detail_changed.connect(_behind.show_detail)
+	camera.detail_changed.connect(_in_front.show_detail)
 	camera.detail_changed.connect(gate.show_detail)
 	camera.detail_changed.connect(crowd.show_detail)
 	add_child(camera)
