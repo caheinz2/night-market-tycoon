@@ -1,7 +1,10 @@
 """The corner of the market in the trial. The layout is that of today.gd, give or take a pixel
 and a turn of the head."""
+import shared
 import numpy as np
-from materials import Materials, ground, tufts
+import things
+from corner_ground import ground, tufts
+from materials import Materials
 from painter import Paint, dice, noise, turn
 from people import person
 
@@ -249,35 +252,16 @@ def _wheel(m, x, y, z):
 
 
 def bench(m, at):
-    """Worn slats on a plain frame. Nothing is written on it."""
-    p = m.p
-    p.begin(at, stands_at=(at[0] + 16, at[1] + 16))
-    p.blocks(8, 15, 6, 8, 12)
-    p.blocks(24, 15, 6, 8, 12)
-    for x in (3.5, 26):
-        p.box((x, 4, 0), (2.4, 2.2, 25), m.wood(DARK, 2, 9, 0.5))
-        p.box((x, 23, 0), (2.4, 2.2, 10), m.wood(DARK, 2, 9, 0.5))
-        p.box((x, 6, 7), (2.4, 18, 2), m.wood(DARK, 1, 9, 0.2))
-    for i in range(4):
-        sag = [0.0, -0.3, 0.1, -0.2][i]
-        p.box((1, 9.2 + i * 4.2, 10 + sag), (30, 3.5, 1.7), m.wood("b58557", 0, 20, [0.4, 0.0, 0.7, 0.2][i], worn=0.9, seed=i, nails=True))
-    for i in range(2):
-        p.box((0.5, 6.2, 15 + i * 5.6), (31, 1.5, 4.4), m.wood("a87649", 0, 20, [0.0, 0.5][i], worn=0.7, seed=7 + i, nails=True))
+    m.p.begin(at, stands_at=(at[0] + 16, at[1] + 16))
+    m.p.blocks(8, 15, 6, 8, 12)
+    m.p.blocks(24, 15, 6, 8, 12)
+    things.bench(m)
 
 
 def lantern(m, at):
-    """Paper on bamboo ribs, hung from a post with a small roof. Nothing is written on it."""
-    p = m.p
-    p.begin(at, stands_at=(at[0] + 16, at[1] + 16))
-    p.blocks(16, 16, 2.0, 0, 27)
-    p.box((10.5, 10.5, 0), (11, 11, 2.4), m.wood("8a8792", 0, 30, 0.3))
-    p.box((12.3, 12.3, 2.4), (7.4, 7.4, 2), m.wood("7c7986", 0, 30, 0.5))
-    p.box((14.5, 14.5, 4), (3, 3, 24), m.wood(DARK, 2, 9, 0.6))
-    p.cone((16, 16, 26.5), (16, 16, 29), 4.0, 4.6, m.plain("33262a", 0.5))
-    p.ball((16, 16, 40), (8.8, 8.8, 12.4), m.paper("ffc765", 3, 12.4, 40, 2.7))
-    p.cone((16, 16, 50.4), (16, 16, 52.6), 4.7, 4.1, m.plain("33262a", 0.7))
-    rod(m, (16, 16, 52), (16, 16, 57), 0.9, DARK, 0.5)
-    p.prism((9, 9.5, 56), (14, 13, 5), m.tiles("5a5468", 3.2, 2.4, gable=m.plain(DARK, 0.4)))
+    m.p.begin(at, stands_at=(at[0] + 16, at[1] + 16))
+    m.p.blocks(16, 16, 2.0, 0, 27)
+    things.lantern(m)
 
 
 def house(m, at):

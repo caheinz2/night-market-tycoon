@@ -1,5 +1,5 @@
 extends SceneTree
-## The trial's corner drawn by the game itself, and the facts about it that the
+## The trial's corner drawn by the game itself (without its ground since #42), and the facts about it that the
 ## painter needs: who stands where, and the light at 19:40.
 ##
 ## godot --path game --script <this file> -- <absolute folder for the output>
@@ -39,7 +39,6 @@ func _init() -> void:
 	layout.place(&"bench", BENCH, Facing.DOWN_LEFT)
 
 	RenderingServer.set_default_clear_color(Surroundings.NIGHT)
-	_draw_ground()
 	_draw_house()
 	var lot := LotView.new()
 	root.add_child(lot)
@@ -64,40 +63,6 @@ func _init() -> void:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	quit(root.get_texture().get_image().save_png(folder + "/today.png"))
-
-
-## What is around the lot, without the fence, the gate and the other houses.
-func _draw_ground() -> void:
-	var canvas := Node2D.new()
-	canvas.material = EveningLight.lying()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1
-	var tiles: Array[Array] = []
-	for x in range(-18, 30):
-		for y in range(-18, 30):
-			var picture := GroundArt.tile(kind_at(Vector2i(x, y)), rng.randi() % 4)
-			tiles.append([ImageTexture.create_from_image(picture.image), IsoGrid.cell_to_screen(Vector2i(x, y)) + GroundArt.OFFSET])
-	canvas.draw.connect(func() -> void:
-		for tile: Array in tiles:
-			canvas.draw_texture(tile[0], tile[1]))
-	root.add_child(canvas)
-
-
-## As in Surroundings. The painter has the same.
-static func kind_at(cell: Vector2i) -> GroundArt.Kind:
-	if Rect2i(0, 0, 12, 12).has_point(cell):
-		return GroundArt.Kind.DIRT
-	if cell.x in [-1, -5]:
-		return GroundArt.Kind.KERB
-	if cell.x in [-2, -3, -4]:
-		return GroundArt.Kind.STREET
-	if cell.x < 0:
-		return GroundArt.Kind.GRAVEL
-	if cell.y == 13 or (cell.x == 13 and cell.y <= 12):
-		return GroundArt.Kind.STREET
-	if cell.y == -1 or cell.y == 12 or cell.x == 12:
-		return GroundArt.Kind.GRASS
-	return GroundArt.Kind.YARD
 
 
 func _draw_house() -> void:

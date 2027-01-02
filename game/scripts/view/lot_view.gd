@@ -11,6 +11,8 @@ var effect := EffectView.new()
 var things := Node2D.new()
 
 var _placed: Dictionary[int, ItemView] = {}
+# Whether to use the pictures for small windows.
+var _small := false
 
 
 func _init() -> void:
@@ -23,9 +25,22 @@ func _init() -> void:
 ## Adds an item. Change it later with show_item; free it to remove it.
 func add_item(id: StringName, cell: Vector2i, facing := 0, preview := ItemView.Preview.NONE) -> ItemView:
 	var view := ItemView.new()
+	view.small = _small
 	view.show_item(id, cell, facing, preview)
 	(ground if view.type.is_ground() else things).add_child(view)
 	return view
+
+
+## Shows everything with the pictures for small windows, or with the full ones.
+func show_detail(small: bool) -> void:
+	if small == _small:
+		return
+	_small = small
+	for child in ground.get_children() + things.get_children():
+		var view := child as ItemView
+		if view != null:
+			view.small = small
+			view.show_item(view.type.id, view.cell, view.facing, view.preview)
 
 
 ## Makes the pictures and the light match a layout, changing only what differs.

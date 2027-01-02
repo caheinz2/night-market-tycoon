@@ -82,7 +82,7 @@ func _init() -> void:
 			await process_frame
 			_mouse(main.build_ui.tools[StringName(arg.trim_prefix("tool="))].get_global_rect().get_center(), false)
 		elif arg.begins_with("zoom="):
-			main.camera.zoom_by(int(arg.trim_prefix("zoom=")) - main.camera.pixel_size, root.get_visible_rect().size / 2.0)
+			main.camera.zoom_by(ViewCamera.step_of(int(arg.trim_prefix("zoom="))) - ViewCamera.step_of(main.camera.pixel_size), root.get_visible_rect().size / 2.0)
 		elif arg.begins_with("cell="):
 			var at := arg.trim_prefix("cell=").split_floats(",")
 			main.camera.look_at_cell(Vector2(at[0], at[1]))

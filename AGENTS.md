@@ -3,8 +3,22 @@
 - Godot 4.8, GDScript with static types, Compatibility renderer. The project is in `game/`.
 - **Rules apart from pictures.** Crowd, money and placement logic goes in plain
   classes with no nodes, so tests can run it without a screen. Nodes draw it and take input.
-- Sizes in the view scripts are art pixels: a tile is 64×32, a cell of a model 32×32.
-  Models that start with `SolidModel.small` are older art at double size, to be redrawn.
+- Sizes in the view scripts are units: a tile is 64×32, a cell of a model 32×32. New art has
+  **two pixels to a unit** (128×64 a tile), which is 1:1 where the view starts at 1080p. What isn't
+  redrawn yet is painted by `SolidModel` with one, or with half of one if it starts with `SolidModel.small`.
+- **The art is painted beforehand**: `python3 tools/art/paint.py` (needs numpy and Pillow) makes
+  everything in `game/art/` and `art_places.gd` again, the same each time. Don't change those by
+  hand. Run it with `--check` before merging a change to `tools/art/`. To add a thing:
+  1. Write its model in `tools/art/things.py`, with its front at the largest y, and list it in `THINGS` in `paint.py`.
+  2. Look at it from every side: `--sheet <file.png>` also shows all things in both sets, enlarged.
+  3. Run `godot --headless --path game --import` and commit the `.png` and `.png.import` files.
+  4. Get it with `PaintedArt.picture(name, small)`, and use its `detail` when placing it. See `ItemArt`.
+- **The small set**, one pixel to a unit, is for 1280×720 and for zooming out. Look at it at 1:1.
+  Give a thing a `small` model of its own when parts of it are thinner than two units or closer
+  together than that (slats, ribs, skewers, window bars): fewer, larger and plainer parts, with the same outline.
+- The ground is in `tools/art/ground.py`. A kind's tiles run on into each other, so noise has to
+  start over at the edge of its patch. Keep large areas calm.
+- `--faces <folder>` also saves which way each pixel faces. The game doesn't use that yet (#46).
 - Japanese text comes from `SignArt`, drawn by hand. Only real words that suit their
   sign; list new ones in `test_signs.gd`. Look at each at 2×: slanted, thin strokes
   run together, and a character that looks like another one has to go.

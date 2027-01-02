@@ -4,10 +4,9 @@ What comes out is not a picture yet but everything about each pixel: which ramp 
 colours it takes, how light or dark it is within that, which way it faces and where
 it is. looks.py turns that into a picture, in one of several ways.
 
-Units are the game's art pixels (a cell is 32x32, z is up), at any scale: `scale`
-is how many pixels one unit gets.
+Units are those of the game's view scripts (a cell is 32x32, z is up), at any scale:
+`scale` is how many pixels one unit gets.
 """
-import colorsys
 import numpy as np
 
 TONES = 7  # Steps in a ramp, from dark to light. The named colour is in the middle.
@@ -59,13 +58,16 @@ def dice(*numbers, seed=0):
     return ((h ^ (h >> 16)) & 0xFFFF) / 65536.0
 
 
-def noise(x, y, seed=0):
-    """Smooth, from 0 to 1, with bumps one unit wide."""
+def noise(x, y, seed=0, wrap=None):
+    """Smooth, from 0 to 1, with bumps one unit wide. Starts over every `wrap` bumps."""
     i, j = np.floor(x), np.floor(y)
     u, v = x - i, y - j
     u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v)
-    a = dice(i, j, seed=seed) * (1 - u) + dice(i + 1, j, seed=seed) * u
-    b = dice(i, j + 1, seed=seed) * (1 - u) + dice(i + 1, j + 1, seed=seed) * u
+    i1, j1 = i + 1, j + 1
+    if wrap:
+        i, j, i1, j1 = (np.mod(k, wrap) for k in (i, j, i1, j1))
+    a = dice(i, j, seed=seed) * (1 - u) + dice(i1, j, seed=seed) * u
+    b = dice(i, j1, seed=seed) * (1 - u) + dice(i1, j1, seed=seed) * u
     return a * (1 - v) + b * v
 
 

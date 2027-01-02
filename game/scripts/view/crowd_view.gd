@@ -4,7 +4,7 @@ extends Node2D
 ## everything that stands there. Belongs in a LotView.
 
 const RISES := 6.0
-## In art pixels. Never smaller than SIGN_LEAST, in units of the interface.
+## In units of the lot. Never smaller than SIGN_LEAST, in units of the interface.
 const SIGN_SIZE := 16
 const SIGN_LEAST := 8
 const SIGN_COLOR := Color("ffe070")

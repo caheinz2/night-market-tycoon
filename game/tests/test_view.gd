@@ -84,16 +84,83 @@ func test_people_sort_among_stalls() -> String:
 	return ""
 
 
-func test_an_item_stays_on_whole_pixels() -> String:
+func test_an_item_stays_on_whole_pixels_and_where_it_is() -> String:
 	var view := ItemView.new()
+	var problem := ""
 	for type in Catalogue.all():
 		for facing in 4:
-			view.show_item(type.id, Vector2i(7, 3), facing)
-			var corner: Vector2 = view.position + (view.get_child(0) as Sprite2D).offset
-			if not corner.is_equal_approx(corner.round()):
-				view.free()
-				return "%s facing %d starts at %s" % [type.id, facing, corner]
+			for small: bool in [false, true]:
+				view.small = small
+				view.show_item(type.id, Vector2i(7, 3), facing)
+				var sprite := view.get_child(0) as Sprite2D
+				var corner := view.position + sprite.offset * sprite.scale
+				if not corner.is_equal_approx(corner.round()):
+					problem = "%s facing %d starts at %s" % [type.id, facing, corner]
+				var shown := Rect2(corner, sprite.texture.get_size() * sprite.scale)
+				if not shown.is_equal_approx(view.picture_rect()):
+					problem = "%s is drawn at %s, but says %s" % [type.id, shown, view.picture_rect()]
 	view.free()
+	return problem
+
+
+## A click or a cell that fits one set has to fit the other.
+func test_both_sets_of_pictures_cover_the_same_spots() -> String:
+	for id: StringName in [&"bench", &"lantern", &"path"]:
+		for facing in 4:
+			var full := ItemArt.picture(id, facing)
+			var small := ItemArt.picture(id, facing, true)
+			if full.detail != 2 or small.detail != 1:
+				return "%s has %d and %d pixels to a unit" % [id, full.detail, small.detail]
+			var shared := _shared_outline(full, small)
+			if shared < 0.8:
+				return "%s facing %d: the sets share only %d%% of their shape" % [id, facing, shared * 100]
+	return ""
+
+
+func test_the_view_picks_the_set_that_fits_its_pixels() -> String:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var before := root.size
+	var main: Main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	root.size = Vector2i(1280, 720)
+	root.add_child(main)
+	var id := main.layout.place(&"bench", Vector2i(3, 3))
+	main.lot.show_layout(main.layout)
+	var bench := main.lot.view_of(id).get_child(0) as Sprite2D
+	var problem := ""
+	for size: int in [1, 2, 4, 2, 1]:
+		main.camera.zoom_by(signi(size - main.camera.pixel_size), Vector2.ZERO)
+		var times := bench.scale.x * size
+		if main.camera.pixel_size != size or times != floorf(times) or (size <= 2 and times != 1.0):
+			problem = "at %d×, a pixel of a bench covers %s" % [main.camera.pixel_size, times]
+		var preview := main.lot.add_item(&"lantern", Vector2i(5, 5), 0, ItemView.Preview.FITS)
+		if (preview.get_child(0) as Sprite2D).scale != bench.scale:
+			problem = "what is added at %d× comes from the other set" % size
+		preview.free()
+	main.free()
+	root.size = before
+	return problem
+
+
+## Each tile of the ground is in the sheet, full, and used by one kind only.
+func test_every_cell_has_ground() -> String:
+	for small: bool in [false, true]:
+		var sheet := GroundArt.sheet(small)
+		var size := GroundArt.SIZE * PaintedArt.detail(small)
+		var used: Dictionary[Vector2i, GroundArt.Kind] = {}
+		for kind: GroundArt.Kind in GroundArt.Kind.values():
+			for x in range(-8, 8):
+				for y in range(-8, 8):
+					var at := GroundArt.tile(kind, Vector2i(x, y))
+					if used.get(at, kind) != kind:
+						return "%s is two kinds of ground" % at
+					used[at] = kind
+		for at in used:
+			if sheet.get_region(Rect2i(at * size, size)).detect_alpha() != Image.ALPHA_NONE:
+				return "there is a hole in tile %s" % at
+		for side in 4:
+			var at := GroundArt.grass_edge(side, Vector2i(-3, 7))
+			if used.has(at) or not Rect2i(Vector2i.ZERO, sheet.get_size()).encloses(Rect2i(at * size, size)):
+				return "the grass at side %d isn't in the sheet" % side
 	return ""
 
 
@@ -127,8 +194,8 @@ func test_the_camera_obeys_input_and_its_limits() -> String:
 
 
 func _drive(camera: ViewCamera) -> String:
-	# The headless window is 1280×720, where an art pixel starts as one pixel.
-	for size: int in [2, 3, 4, 4]:
+	# The headless window is 1280×720, where a unit starts as one pixel.
+	for size: int in [2, 4, 4]:
 		_turn_wheel(camera, MOUSE_BUTTON_WHEEL_UP)
 		if camera.pixel_size != size:
 			return "zooming in gave %d, not %d" % [camera.pixel_size, size]
@@ -136,7 +203,7 @@ func _drive(camera: ViewCamera) -> String:
 	_drag(camera, Vector2(40, 0))
 	if not is_equal_approx(camera.position.x, before.x - 40.0 / camera.zoom.x):
 		return "dragging right by 40 at zoom 4 moved the view from %s to %s" % [before, camera.position]
-	for size: int in [3, 2, 1, 1]:
+	for size: int in [2, 1, 1]:
 		_turn_wheel(camera, MOUSE_BUTTON_WHEEL_DOWN)
 		if camera.pixel_size != size:
 			return "zooming out gave %d, not %d" % [camera.pixel_size, size]
@@ -187,11 +254,11 @@ func test_the_interface_scales_by_whole_numbers() -> String:
 
 
 func test_the_picture_starts_at_a_size_that_suits_the_window() -> String:
-	# The first, smallest and largest size of an art pixel.
+	# The first, smallest and largest size of a unit.
 	var expected := {
 		Vector2(640, 360): [1, 1, 4], Vector2(1280, 720): [1, 1, 4], Vector2(1366, 768): [1, 1, 4],
-		Vector2(1920, 1010): [2, 1, 6], Vector2(1920, 1080): [2, 1, 6],
-		Vector2(2560, 1440): [2, 2, 8], Vector2(3840, 2160): [3, 3, 12],
+		Vector2(1920, 970): [2, 1, 4], Vector2(1920, 1010): [2, 1, 6], Vector2(1920, 1080): [2, 1, 6],
+		Vector2(2560, 1440): [2, 2, 8], Vector2(3840, 2160): [4, 2, 12],
 	}
 	for window: Vector2 in expected:
 		var got := [ViewCamera.first_pixel_size(window), ViewCamera.smallest_pixel_size(window), ViewCamera.largest_pixel_size(window)]
@@ -212,7 +279,7 @@ func test_art_pixels_stay_even_when_the_window_changes() -> String:
 			main.camera.zoom_by(steps, Vector2.ZERO)
 			var seen := main.camera.zoom.x * root.get_final_transform().get_scale().x
 			if not is_equal_approx(seen, main.camera.pixel_size):
-				problem = "an art pixel covers %s window pixels at %s, not %d" % [seen, size, main.camera.pixel_size]
+				problem = "a unit covers %s window pixels at %s, not %d" % [seen, size, main.camera.pixel_size]
 		if main.camera.pixel_size != ViewCamera.first_pixel_size(size) and problem == "":
 			problem = "at %s it shows %d×" % [size, main.camera.pixel_size]
 	main.free()
@@ -283,4 +350,4 @@ func _shared_outline(a: SolidModel.Picture, b: SolidModel.Picture) -> float:
 
 
 func _is_solid(art: SolidModel.Picture, x: int, y: int) -> bool:
-	return art.is_solid(Vector2i(x, y) - Vector2i(art.offset))
+	return art.is_solid(Vector2(x, y) - art.offset)
