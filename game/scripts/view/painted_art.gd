@@ -16,7 +16,17 @@ static func picture(name: String, small: bool) -> SolidModel.Picture:
 		var places := ArtPlaces.SMALL if small else ArtPlaces.FULL
 		_pictures[key] = SolidModel.Picture.new(image(name, small), places[name], detail(small))
 		_pictures[key].vent = ArtPlaces.VENTS.get(name, Vector2.ZERO)
+		_pictures[key].sided = _with_sides(_pictures[key].texture, name, small)
 	return _pictures[key]
+
+
+static func _with_sides(texture: Texture2D, name: String, small: bool) -> Texture2D:
+	if not ResourceLoader.exists(file("sides/" + name, small)):
+		return texture
+	var both := CanvasTexture.new()
+	both.diffuse_texture = texture
+	both.normal_texture = ImageTexture.create_from_image(image("sides/" + name, small))
+	return both
 
 
 static func image(name: String, small: bool) -> Image:

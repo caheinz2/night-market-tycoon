@@ -34,6 +34,7 @@ var _to: Vector2
 # How far they have sat down, from 0 to 1, likewise.
 var _sat_from := 0.0
 var _sat_to := 0.0
+var _sits := false
 var _seat_sort := 0.0
 var _outside := OUTSIDE
 var _speed: float
@@ -98,6 +99,10 @@ func walk_off() -> void:
 	_look(Vector2.LEFT)
 
 
+func is_sitting() -> bool:
+	return _sits
+
+
 func has_gone() -> bool:
 	return is_leaving and _outside >= OUTSIDE
 
@@ -121,7 +126,8 @@ func show_at(between: float, seconds: float, layout: MarketLayout) -> void:
 	position = Vector2(on_screen.x, sort)
 
 	var pose := Pose.STAND
-	if sat > 0.5:
+	_sits = sat > 0.5
+	if _sits:
 		pose = Pose.SIT
 	elif _from != _to or _outside > 0.0:
 		pose = WALKING[int(_walked / STRIDE) % WALKING.size()]

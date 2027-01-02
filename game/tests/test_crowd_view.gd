@@ -303,7 +303,7 @@ func test_everyone_keeps_their_own_colours() -> String:
 	@warning_ignore("integer_division")
 	var column := ArtPeople.SLOTS.find("top") * ArtPeople.STEP + ArtPeople.TONES / 2
 	for art in all:
-		var painted := PersonArt._table.get_pixel(column, roundi(art.tint.r * PersonArt.ROWS))
+		var painted := PersonArt._table.get_pixel(column, roundi(art.tint(false).r * PersonArt.ROWS))
 		@warning_ignore("integer_division")
 		var wanted := PersonArt.tones(art.look.colors["top"])[ArtPeople.TONES / 2]
 		if absf(painted.r - wanted.r) + absf(painted.g - wanted.g) + absf(painted.b - wanted.b) > 0.02:
@@ -444,3 +444,19 @@ func _key(code: Key, physical := code) -> void:
 	event.physical_keycode = physical
 	event.pressed = true
 	(Engine.get_main_loop() as SceneTree).root.push_input(event)
+
+
+## Someone who looks the other way is the same picture mirrored, and has to be lit from the other side too.
+func test_mirrored_people_are_lit_as_mirrored() -> String:
+	var figure := PersonFigure.new(PersonArt.new(1))
+	var problem := ""
+	for right: bool in [true, false]:
+		figure.show_as(PersonArt.Pose.STAND, right, true, not right, true, &"yakitori")
+		if figure._body.flip_h == right or (figure._body.self_modulate.g > 0.5) == right:
+			problem = "a body facing %s has its light the wrong way round" % ("right" if right else "left")
+		if figure._head.flip_h != right or (figure._head.self_modulate.g > 0.5) != right:
+			problem = "a head turned the other way is lit like its body"
+		if figure._held.material != (EveningLight.standing() if right else EveningLight.standing_mirrored()):
+			problem = "what they hold is lit the wrong way round"
+	figure.free()
+	return problem

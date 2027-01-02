@@ -37,7 +37,7 @@ void fragment() {
 		inner = inner && SOLID(UV + across * 2.0) && SOLID(UV - across * 2.0) && SOLID(UV + down * 2.0) && SOLID(UV - down * 2.0);
 	}
 	vec4 texel = texture(TEXTURE, UV);
-	vec3 lit = glows(texel.a) ? texel.rgb : in_light(texel.rgb, spot);
+	vec3 lit = glows(texel.a) ? texel.rgb : in_light_from(texel.rgb, spot, side(texture(NORMAL_TEXTURE, UV).rg, 1.0));
 	COLOR = SOLID(UV) && !inner ? line : vec4(lit, texel.a);
 }"
 ## What the stalls that cook give off.
@@ -105,7 +105,7 @@ func show_item(id: StringName, at: Vector2i, new_facing := 0, new_preview := Pre
 	position = Vector2(_middle(cells).x, sort_y(cells))
 	_art = GroundArt.path(cell, small) if id == &"path" else ItemArt.picture(id, facing, small)
 	var corner := picture_rect().position - position
-	_picture.texture = _art.texture
+	_picture.texture = _art.sided if _art.sided != null else _art.texture
 	_picture.scale = Vector2.ONE / _art.detail
 	# In the picture's own pixels, as the scale applies to it too.
 	_picture.offset = corner * _art.detail
@@ -117,7 +117,7 @@ func show_item(id: StringName, at: Vector2i, new_facing := 0, new_preview := Pre
 	if SMOKE.has(id) and preview == Preview.NONE:
 		if smoke == null:
 			smoke = Smoke.new()
-			smoke.material = EveningLight.standing()
+			smoke.material = EveningLight.airy()
 			add_child(smoke)
 		if not stays:
 			smoke.clear()

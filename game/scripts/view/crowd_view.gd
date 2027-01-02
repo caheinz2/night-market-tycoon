@@ -89,6 +89,7 @@ func show_frame(between: float, night_seconds: float, real_seconds: float) -> vo
 			_leaving.erase(person)
 			person.free()
 	PersonArt.show_colors()
+	_show_shadows()
 	_show_hidden()
 	board.pass_time(real_seconds)
 	for symbol in board.shown:
@@ -127,6 +128,17 @@ func _give_seat(person: PersonView, visitor: Visitor) -> void:
 		for other: PersonView in _people.values():
 			if other != person and other.bench_id == person.bench_id and other.seat == 0:
 				person.seat = 1
+
+
+## Whoever sits has none of their own: the bench throws one.
+func _show_shadows() -> void:
+	var spots := PackedVector2Array()
+	var fades := PackedFloat32Array()
+	for person in people():
+		if not person.is_sitting():
+			spots.append(person.position + person.foot)
+			fades.append(person.modulate.a)
+	_lot.shadows.show_people(spots, fades)
 
 
 func _show_hidden() -> void:
