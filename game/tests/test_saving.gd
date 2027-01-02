@@ -1,0 +1,281 @@
+extends RefCounted
+## Keeping a market from one sitting to the next, always in a folder of its own.
+
+const Main := preload("res://scripts/main.gd")
+const SampleNights := preload("res://tests/sample_nights.gd")
+const SIZE := Vector2i(12, 12)
+const DOWN := Facing.DOWN_LEFT
+
+var _folder: DirAccess
+var _path: String
+
+
+## One sitting: what the main scene holds, without a screen.
+class Sitting:
+	var layout := MarketLayout.new(SIZE)
+	var purse := Purse.new()
+	var evenings: Evenings
+	var auto_save: AutoSave
+	var told: String
+
+	func _init(path: String, market_seed: int) -> void:
+		evenings = Evenings.new(purse, NightRun.new(layout), market_seed)
+		auto_save = AutoSave.new(layout, purse, evenings, MarketFile.new(path))
+		told = auto_save.carry_on()
+		auto_save.keep_up()
+
+	func run_until(seconds: float) -> void:
+		var run := evenings.night_run
+		while run.is_running() and run.night.time() < seconds:
+			run.set_speed(4)
+			run.advance(0.2)
+			auto_save.keep_up()
+
+	func picture() -> Dictionary:
+		return {"layout": layout.to_dict(), "money": purse.money, "number": evenings.number,
+				"crowd": evenings.crowd, "seed": evenings.seed_tonight()}
+
+
+func _new_folder() -> void:
+	_folder = DirAccess.create_temp("market")
+	_path = _folder.get_current_dir().path_join("market.json")
+
+
+func _put(text: String, path := _path) -> void:
+	FileAccess.open(path, FileAccess.WRITE).store_string(text)
+
+
+func _text(path := _path) -> String:
+	return FileAccess.get_file_as_string(path)
+
+
+func _build(sitting: Sitting) -> void:
+	for item in SampleNights.first_market().layout.items():
+		if sitting.purse.pay(item.type.cost):
+			sitting.layout.place(item.type.id, item.cell, item.facing)
+
+
+func test_it_carries_on_from_every_state() -> String:
+	_new_folder()
+	var first := Sitting.new(_path, 11)
+	if Sitting.new(_path, 12).picture() != first.picture():
+		return "an untouched market comes back different"
+	_build(first)
+	# No frame passes between the last change and opening.
+	first.evenings.open()
+	var opened := first.picture()
+	first.run_until(60.0)
+	first.layout.remove(first.layout.items()[0].id)
+	first.run_until(90.0)
+	if first.purse.money == opened.money:
+		return "the test needs some sales"
+	var again := Sitting.new(_path, 13)
+	if again.picture() != opened or not again.evenings.is_arranging():
+		return "closed while open: %s, not %s" % [again.picture(), opened]
+	first.run_until(INF)
+	if first.evenings.summary == null:
+		return "the evening didn't end"
+	first.auto_save.keep_up()
+	again = Sitting.new(_path, 14)
+	if again.picture() != opened:
+		return "closed at the summary: %s, not %s" % [again.picture(), opened]
+	first.evenings.go_on()
+	first.auto_save.keep_up()
+	var second := first.picture()
+	again = Sitting.new(_path, 15)
+	if again.picture() != second or second.number != 2 or second.crowd == WordOfMouth.USUAL:
+		return "after going on: %s, not %s" % [again.picture(), second]
+	again.layout.place(&"path", Vector2i(0, 0))
+	again.purse.pay(10)
+	again.auto_save.keep_up()
+	return "" if Sitting.new(_path, 16).picture() == again.picture() else "a later change was lost"
+
+
+func test_an_evening_played_again_goes_the_same() -> String:
+	_new_folder()
+	var first := Sitting.new(_path, 11)
+	_build(first)
+	first.evenings.open()
+	first.run_until(INF)
+	var again := Sitting.new(_path, 99)
+	again.evenings.open()
+	again.run_until(INF)
+	if again.purse.money != first.purse.money or again.evenings.summary.visitors != first.evenings.summary.visitors:
+		return "%d people brought it to %d, and the second time %d to %d" % [first.evenings.summary.visitors,
+				first.purse.money, again.evenings.summary.visitors, again.purse.money]
+	return ""
+
+
+func test_what_cannot_be_read_is_kept_and_said() -> String:
+	_new_folder()
+	var sitting := Sitting.new(_path, 11)
+	_build(sitting)
+	sitting.auto_save.keep_up()
+	var good := _text()
+	var data: Dictionary = JSON.parse_string(good)
+	var texts: Array[String] = ["", "{}", "[]", "null", "7", "nonsense", "\u0001\u00e9夜市", good.left(good.length() / 2), good.left(-1), "[".repeat(5000)]
+	for change: Dictionary in [{"version": 0}, {"version": "1"}, {"evening": 0}, {"evening": 1.5}, {"evening": null},
+			{"money": -1}, {"money": "lots"}, {"money": 1e300}, {"crowd": []}, {"seed": {}}, {"layout": []}, {"layout": {}},
+			{"layout": {"size": [12, 12], "next_id": 1, "items": [[]]}},
+			{"layout": {"size": [20, 20], "next_id": 1, "items": []}}]:
+		texts.append(JSON.stringify(data.merged(change, true)))
+	for key: String in data:
+		var without := data.duplicate()
+		without.erase(key)
+		texts.append(JSON.stringify(without))
+	for i in texts.size():
+		_put(texts[i])
+		var again := Sitting.new(_path, 12)
+		var aside := _path.get_basename() + ".unreadable-%d.json" % (i + 1)
+		if not again.told.contains("could not be read") or not again.told.contains(aside.get_file()):
+			return "'%s' brings '%s'" % [texts[i].left(200), again.told]
+		if _text(aside) != texts[i]:
+			return "'%s' wasn't kept" % texts[i].left(200)
+		if not again.layout.items().is_empty() or again.purse.money != Purse.TO_BEGIN_WITH or again.evenings.number != 1:
+			return "'%s' isn't followed by a new market" % texts[i].left(200)
+		if Sitting.new(_path, 13).told != "":
+			return "the new market after '%s' can't be read" % texts[i].left(200)
+	return ""
+
+
+func test_a_newer_file_is_kept_and_said() -> String:
+	_new_folder()
+	var newer := JSON.stringify({"version": SavedMarket.VERSION + 1, "name": "夜市"})
+	_put(newer)
+	var sitting := Sitting.new(_path, 11)
+	if not sitting.told.contains("newer version"):
+		return "it says '%s'" % sitting.told
+	return "" if _text(_path.get_basename() + ".unreadable-1.json") == newer else "it wasn't kept"
+
+
+func test_a_crash_while_writing_ruins_nothing() -> String:
+	_new_folder()
+	var sitting := Sitting.new(_path, 11)
+	_build(sitting)
+	sitting.auto_save.keep_up()
+	var expected := sitting.picture()
+	_put("{\"vers", _path + ".new")
+	var again := Sitting.new(_path, 12)
+	if again.told != "" or again.picture() != expected:
+		return "half a new file beside a whole old one: '%s'" % again.told
+	# As it is on Windows between removing the old file and renaming the new one.
+	_put(_text(), _path + ".new")
+	DirAccess.remove_absolute(_path)
+	again = Sitting.new(_path, 13)
+	if again.told != "" or again.picture() != expected:
+		return "only the new file: '%s'" % again.told
+	again.purse.add(1)
+	again.auto_save.keep_up()
+	if not FileAccess.file_exists(_path) or FileAccess.file_exists(_path + ".new"):
+		return "it doesn't go back to one file"
+	DirAccess.remove_absolute(_path)
+	_put("{\"vers", _path + ".new")
+	again = Sitting.new(_path, 14)
+	return "" if again.told.contains("could not be read") and _text(_path.get_basename() + ".unreadable-1.json") == "{\"vers" \
+			else "only half a file: '%s'" % again.told
+
+
+func test_a_failed_write_is_noticed_and_tried_again() -> String:
+	_new_folder()
+	var sitting := Sitting.new(_path, 11)
+	var before := _text()
+	# A folder in the way of the second file, which works for every user.
+	DirAccess.make_dir_absolute(_path + ".new")
+	sitting.purse.add(5)
+	sitting.auto_save.keep_up()
+	if sitting.auto_save.file.is_up_to_date or _text() != before:
+		return "a failed write went unnoticed, or changed the old file"
+	DirAccess.remove_absolute(_path + ".new")
+	sitting.auto_save.keep_up()
+	if sitting.auto_save.file.is_up_to_date:
+		return "it tries again every frame"
+	sitting.evenings.open()
+	return "" if sitting.auto_save.file.is_up_to_date and Sitting.new(_path, 12).purse.money == 3005 else "it wasn't tried again"
+
+
+func test_starting_over_through_the_screen() -> String:
+	_new_folder()
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var main: Main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	main.auto_save.file = MarketFile.new(_path)
+	root.add_child(main)
+	var problem := await _start_over(main, root)
+	main.free()
+	return problem
+
+
+func _start_over(main: Main, root: Window) -> String:
+	await root.get_tree().process_frame
+	var button := main.night_ui.start_over_button
+	if button.visible:
+		return "there is nothing to lose yet"
+	main.purse.pay(600)
+	var stall := main.layout.place(&"yakitori", Vector2i(2, 4), DOWN)
+	main.build_input.refresh()
+	main.builder.point_at(Vector2i(2, 4), [stall])
+	main.builder.press()
+	await root.get_tree().process_frame
+	var old_seed := main.evenings.market_seed
+	var saved := _text()
+	button.pressed.emit()
+	_key(root, NightUi.OPEN_KEY)
+	_key(root, KEY_DELETE)
+	if not main.message_ui.visible or main.night_run.is_running() or main.layout.find(stall) == null:
+		return "a key reached the market behind the question"
+	_key(root, KEY_ESCAPE)
+	await root.get_tree().process_frame
+	if main.message_ui.visible or main.layout.find(stall) == null or main.builder.selected != stall or _text() != saved:
+		return "saying no changed something"
+	button.pressed.emit()
+	main.message_ui.yes_button.pressed.emit()
+	await root.get_tree().process_frame
+	if main.message_ui.visible or button.visible or main.lot.view_of(stall) != null or main.builder.selected != 0:
+		return "the old market still shows"
+	if main.evenings.market_seed == old_seed:
+		return "the same people come again"
+	var next := main.layout.place(&"bench", Vector2i(2, 4))
+	if next == stall:
+		return "an id was used again"
+	main.layout.remove(next)
+	var again := Sitting.new(_path, 12)
+	if not again.layout.items().is_empty() or again.purse.money != Purse.TO_BEGIN_WITH:
+		return "the old market comes back next time"
+	main.evenings.open()
+	await root.get_tree().process_frame
+	return "it can be pressed while the market is open" if button.visible else ""
+
+
+func test_the_screen_tells_of_a_damaged_file_and_shows_a_good_one() -> String:
+	_new_folder()
+	var root := (Engine.get_main_loop() as SceneTree).root
+	_put("{")
+	for damaged: bool in [true, false]:
+		var main: Main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+		main.auto_save.file = MarketFile.new(_path)
+		root.add_child(main)
+		await root.get_tree().process_frame
+		var told := main.message_ui.visible
+		var shown := main.lot.stall_views().size()
+		if damaged:
+			main.layout.place(&"yakitori", Vector2i(2, 4), DOWN)
+		# Closing at once must still keep that.
+		main.free()
+		if told != damaged or shown != (0 if damaged else 1):
+			return "%s: message %s, %d stalls" % ["damaged" if damaged else "good", told, shown]
+	return ""
+
+
+func test_other_uses_of_the_scene_leave_the_players_market_alone() -> String:
+	var main: Main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	(Engine.get_main_loop() as SceneTree).root.add_child(main)
+	var file := main.auto_save.file
+	main.free()
+	return "" if file == null else "it would write to %s" % file.path
+
+
+func _key(root: Window, code: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.physical_keycode = code
+	event.pressed = true
+	root.push_input(event)

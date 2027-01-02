@@ -20,6 +20,10 @@
 - Randomness comes from a seeded `RandomNumberGenerator` passed in, so a night can be replayed.
 - Tests are `test_*` methods in `game/tests/test_*.gd`. They return `""` to pass or a message to fail.
   They run in several processes at once and in no fixed order, so a test can't lean on another one.
+- What is kept between sittings is in `SavedMarket`. Check what you read: the file may be damaged.
+  Give a new key a default for files without it, and raise `VERSION` only if an older game would misread the file.
+- The main scene only uses the player's own file when it is the game itself. A test that needs
+  one sets `auto_save.file` before adding the scene; to run the game by hand, add `-- save=<path>`.
 - `tools/check.sh` should stay under 30 s. It lists the slowest tests: look there first when it grows.
 - After changing how people walk, queue or sit, or how changes to the lot are
   taken in, run `tools/fiddle-nights.sh`, the long version of the random-changes test.

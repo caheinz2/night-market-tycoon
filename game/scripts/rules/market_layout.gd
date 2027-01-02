@@ -141,6 +141,17 @@ func copy() -> MarketLayout:
 	return twin
 
 
+## Takes over the size and the things of another layout, which mustn't be used
+## any more. Everyone who holds on to this one then sees those.
+func become(other: MarketLayout) -> void:
+	version += 1
+	size = other.size
+	_items = other._items
+	_standing = other._standing
+	_ground = other._ground
+	_next_id = maxi(_next_id, other._next_id)
+
+
 ## Only holds values that survive being written as JSON.
 func to_dict() -> Dictionary:
 	var saved: Array[Dictionary] = []
@@ -154,15 +165,22 @@ func to_dict() -> Dictionary:
 	return {"size": [size.x, size.y], "next_id": _next_id, "items": saved}
 
 
-## The layout described by to_dict(), or null if it breaks the rules.
-## Every key that to_dict() writes must be there.
+## The layout described by to_dict(), or null if it breaks the rules or isn't
+## one at all. It may come from a damaged file, so nothing is taken for granted.
 static func from_dict(data: Dictionary) -> MarketLayout:
+	if not (_is_pair(data.get("size"), 1) and SavedMarket.is_whole(data.get("next_id"), 1) and data.get("items") is Array):
+		push_warning("This is not a layout")
+		return null
 	var layout := MarketLayout.new(Vector2i(int(data.size[0]), int(data.size[1])))
-	for saved: Dictionary in data.items:
+	for saved: Variant in data.items:
+		if not (saved is Dictionary and SavedMarket.is_whole(saved.get("id"), 1) and saved.get("type") is String
+				and _is_pair(saved.get("cell"), 0) and SavedMarket.is_whole(saved.get("facing"), 0)):
+			push_warning("Layout has something that is not an item: %s" % str(saved))
+			return null
 		# place() hands out the next id, so aim it at the one to restore.
 		layout._next_id = int(saved.id)
-		if layout._next_id < 1 or layout._items.has(layout._next_id):
-			push_warning("Layout has a bad or repeated id: %s" % saved)
+		if layout._items.has(layout._next_id):
+			push_warning("Layout has a repeated id: %s" % saved)
 			return null
 		var cell := Vector2i(int(saved.cell[0]), int(saved.cell[1]))
 		if layout.place(StringName(saved.type), cell, int(saved.facing)) == 0:
@@ -172,6 +190,10 @@ static func from_dict(data: Dictionary) -> MarketLayout:
 	for id in layout._items:
 		layout._next_id = maxi(layout._next_id, id + 1)
 	return layout
+
+
+static func _is_pair(value: Variant, least: int) -> bool:
+	return value is Array and value.size() == 2 and value.all(SavedMarket.is_whole.bind(least))
 
 
 func _layer(type: ItemType) -> Dictionary[Vector2i, PlacedItem]:
